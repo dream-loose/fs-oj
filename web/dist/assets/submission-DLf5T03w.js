@@ -1,0 +1,1 @@
+import{P as t,g as i}from"./index-CU50sMtT.js";const a={create:s=>t("/submissions",s),list:s=>i("/submissions",s),detail:s=>i(`/submissions/${s}`),status:s=>i(`/submissions/${s}/status`),caseDetail:(s,e)=>i(`/submissions/${s}/cases/${e}`),rejudge:s=>t(`/admin/submissions/${s}/rejudge`)};export{a as s};

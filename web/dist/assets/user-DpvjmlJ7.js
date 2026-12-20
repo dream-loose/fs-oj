@@ -1,0 +1,1 @@
+import{g as e,a1 as a}from"./index-CU50sMtT.js";const t={profile:s=>e(`/users/${s}`),stats:s=>e(`/users/${s}/stats`),submissions:(s,r)=>e(`/users/${s}/submissions`,r),updateMe:s=>a("/users/me",s),calendar:(s,r=182)=>e(`/users/${s}/calendar`,{days:r})};export{t as u};

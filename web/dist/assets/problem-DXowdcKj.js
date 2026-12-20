@@ -1,0 +1,1 @@
+import{g as t,P as e}from"./index-CU50sMtT.js";const r={list:s=>t("/problems",s),detail:s=>t(`/problems/${s}`),stats:s=>t(`/problems/${s}/stats`),tags:()=>t("/tags"),toggleFavorite:s=>e(`/problems/${s}/favorite`),myFavorites:s=>t("/users/me/favorites",s)};export{r as p};

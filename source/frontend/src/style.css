@@ -1,0 +1,232 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 主题色默认值（洛谷绿），实际值由 utils/theme.ts 在运行时覆盖 */
+:root {
+  --brand-50: 237 249 242;
+  --brand-100: 211 241 224;
+  --brand-200: 165 226 196;
+  --brand-300: 111 204 161;
+  --brand-400: 60 178 126;
+  --brand-500: 28 154 102;
+  --brand-600: 15 138 88;
+  --brand-700: 12 111 73;
+  --brand-800: 10 88 59;
+  --brand-900: 8 70 47;
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+  body {
+    @apply bg-[#f4f5f6] text-ink-800 antialiased;
+    background-attachment: fixed;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+      'Microsoft YaHei', sans-serif;
+    font-size: 14px;
+  }
+  a {
+    @apply text-ink-700;
+  }
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-ink-300;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-ink-400;
+  }
+
+  /* 自定义背景图：铺在内容下面，加一层浅色蒙版保证文字可读 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background-image: var(--app-bg-image, none);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  html.has-bg body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: rgba(244, 245, 246, 0.74);
+    pointer-events: none;
+  }
+}
+
+@layer components {
+  /* 面板：洛谷那种细边框、小圆角、无重阴影的卡片 */
+  .card {
+    @apply bg-white border border-ink-200 rounded shadow-card;
+  }
+  .card-pad {
+    @apply p-4;
+  }
+  .panel-head {
+    @apply flex items-center justify-between gap-2 px-4 h-10 border-b border-ink-200 bg-white;
+  }
+  .panel-title {
+    @apply text-[13px] font-semibold text-ink-800;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded text-[13px] font-medium
+      border border-transparent transition select-none cursor-pointer disabled:opacity-50
+      disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply bg-brand-600 text-white border-brand-600 hover:bg-brand-700 hover:border-brand-700;
+  }
+  .btn-ghost {
+    @apply bg-white text-ink-700 border-ink-200 hover:bg-ink-50 hover:text-brand-700;
+  }
+  .btn-danger {
+    @apply bg-rose-50 text-rose-600 border-rose-200 hover:bg-rose-100;
+  }
+  .btn-sm {
+    @apply h-7 px-2 text-xs;
+  }
+  .input {
+    @apply h-8 px-2.5 rounded border border-ink-200 bg-white text-[13px] outline-none
+      focus:border-brand-400 focus:ring-2 focus:ring-brand-100 placeholder:text-ink-400;
+  }
+  .select {
+    @apply h-8 pl-2.5 pr-7 rounded border border-ink-200 bg-white text-[13px] outline-none
+      focus:border-brand-400 focus:ring-2 focus:ring-brand-100 cursor-pointer;
+  }
+  .textarea {
+    @apply w-full px-2.5 py-2 rounded border border-ink-200 bg-white text-[13px] outline-none
+      focus:border-brand-400 focus:ring-2 focus:ring-brand-100 placeholder:text-ink-400;
+  }
+  .label {
+    @apply block text-xs font-medium text-ink-500 mb-1.5;
+  }
+  .table-base {
+    @apply w-full text-[13px];
+  }
+  .table-base thead th {
+    @apply text-left font-medium text-xs text-ink-500 bg-ink-50 px-3 py-2 border-b border-ink-200 whitespace-nowrap;
+  }
+  .table-base tbody td {
+    @apply px-3 py-2.5 border-b border-ink-100 align-middle;
+  }
+  .table-base tbody tr:hover {
+    @apply bg-brand-50/40;
+  }
+  .chip {
+    @apply inline-flex items-center h-5 px-1.5 rounded-sm text-xs bg-ink-100 text-ink-600;
+  }
+  .tab {
+    @apply px-3.5 py-2 text-[13px] text-ink-500 border-b-2 border-transparent cursor-pointer
+      hover:text-brand-600;
+  }
+  .tab-active {
+    @apply text-brand-700 border-brand-600 font-medium;
+  }
+  /* 侧栏导航项 */
+  .side-item {
+    @apply flex items-center gap-2.5 h-9 px-3 text-[13px] text-ink-600 cursor-pointer
+      border-l-[3px] border-transparent transition-colors;
+  }
+  .side-item:hover {
+    @apply bg-brand-50/70 text-brand-700;
+  }
+  .side-item-active {
+    @apply bg-brand-50 text-brand-700 font-medium border-l-brand-600;
+  }
+  .side-group {
+    @apply px-3 pt-4 pb-1 text-[11px] text-ink-400 tracking-wide;
+  }
+}
+
+/* markdown 正文 */
+.md-body {
+  @apply text-[14px] leading-7 text-ink-700;
+}
+.md-body h1 {
+  @apply text-xl font-semibold mt-6 mb-3 text-ink-900;
+}
+.md-body h2 {
+  @apply text-lg font-semibold mt-6 mb-2 text-ink-900;
+}
+.md-body h3 {
+  @apply text-base font-semibold mt-4 mb-2 text-ink-900;
+}
+.md-body p {
+  @apply my-3;
+}
+.md-body ul {
+  @apply list-disc pl-6 my-3 space-y-1;
+}
+.md-body ol {
+  @apply list-decimal pl-6 my-3 space-y-1;
+}
+.md-body code {
+  @apply font-mono text-[12.5px] bg-ink-100 text-rose-600 px-1 py-0.5 rounded-sm;
+}
+.md-body pre {
+  @apply bg-[#282c34] text-slate-100 rounded p-3.5 overflow-x-auto my-4 text-[12.5px] font-mono;
+}
+.md-body pre code {
+  @apply bg-transparent text-slate-100 p-0;
+}
+.md-body blockquote {
+  @apply border-l-[3px] border-brand-200 bg-brand-50/60 px-3.5 py-1 my-3 text-ink-600;
+}
+.md-body table {
+  @apply w-full text-[13px] border border-ink-200 my-4;
+}
+.md-body table th,
+.md-body table td {
+  @apply border border-ink-200 px-3 py-2;
+}
+.md-body a {
+  @apply text-brand-700 hover:underline;
+}
+.md-body img {
+  @apply max-w-full my-3;
+}
+.md-body hr {
+  @apply my-6 border-ink-200;
+}
+/* 正文视频：B 站等播放器按 16:9 自适应，直链视频按容器宽度 */
+.md-body .md-video {
+  @apply my-4 rounded-md overflow-hidden border border-ink-200 bg-black/90;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  /* 正文里视频别铺满整行，留出阅读宽度 */
+  max-width: 720px;
+}
+.md-body .md-video iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.md-body .md-video-el {
+  @apply w-full h-full block bg-black;
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+
+/* 页面过渡 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.12s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}

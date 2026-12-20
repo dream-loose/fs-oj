@@ -1,0 +1,16 @@
+node_modules/
+source/frontend/node_modules/
+source/frontend/dist/
+source/frontend/src/
+source/frontend/public/
+source/frontend/*.json
+source/frontend/*.ts
+source/frontend/*.js
+web/dist_old/
+data/
+server/
+node-kit/
+*.zip
+_tmp/
+.git/
+docs/

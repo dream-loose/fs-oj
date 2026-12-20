@@ -1,0 +1,22 @@
+# FS OJ 的判题沙箱：go-judge
+# 用法（在有 Docker 的机器上，Windows 装 Docker Desktop 即可）：
+#   cd docker
+#   docker compose up -d --build
+#   curl -i http://127.0.0.1:5050/version     # 有 JSON 返回就说明起来了
+# 然后启动后端时设：OJ_JUDGE_MODE=gojudge  OJ_GOJUDGE_URL=http://127.0.0.1:5050
+services:
+  go-judge:
+    build: .
+    image: fs-oj/go-judge:latest
+    container_name: fs-oj-judge
+    # go-judge 需要 mount / syscall 权限做沙箱隔离，官方推荐 privileged
+    privileged: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5050:5050"
+    # 沙箱工作目录用内存盘更快，也避免把评测文件落到磁盘
+    tmpfs:
+      - /tmp:size=512m
+    environment:
+      # 并行度：跟后端 OJ_WORKERS 大致对齐即可
+      - GOMAXPROCS=2

@@ -1,0 +1,248 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { adminTrainingApi, trainingApi } from '@/api/training'
+import { teamApi } from '@/api/team'
+import { problemApi } from '@/api/problem'
+import { useUiStore } from '@/stores/ui'
+import type { Problem } from '@/types'
+
+const route = useRoute()
+const router = useRouter()
+const ui = useUiStore()
+
+const id = computed(() => String(route.params.id || ''))
+// 团队私有题单：/teams/:teamId/training/:id
+const teamId = route.params.teamId ? String(route.params.teamId) : ''
+const inTeam = !!teamId
+const loading = ref(true)
+const saving = ref(false)
+
+const form = ref({ slug: '', title: '', intro: '', accent: '#0f8a58', sort: 0, isPublic: true })
+// 已选题目（顺序即做题顺序）
+const picked = ref<{ problemId: number; displayId: string; title: string; difficulty: number; note: string }[]>([])
+
+const keyword = ref('')
+const pool = ref<Problem[]>([])
+const searching = ref(false)
+
+async function load() {
+  loading.value = true
+  try {
+    const lists = inTeam ? await teamApi.training(teamId) : await adminTrainingApi.list()
+    const t = lists.find((x) => String(x.id) === id.value)
+    if (!t) {
+      ui.toast('题单不存在', 'error')
+      router.replace(inTeam ? `/teams/${teamId}?tab=training` : '/admin/training')
+      return
+    }
+    form.value = { slug: t.slug, title: t.title, intro: t.intro, accent: t.accent, sort: t.sort, isPublic: t.isPublic }
+    // 详情接口对 admin 也返回隐藏题单
+    const detail = await trainingApi.detail(t.slug)
+    picked.value = detail.items.map((it) => ({
+      problemId: it.problemId,
+      displayId: it.displayId,
+      title: it.title,
+      difficulty: it.difficulty,
+      note: it.note
+    }))
+  } finally {
+    loading.value = false
+  }
+}
+
+async function search() {
+  const q = keyword.value.trim()
+  searching.value = true
+  try {
+    const res = await problemApi.list({ keyword: q, pageSize: 30 })
+    const have = new Set(picked.value.map((p) => p.problemId))
+    pool.value = res.list.filter((p) => !have.has(p.id))
+  } finally {
+    searching.value = false
+  }
+}
+
+function add(p: Problem) {
+  if (picked.value.some((x) => x.problemId === p.id)) return
+  picked.value.push({ problemId: p.id, displayId: p.displayId, title: p.title, difficulty: p.difficulty, note: '' })
+  pool.value = pool.value.filter((x) => x.id !== p.id)
+}
+
+function addFromPoolRow(p: Problem) {
+  add(p)
+}
+
+function removeAt(i: number) {
+  picked.value.splice(i, 1)
+}
+
+function move(i: number, delta: number) {
+  const j = i + delta
+  if (j < 0 || j >= picked.value.length) return
+  const arr = picked.value
+  ;[arr[i], arr[j]] = [arr[j], arr[i]]
+}
+
+async function save() {
+  if (!form.value.title.trim()) return ui.toast('标题不能为空', 'error')
+  saving.value = true
+  try {
+    const items = picked.value.map((p) => ({ problemId: p.problemId, note: p.note }))
+    if (inTeam) {
+      await teamApi.updateTraining(teamId, id.value, { ...form.value, title: form.value.title.trim() })
+      await teamApi.trainingItems(teamId, id.value, items)
+      ui.toast('已保存', 'success')
+      router.push(`/teams/${teamId}?tab=training`)
+      return
+    }
+    await adminTrainingApi.update(id.value, { ...form.value, title: form.value.title.trim() })
+    await adminTrainingApi.saveItems(id.value, items)
+    ui.toast('已保存', 'success')
+    router.push('/admin/training')
+  } catch (e: any) {
+    ui.toast(e?.message || '保存失败', 'error')
+  } finally {
+    saving.value = false
+  }
+}
+
+onMounted(async () => {
+  await load()
+  search()
+})
+</script>
+
+<template>
+  <div class="space-y-4">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="text-[12px] text-slate-400 flex items-center gap-1.5">
+          <router-link :to="inTeam ? `/teams/${teamId}?tab=training` : '/admin/training'" class="hover:text-brand-700">
+            {{ inTeam ? '团队题单' : '题单管理' }}
+          </router-link>
+          <span>/</span>
+          <span class="text-slate-600">编辑</span>
+        </div>
+        <h2 class="mt-1 text-base font-medium text-slate-900">{{ form.title || '编辑题单' }}</h2>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-ghost btn-sm" @click="router.push(inTeam ? `/teams/${teamId}?tab=training` : '/admin/training')">取消</button>
+        <button class="btn btn-primary btn-sm" :disabled="saving || loading" @click="save">
+          {{ saving ? '保存中…' : '保存' }}
+        </button>
+      </div>
+    </div>
+
+    <div v-if="loading" class="card p-10 text-center text-sm text-slate-400">加载中…</div>
+
+    <template v-else>
+      <div class="card card-pad space-y-2">
+        <div class="grid sm:grid-cols-2 gap-2">
+          <label class="block">
+            <span class="text-[11px] text-slate-400">标题</span>
+            <input v-model="form.title" class="input mt-1" />
+          </label>
+          <label v-if="!inTeam" class="block">
+            <span class="text-[11px] text-slate-400">标识（网址）</span>
+            <input v-model="form.slug" class="input mt-1 font-mono" />
+          </label>
+        </div>
+        <label class="block">
+          <span class="text-[11px] text-slate-400">简介</span>
+          <input v-model="form.intro" class="input mt-1" />
+        </label>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+            颜色
+            <input v-model="form.accent" type="color" class="w-8 h-7 rounded border border-ink-200 bg-white" />
+          </label>
+          <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+            排序
+            <input v-model.number="form.sort" type="number" class="input h-8 w-16 text-sm" />
+          </label>
+          <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+            <input v-model="form.isPublic" type="checkbox" class="accent-brand-600" /> 公开可见
+          </label>
+          <span class="ml-auto text-[11.5px] text-slate-400">共 {{ picked.length }} 题</span>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
+        <div class="card overflow-hidden">
+          <div class="panel-head">
+            <span class="panel-title">题目顺序</span>
+            <span class="text-[11px] text-slate-400">从上到下就是题单里第 1、2、3… 题</span>
+          </div>
+          <table class="table-base">
+            <thead>
+              <tr>
+                <th class="w-12 text-center">#</th>
+                <th>题目</th>
+                <th class="w-56">备注（可选）</th>
+                <th class="w-24 text-right">顺序</th>
+                <th class="w-16 text-right">删</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(p, i) in picked" :key="p.problemId">
+                <td class="text-center text-xs text-slate-400 tabular-nums">{{ i + 1 }}</td>
+                <td>
+                  <router-link :to="`/problems/${p.displayId}`" target="_blank" class="text-sm text-slate-800 hover:text-brand-700">
+                    <span class="text-brand-700 mr-1.5 font-mono text-xs">{{ p.displayId }}</span>{{ p.title }}
+                  </router-link>
+                </td>
+                <td>
+                  <input v-model="p.note" class="input h-8 w-full text-[12px]" placeholder="如：先想清楚边界" />
+                </td>
+                <td class="text-right">
+                  <div class="inline-flex gap-1">
+                    <button class="btn btn-ghost btn-sm !h-7 !px-1.5" :disabled="i === 0" @click="move(i, -1)">↑</button>
+                    <button class="btn btn-ghost btn-sm !h-7 !px-1.5" :disabled="i === picked.length - 1" @click="move(i, 1)">↓</button>
+                  </div>
+                </td>
+                <td class="text-right">
+                  <button class="btn btn-danger btn-sm !h-7 !px-1.5" @click="removeAt(i)">×</button>
+                </td>
+              </tr>
+              <tr v-if="!picked.length">
+                <td colspan="5" class="text-center text-sm text-slate-400 py-10">右边搜题，点 + 加进来</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="panel-head">
+            <span class="panel-title">从题库添加</span>
+          </div>
+          <div class="p-3 border-b border-ink-100">
+            <div class="flex gap-2">
+              <input
+                v-model="keyword"
+                class="input h-8 text-sm"
+                placeholder="题号 / 标题关键词"
+                @keyup.enter="search"
+              />
+              <button class="btn btn-ghost btn-sm shrink-0" :disabled="searching" @click="search">搜索</button>
+            </div>
+          </div>
+          <ul class="max-h-[460px] overflow-auto divide-y divide-ink-100">
+            <li v-for="p in pool" :key="p.id" class="flex items-center gap-2 px-3 py-2 hover:bg-ink-50">
+              <div class="min-w-0 flex-1">
+                <p class="text-[12.5px] text-slate-700 truncate">
+                  <span class="font-mono text-[11px] text-brand-700 mr-1">{{ p.displayId }}</span>{{ p.title }}
+                </p>
+                <p class="text-[11px] text-slate-400">难度 {{ p.difficulty }} · 提交 {{ p.submitCount }}</p>
+              </div>
+              <button class="btn btn-ghost btn-sm !h-6 !px-2 shrink-0" @click="addFromPoolRow(p)">+</button>
+            </li>
+            <li v-if="!pool.length" class="px-3 py-8 text-center text-[12px] text-slate-400">
+              没有可加的题目了
+            </li>
+          </ul>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

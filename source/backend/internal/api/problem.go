@@ -1,0 +1,263 @@
+package api
+
+import (
+	"database/sql"
+	"encoding/json"
+	"strconv"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+
+	"fs-oj/backend/internal/model"
+)
+
+type problemScanner interface {
+	Scan(dest ...any) error
+}
+
+const problemColumns = `id, display_id, title, difficulty, COALESCE(background,''), description, input_format, output_format, hint,
+	samples, time_limit_ms, memory_limit_mb, judge_mode, checker_lang, checker_source,
+	case_count, submit_count, accept_count, is_public, visibility, owner_user_id, owner_team_id, created_at`
+
+func scanProblem(s problemScanner) (*model.Problem, error) {
+	p := &model.Problem{}
+	var samples string
+	var isPublic int
+	err := s.Scan(&p.ID, &p.DisplayID, &p.Title, &p.Difficulty, &p.Background, &p.Description, &p.InputFormat, &p.OutputFormat, &p.Hint,
+		&samples, &p.TimeLimitMs, &p.MemoryLimitMb, &p.JudgeMode, &p.CheckerLang, &p.CheckerSource,
+		&p.CaseCount, &p.SubmitCount, &p.AcceptCount, &isPublic, &p.Visibility, &p.OwnerUserID, &p.OwnerTeamID, &p.CreatedAt)
+	if err != nil {
+		return nil, err
+	}
+	p.IsPublic = isPublic == 1
+	if p.Visibility == "" {
+		p.Visibility = "public"
+	}
+	p.Samples = []model.Sample{}
+	if strings.TrimSpace(samples) != "" {
+		_ = json.Unmarshal([]byte(samples), &p.Samples)
+	}
+	p.Tags = []model.Tag{}
+	p.MyStatus = "none"
+	return p, nil
+}
+
+func (a *API) loadProblem(displayID string) (*model.Problem, error) {
+	key := strings.TrimSpace(displayID)
+	row := a.db.QueryRow(`SELECT `+problemColumns+` FROM problems WHERE display_id = ?`, key)
+	p, err := scanProblem(row)
+	if err == nil {
+		a.attachTags(p)
+		return p, nil
+	}
+	// 兼容「内部 id 当题号」的地址（/problems/1）：列表链接给的是 display_id，
+	// 但手改 URL、旧书签、外部脚本常给数字 id，之前会直接 404、页面还像没反应。
+	if id, cErr := strconv.ParseInt(key, 10, 64); cErr == nil && id > 0 {
+		row = a.db.QueryRow(`SELECT `+problemColumns+` FROM problems WHERE id = ?`, id)
+		if p2, e2 := scanProblem(row); e2 == nil {
+			a.attachTags(p2)
+			return p2, nil
+		}
+	}
+	return nil, err
+}
+
+func (a *API) attachTags(p *model.Problem) {
+	rows, err := a.db.Query(`SELECT t.id, t.name, t.category, t.color
+		FROM tags t JOIN problem_tags pt ON pt.tag_id = t.id
+		WHERE pt.problem_id = ? ORDER BY t.id`, p.ID)
+	if err != nil {
+		return
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var t model.Tag
+		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color); err == nil {
+			p.Tags = append(p.Tags, t)
+		}
+	}
+}
+
+func (a *API) attachMyStatus(p *model.Problem, userID int64) {
+	if userID == 0 {
+		return
+	}
+	var status string
+	err := a.db.QueryRow(`SELECT status FROM user_problem_status WHERE user_id = ? AND problem_id = ?`, userID, p.ID).Scan(&status)
+	if err == nil {
+		p.MyStatus = status
+	}
+}
+
+func (a *API) tagList(c *gin.Context) {
+	rows, err := a.db.Query(`SELECT id, name, category, color FROM tags ORDER BY category, id`)
+	if err != nil {
+		a.fail(c, 500, "读取标签失败")
+		return
+	}
+	defer rows.Close()
+
+	list := make([]model.Tag, 0, 32)
+	for rows.Next() {
+		var t model.Tag
+		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color); err == nil {
+			list = append(list, t)
+		}
+	}
+	a.ok(c, list)
+}
+
+func (a *API) problemList(c *gin.Context) {
+	u := a.currentUser(c)
+	page, pageSize, offset := pagination(c, 20)
+
+	where := []string{"1=1"}
+	args := []any{}
+
+	// 可见性：public 全见 / private 归属者 / contest 只有赛时且报名者
+	if u == nil || u.Role != "admin" {
+		vc, vargs := a.visibleProblemCond("p", u)
+		where = append(where, vc)
+		args = append(args, vargs...)
+	}
+	if kw := strings.TrimSpace(c.Query("keyword")); kw != "" {
+		where = append(where, "(p.title LIKE ? OR p.display_id LIKE ?)")
+		args = append(args, "%"+kw+"%", "%"+kw+"%")
+	}
+	if d := c.Query("difficulty"); d != "" {
+		where = append(where, "p.difficulty = ?")
+		args = append(args, atoiDefault(d, 0))
+	}
+	if tags := c.Query("tagIds"); tags != "" {
+		ids := strings.Split(tags, ",")
+		ph := []string{}
+		for _, id := range ids {
+			if strings.TrimSpace(id) != "" {
+				ph = append(ph, "?")
+				args = append(args, atoi64(strings.TrimSpace(id)))
+			}
+		}
+		if len(ph) > 0 {
+			where = append(where, "EXISTS (SELECT 1 FROM problem_tags pt WHERE pt.problem_id = p.id AND pt.tag_id IN ("+strings.Join(ph, ",")+"))")
+		}
+	}
+	if u != nil {
+		switch c.Query("status") {
+		case "solved":
+			where = append(where, "EXISTS (SELECT 1 FROM user_problem_status st WHERE st.user_id = ? AND st.problem_id = p.id AND st.status = 'solved')")
+			args = append(args, u.ID)
+		case "attempted":
+			where = append(where, "EXISTS (SELECT 1 FROM user_problem_status st WHERE st.user_id = ? AND st.problem_id = p.id AND st.status = 'attempted')")
+			args = append(args, u.ID)
+		case "todo":
+			where = append(where, "NOT EXISTS (SELECT 1 FROM user_problem_status st WHERE st.user_id = ? AND st.problem_id = p.id)")
+			args = append(args, u.ID)
+		}
+	}
+	cond := strings.Join(where, " AND ")
+
+	var total int
+	if err := a.db.QueryRow(`SELECT COUNT(*) FROM problems p WHERE `+cond, args...).Scan(&total); err != nil {
+		a.fail(c, 500, "查询题目失败："+err.Error())
+		return
+	}
+
+	qargs := append(append([]any{}, args...), pageSize, offset)
+	rows, err := a.db.Query(`SELECT `+problemColumns+` FROM problems p WHERE `+cond+` ORDER BY p.id ASC LIMIT ? OFFSET ?`, qargs...)
+	if err != nil {
+		a.fail(c, 500, "查询题目失败："+err.Error())
+		return
+	}
+	list := make([]model.Problem, 0, pageSize)
+	for rows.Next() {
+		p, err := scanProblem(rows)
+		if err != nil {
+			rows.Close()
+			a.fail(c, 500, "读取题目失败")
+			return
+		}
+		list = append(list, *p)
+	}
+	rows.Close()
+
+	// 结果集关掉之后再逐个补标签，避免占用连接时再发查询
+	for i := range list {
+		a.attachTags(&list[i])
+		if u != nil {
+			a.attachMyStatus(&list[i], u.ID)
+		}
+	}
+	if u != nil {
+		a.attachMyFavorites(list, u.ID)
+	}
+	a.paged(c, list, total, page, pageSize)
+}
+
+func (a *API) problemDetail(c *gin.Context) {
+	u := a.currentUser(c)
+	p, err := a.loadProblem(c.Param("displayId"))
+	if err != nil {
+		if err == sql.ErrNoRows {
+			a.fail(c, 404, "题目不存在")
+			return
+		}
+		a.fail(c, 404, "题目不存在")
+		return
+	}
+	if !a.canSeeProblem(p, u) {
+		// 赛时题对没有比赛资格的人，按“不存在”处理，别泄露题面
+		if p.Visibility == "contest" {
+			a.fail(c, 404, "题目不存在")
+			return
+		}
+		a.fail(c, 403, "题目不可见")
+		return
+	}
+	// 比赛进行中：这道题处于赛事状态，只有报名那场比赛的人能看
+	if l := a.contestLockedFor(p.ID, u); l != nil {
+		a.fail(c, 403, "这道题正在「"+l.ContestName+"」比赛中，报名后才能查看")
+		return
+	}
+	if u != nil {
+		a.attachMyStatus(p, u.ID)
+		a.attachMyFavorite(p, u.ID)
+	}
+	a.ok(c, p)
+}
+
+func (a *API) problemStats(c *gin.Context) {
+	p, err := a.loadProblem(c.Param("displayId"))
+	if err != nil {
+		a.fail(c, 404, "题目不存在")
+		return
+	}
+
+	verdictCount := map[string]int{}
+	rows, err := a.db.Query(`SELECT verdict, COUNT(*) FROM submissions WHERE problem_id = ? GROUP BY verdict`, p.ID)
+	if err == nil {
+		for rows.Next() {
+			var v string
+			var n int
+			if err := rows.Scan(&v, &n); err == nil {
+				verdictCount[v] = n
+			}
+		}
+		rows.Close()
+	}
+
+	var avgTime sql.NullFloat64
+	_ = a.db.QueryRow(`SELECT AVG(time_used_ms) FROM submissions WHERE problem_id = ? AND verdict = 'AC'`, p.ID).Scan(&avgTime)
+
+	acceptRate := 0.0
+	if p.SubmitCount > 0 {
+		acceptRate = float64(p.AcceptCount) / float64(p.SubmitCount)
+	}
+
+	a.ok(c, gin.H{
+		"submitCount":  p.SubmitCount,
+		"acceptCount":  p.AcceptCount,
+		"acceptRate":   acceptRate,
+		"verdictCount": verdictCount,
+		"avgTimeMs":    int(avgTime.Float64),
+	})
+}

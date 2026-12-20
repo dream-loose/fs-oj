@@ -1,0 +1,16 @@
+# 依赖与本地产物
+node_modules/
+source/frontend/dist/
+web/dist_old/
+
+# 运行时数据（不要进仓库：里面有账号密码哈希、判题令牌指向的库）
+data/
+
+# 二进制与装机包
+server/
+node-kit/
+*.zip
+*.exe
+
+# 临时工作目录
+_tmp/

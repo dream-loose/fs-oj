@@ -1,0 +1,39 @@
+# Render Blueprint：一块点下去就能开服务
+# 用法：把仓库连到 Render → New → Blueprint → 选这个仓库，Render 会按下面这份跑
+services:
+  - type: web
+    name: fs-oj
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      # 云端不编译代码，判题全部由学生机上跑的 oj-judge-node 完成
+      - key: OJ_JUDGE_MODE
+        value: client
+      # 登录令牌签名密钥（Render 自动生成一个随机串，别泄露）
+      - key: OJ_JWT_SECRET
+        generateValue: true
+      # 判题节点连接令牌；装机包里的 node.cfg 要填同一个值
+      - key: OJ_JUDGE_TOKEN
+        generateValue: true
+      - key: TZ
+        value: Asia/Shanghai
+
+# ── 数据持久化说明 ─────────────────────────────────────────────
+# free 计划的磁盘是临时的：服务休眠/重启/重新部署后 /app/data 会被重置，
+# 表现为“库回到初始状态”（只剩 seed 的 FSOJ/FSOJ2026 和示例题，交题记录清空）。
+# 想长期留存，把 plan 换成 starter（$7/月），并打开下面这段：
+#
+#    plan: starter
+#    disk:
+#      name: fs-oj-data
+#      mountPath: /var/data
+#      sizeGB: 1
+#    envVars:
+#      - key: OJ_DB
+#        value: /var/data/oj.db
+#      - key: OJ_UPLOAD_DIR
+#        value: /var/data/uploads
