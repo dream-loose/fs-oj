@@ -87,10 +87,11 @@ const groups = computed<NavGroup[]>(() => {
   ]
 })
 
-// 桌面侧栏：常驻 6px 热区，鼠标进入就整条滑出，同时外层变宽把正文推开
-const collapsed = computed(() => false)
+// 桌面侧栏：平时是 56px 图标条（一直看得见），鼠标移入或钉住就展开成 196px，
+// 展开时外层跟着变宽把正文推开，不会压住内容
 const hoverOpen = ref(false)
 const expanded = computed(() => ui.sidebarPinned || hoverOpen.value)
+const collapsed = computed(() => !expanded.value)
 watch(
   () => route.fullPath,
   () => { hoverOpen.value = false }
@@ -107,16 +108,16 @@ function isActive(item: NavItem) {
 </script>
 
 <template>
-  <!-- 桌面端：常驻 6px 热区，鼠标移上去整条滑出并把正文推开；顶栏按钮可钉住常显 -->
+  <!-- 桌面端：56px 图标条常驻，鼠标移入或钉住时展开为 196px 并把正文推开；顶栏按钮可钉住常显 -->
   <div
     class="hidden lg:block shrink-0 relative z-30 transition-[width] duration-200 ease-out"
-    :style="{ width: expanded ? '196px' : '6px' }"
+    :style="{ width: expanded ? '196px' : '56px' }"
     @mouseenter="hoverOpen = true"
     @mouseleave="hoverOpen = false"
   >
       <aside
-        class="fixed left-0 top-14 bottom-0 z-30 w-[196px] bg-white border-r border-ink-200 shadow-pop flex flex-col transition-transform duration-200 ease-out"
-        :class="expanded ? 'translate-x-0' : '-translate-x-full'"
+        class="fixed left-0 top-14 bottom-0 z-30 bg-white border-r border-ink-200 shadow-pop flex flex-col overflow-hidden transition-[width] duration-200 ease-out"
+        :style="{ width: expanded ? '196px' : '56px' }"
       >
     <nav class="flex-1 overflow-y-auto overflow-x-hidden py-1">
       <template v-for="g in groups" :key="g.title">
