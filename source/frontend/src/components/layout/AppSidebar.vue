@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -87,9 +87,10 @@ const groups = computed<NavGroup[]>(() => {
   ]
 })
 
-// 桌面侧栏改为悬浮抽屉：始终完整宽度，靠滑入/滑出控制显隐
+// 桌面侧栏：常驻 6px 热区，鼠标进入就整条滑出，同时外层变宽把正文推开
 const collapsed = computed(() => false)
-const hoverOpen = computed({ get: () => ui.sidebarHover, set: (v: boolean) => (ui.sidebarHover = v) })
+const hoverOpen = ref(false)
+const expanded = computed(() => ui.sidebarPinned || hoverOpen.value)
 watch(
   () => route.fullPath,
   () => { hoverOpen.value = false }
@@ -106,18 +107,16 @@ function isActive(item: NavItem) {
 </script>
 
 <template>
-  <!-- 桌面端：悬浮抽屉。鼠标移到左侧边缘滑出，移开自动收起；顶栏按钮可钉住常显 -->
-  <div class="hidden lg:block w-0 shrink-0">
-    <div
-      class="fixed left-0 top-14 bottom-0 z-30 w-1.5"
-      @mouseenter="hoverOpen = true"
-      @mouseleave="hoverOpen = false"
-    >
+  <!-- 桌面端：常驻 6px 热区，鼠标移上去整条滑出并把正文推开；顶栏按钮可钉住常显 -->
+  <div
+    class="hidden lg:block shrink-0 relative z-30 transition-[width] duration-200 ease-out"
+    :style="{ width: expanded ? '196px' : '6px' }"
+    @mouseenter="hoverOpen = true"
+    @mouseleave="hoverOpen = false"
+  >
       <aside
-        class="absolute left-0 top-0 bottom-0 w-[196px] bg-white border-r border-ink-200 shadow-pop flex flex-col transition-transform duration-200 ease-out"
-        :class="ui.sidebarPinned || hoverOpen ? 'translate-x-0' : '-translate-x-full'"
-        @mouseenter="hoverOpen = true"
-        @mouseleave="hoverOpen = false"
+        class="fixed left-0 top-14 bottom-0 z-30 w-[196px] bg-white border-r border-ink-200 shadow-pop flex flex-col transition-transform duration-200 ease-out"
+        :class="expanded ? 'translate-x-0' : '-translate-x-full'"
       >
     <nav class="flex-1 overflow-y-auto overflow-x-hidden py-1">
       <template v-for="g in groups" :key="g.title">
@@ -155,7 +154,6 @@ function isActive(item: NavItem) {
       {{ collapsed ? 'FS' : 'FS OJ · 本地自用' }}
     </div>
       </aside>
-    </div>
   </div>
 
   <!-- 移动端抽屉 -->
