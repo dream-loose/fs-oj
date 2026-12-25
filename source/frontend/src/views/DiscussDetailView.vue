@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import type { Discussion } from '@/types'
 import UserTag from '@/components/common/UserTag.vue'
+import { assetUrl } from '@/api/social'
 
 const route = useRoute()
 const router = useRouter()
@@ -201,6 +202,10 @@ watch(
           </template>
         </div>
         <div class="mt-2 flex items-center gap-3 text-xs text-slate-400">
+          <span class="w-6 h-6 rounded-full bg-slate-100 text-slate-500 grid place-items-center text-[10px] font-semibold overflow-hidden">
+            <img v-if="post.authorAvatar" :src="assetUrl(post.authorAvatar)" alt="" class="w-full h-full object-cover" />
+            <template v-else>{{ post.authorName.slice(0, 1) }}</template>
+          </span>
           <span class="inline-flex items-center" :class="(post as any).authorCheat ? 'text-amber-800 font-medium' : ''">
             {{ post.authorName }}<UserTag :role="(post as any).authorRole" :cheat="(post as any).authorCheat" />
           </span>
@@ -233,8 +238,9 @@ watch(
 
         <div class="space-y-4">
           <div v-for="(c, i) in comments" :key="c.id" class="flex gap-3">
-            <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 grid place-items-center text-xs font-semibold shrink-0">
-              {{ c.authorName.slice(0, 1) }}
+            <span class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 grid place-items-center text-xs font-semibold shrink-0 overflow-hidden">
+              <img v-if="c.authorAvatar" :src="assetUrl(c.authorAvatar)" alt="" class="w-full h-full object-cover" />
+              <template v-else>{{ c.authorName.slice(0, 1) }}</template>
             </span>
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 text-xs text-slate-400">

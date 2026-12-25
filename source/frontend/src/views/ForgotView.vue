@@ -44,7 +44,7 @@ async function next() {
   if (!username.value.trim()) return (error.value = '请先填写用户名')
   if (mode.value === 'code') {
     if (!code.value.trim()) return (error.value = '请填写管理员给你的 8 位重置码')
-    step.value = 2
+    step.value = 3
     return
   }
   busy.value = true
@@ -143,7 +143,7 @@ async function reset() {
         </template>
 
         <template v-else>
-          <div v-if="step === 2">
+          <div v-if="step === 1">
             <label class="label">8 位重置码</label>
             <input
               v-model="code"
@@ -182,7 +182,7 @@ async function reset() {
         <p v-if="error" class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded px-3 py-2">{{ error }}</p>
 
         <div class="flex gap-2">
-          <button v-if="step > 1" class="btn btn-ghost flex-1" :disabled="busy" @click="step = step === 3 ? 2 : 1">
+          <button v-if="step > 1" class="btn btn-ghost flex-1" :disabled="busy" @click="step = step === 3 ? (mode === 'question' ? 2 : 1) : 1">
             上一步
           </button>
           <button v-if="step === 1" class="btn btn-primary flex-1" :disabled="!canSubmit" @click="next">

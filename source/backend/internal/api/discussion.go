@@ -152,7 +152,7 @@ func (a *API) discussionDetail(c *gin.Context) {
 	d.IsLocked = locked == 1
 	d.Liked = a.isLiked(u, "discussion", d.ID)
 
-	crows, err := a.db.Query(`SELECT cm.id, cm.discussion_id, cm.author_id, u.nickname, cm.content,
+	crows, err := a.db.Query(`SELECT cm.id, cm.discussion_id, cm.author_id, u.nickname, COALESCE(u.avatar_url,''), cm.content,
 			cm.like_count, cm.parent_id, cm.created_at
 		FROM comments cm JOIN users u ON u.id = cm.author_id
 		WHERE cm.discussion_id = ? ORDER BY cm.id ASC`, id)
@@ -161,7 +161,7 @@ func (a *API) discussionDetail(c *gin.Context) {
 		for crows.Next() {
 			cm := model.Comment{}
 			var parent sql.NullInt64
-			if err := crows.Scan(&cm.ID, &cm.DiscussionID, &cm.AuthorID, &cm.AuthorName, &cm.Content,
+			if err := crows.Scan(&cm.ID, &cm.DiscussionID, &cm.AuthorID, &cm.AuthorName, &cm.AuthorAvatar, &cm.Content,
 				&cm.LikeCount, &parent, &cm.CreatedAt); err == nil {
 				if parent.Valid {
 					v := parent.Int64
@@ -347,6 +347,7 @@ func (a *API) createComment(c *gin.Context) {
 		DiscussionID: id,
 		AuthorID:     u.ID,
 		AuthorName:   u.Nickname,
+		AuthorAvatar: u.AvatarURL,
 		Content:      strings.TrimSpace(req.Content),
 		ParentID:     req.ParentID,
 		CreatedAt:    store.Now(),

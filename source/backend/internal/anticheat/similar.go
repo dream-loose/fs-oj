@@ -86,9 +86,26 @@ func Strip(src string) string {
 	return b.String()
 }
 
+// stripPreproc 丢掉 #include / #define / #pragma 这类预处理行。
+// 这行内容人人一样（#include <bits/stdc++.h> 一行就能贡献一堆公共 k-gram），
+// 不剔掉会让所有人之间的相似度一起虚高，查重的意义就没了。
+func stripPreproc(src string) string {
+	var b strings.Builder
+	b.Grow(len(src))
+	for _, line := range strings.Split(src, "\n") {
+		if strings.HasPrefix(strings.TrimLeft(line, " \t\r"), "#") {
+			b.WriteByte('\n')
+			continue
+		}
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
 // Tokens 分词：连续 [A-Za-z0-9_] 算一个 token，其它非空白字符各自成 token。
 func Tokens(src string) []string {
-	s := Strip(src)
+	s := stripPreproc(Strip(src))
 	out := make([]string, 0, len(s)/3+8)
 	var cur strings.Builder
 	flush := func() {

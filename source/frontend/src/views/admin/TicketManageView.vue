@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { adminContestRequestApi } from '@/api/contestRequest'
 import { adminTicketApi } from '@/api/ticket'
-import { adminCreditApi } from '@/api/credit'
 import { adminApi } from '@/api/admin'
 import { formatUid } from '@/utils/format'
 import AppIcon from '@/components/layout/AppIcon.vue'
@@ -172,8 +171,8 @@ const targetText = (t: Ticket) => {
   return `${n[t.targetType] || ''}：${t.targetLabel}`
 }
 const actionText: Record<string, string> = {
-  base50: '基础信用 −50',
-  cheat_mark: '处以棕名（基础信用 −50 + 作弊者牌子）'
+  base50: '记一次违规',
+  cheat_mark: '处以棕名（名字后挂作弊者标记）'
 }
 /* ---------- 工单大厅：分类（独立系统，题解审核不在这里） ---------- */
 type HallKey = 'all' | 'contest' | 'report' | 'appeal' | 'suggestion'
@@ -273,33 +272,6 @@ async function submitReq() {
 
 const reqStatusText: Record<string, string> = { pending: '待审核', approved: '已通过', rejected: '已驳回' }
 
-/* 授予成就：咕值唯一的加分入口（扣分在举报核实时产生） */
-const achOpen = ref(false)
-const ach = ref({ username: '', title: '', score: 8 })
-const achSaving = ref(false)
-function openAchievement() {
-  ach.value = { username: '', title: '', score: 8 }
-  achOpen.value = true
-}
-async function submitAchievement() {
-  if (achSaving.value) return
-  const username = ach.value.username.trim().replace(/^@/, '')
-  if (!username) return ui.toast('填写用户名字', 'error')
-  if (ach.value.title.trim().length < 2) return ui.toast('成就名称至少 2 个字', 'error')
-  const score = Number(ach.value.score)
-  if (!(score >= 1 && score <= 20)) return ui.toast('分值 1~20', 'error')
-  achSaving.value = true
-  try {
-    await adminCreditApi.grantAchievement({ username, title: ach.value.title.trim(), score })
-    ui.toast(`已授予 @${username} 成就 ${score} 分`, 'success')
-    achOpen.value = false
-  } catch (e: any) {
-    ui.toast(e?.message || '授予失败', 'error')
-  } finally {
-    achSaving.value = false
-  }
-}
-
 const tabs = [
   { key: 'pending', label: '待处理' },
   { key: 'processing', label: '处理中' },
@@ -319,9 +291,6 @@ const tabs = [
         </p>
       </div>
       <div class="flex items-center gap-3">
-        <button class="btn btn-ghost btn-sm" @click="openAchievement">
-          <AppIcon name="trophy" size="w-3.5 h-3.5 mr-1" />授予成就
-        </button>
         <span class="text-xs text-ink-500">待处理</span>
         <span class="text-lg font-semibold text-amber-600 leading-none">{{ counts.pending || 0 }}</span>
       </div>
@@ -442,7 +411,7 @@ const tabs = [
               </div>
               <div class="text-ink-700 whitespace-pre-wrap">{{ selected.reply || '（无补充说明）' }}</div>
               <div v-if="selected.creditAction" class="text-[11px] text-ink-500 mt-1">
-                咕值处理：{{ actionText[selected.creditAction] }}
+                处理措施：{{ actionText[selected.creditAction] }}
               </div>
             </div>
             <div v-else-if="selected.status === 'processing'" class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded p-2">
@@ -454,9 +423,9 @@ const tabs = [
                 v-if="!selected.handlerName"
                 class="flex items-center gap-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-2"
               >
-                <span class="text-xs text-amber-700">这张单还没人负责</span>
-                <button class="btn btn-primary btn-sm ml-auto" :disabled="claiming" @click="claim">
-                  {{ claiming ? '承接中…' : '承接此单' }}
+                <span class="text-xs text-amber-700">还没人承接，直接提交处理结果就会自动记你为负责人</span>
+                <button class="btn btn-ghost btn-sm ml-auto" :disabled="claiming" @click="claim">
+                  {{ claiming ? '承接中…' : '先占一下' }}
                 </button>
               </div>
               <div v-else class="text-xs text-brand-700 bg-brand-50/70 border border-brand-200 rounded px-2.5 py-1.5">
@@ -491,11 +460,11 @@ const tabs = [
                 </div>
 
                 <div v-if="selected.kind === 'report' && form.status === 'resolved'">
-                  <div class="text-xs text-ink-500 mb-1.5">咕值处理（可选，同一工单只记一次）</div>
+                  <div class="text-xs text-ink-500 mb-1.5">处理措施（可选，同一工单只记一次）</div>
                   <select v-model="form.creditAction" class="input w-full">
-                    <option value="none">不扣咕值，只给结论</option>
-                    <option value="base50">基础信用 −50（辱骂、恶意刷屏等单次违规）</option>
-                    <option value="cheat_mark">处以棕名（抄袭/比赛作弊等学术不端：信用 −50 + 名字后挂「作弊者」）</option>
+                    <option value="none">不额外处罚，只给结论</option>
+                    <option value="base50">记一次违规（辱骂、恶意刷屏等）</option>
+                    <option value="cheat_mark">处以棕名（抄袭/比赛作弊等学术不端：名字后挂「作弊者」）</option>
                   </select>
                   <div v-if="form.creditAction !== 'none'" class="mt-2">
                     <div class="text-xs text-ink-500 mb-1.5">被处理的人（用户名或 UID）</div>
@@ -582,7 +551,7 @@ const tabs = [
     </div>
 
     <!-- 比赛审核弹窗 -->
-    <div v-if="reqDialog" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4" @click.self="reqDialog = null">
+    <div v-if="reqDialog" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4 py-6 overflow-y-auto" @click.self="reqDialog = null">
       <div class="card w-full max-w-md">
         <div class="panel-head">
           <span class="panel-title">审核比赛申请 #{{ reqDialog.id }}</span>
@@ -636,35 +605,4 @@ const tabs = [
     </div>
   </div>
 
-    <!-- 授予成就 -->
-    <div v-if="achOpen" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4" @click.self="achOpen = false">
-      <div class="w-full max-w-md rounded-xl bg-white shadow-xl p-5 space-y-3.5">
-        <div class="flex items-center justify-between">
-          <span class="panel-title">授予成就</span>
-          <button class="text-ink-400 hover:text-ink-700" @click="achOpen = false">✕</button>
-        </div>
-        <p class="text-[11.5px] text-ink-500 leading-5">
-          咕值里的「获得成就」只能在这里加：写清成就名，单项 1~20 分，用户会收到通知，明细里留痕。
-          扣分请走「举报核实」，题解加分在题解审核里自动产生。
-        </p>
-        <div>
-          <div class="text-xs text-ink-500 mb-1.5">用户名</div>
-          <input v-model="ach.username" class="input w-full" placeholder="例如 demo" maxlength="32" />
-        </div>
-        <div>
-          <div class="text-xs text-ink-500 mb-1.5">成就名称</div>
-          <input v-model="ach.title" class="input w-full" placeholder="例如 连续 30 天打卡 / 新生赛 AK" maxlength="40" />
-        </div>
-        <div>
-          <div class="text-xs text-ink-500 mb-1.5">加分（1~20）</div>
-          <input v-model.number="ach.score" type="number" min="1" max="20" class="input w-28" />
-        </div>
-        <div class="flex justify-end gap-2">
-          <button class="btn btn-ghost" @click="achOpen = false">取消</button>
-          <button class="btn btn-primary" :disabled="achSaving" @click="submitAchievement">
-            {{ achSaving ? '提交中…' : '授予' }}
-          </button>
-        </div>
-      </div>
-    </div>
 </template>

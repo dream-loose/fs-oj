@@ -112,7 +112,10 @@ async function download() {
 
         <div class="rounded-sm border border-ink-200 bg-white overflow-hidden">
           <p class="px-2.5 py-1 text-[11px] text-ink-500 border-b border-ink-100 bg-ink-50">标准答案</p>
-          <div class="max-h-56 overflow-auto">
+          <div v-if="data.answerHidden" class="p-2.5 text-[11.5px] leading-5 text-ink-500">
+            该测试点未通过，标准答案不展示。自己再想想，或去讨论区看看别人的思路。
+          </div>
+          <div v-else class="max-h-56 overflow-auto">
             <div
               v-for="(ln, i) in lines(data.expected)"
               :key="'e' + i"

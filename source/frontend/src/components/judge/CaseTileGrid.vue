@@ -31,7 +31,7 @@ const tiles = computed(() => {
 })
 
 const TONE: Record<string, { bg: string; ring: string; short: string }> = {
-  AC: { bg: 'bg-brand-600', ring: 'ring-brand-700/20', short: 'AC' },
+  AC: { bg: 'bg-emerald-500', ring: 'ring-emerald-600/20', short: 'AC' },
   WA: { bg: 'bg-rose-500', ring: 'ring-rose-600/20', short: 'WA' },
   TLE: { bg: 'bg-amber-500', ring: 'ring-amber-600/20', short: 'TLE' },
   MLE: { bg: 'bg-violet-500', ring: 'ring-violet-600/20', short: 'MLE' },

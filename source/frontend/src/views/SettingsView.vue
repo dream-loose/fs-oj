@@ -244,8 +244,11 @@ async function savePassword() {
     <div class="card card-pad space-y-4">
       <h2 class="text-sm font-medium text-ink-700">个人资料</h2>
       <div>
-        <label class="label">昵称</label>
-        <input v-model="profile.nickname" class="input w-full" />
+        <label class="label">用户名</label>
+        <input v-model="profile.nickname" class="input w-full" placeholder="别人看到的名字，随时可以改" />
+        <p class="mt-1 text-[11.5px] text-ink-400">
+          登录账号 <span class="font-mono text-ink-500">{{ auth.user?.username }}</span> 不可改。
+        </p>
       </div>
       <div>
         <label class="label">邮箱 / 备注</label>

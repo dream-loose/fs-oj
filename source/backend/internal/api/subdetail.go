@@ -27,6 +27,8 @@ type caseDetail struct {
 	Expected   string `json:"expected"`
 	HasUserOut bool   `json:"hasUserOutput"`
 	Truncated  bool   `json:"truncated"`
+	// AnswerHidden 表示因为该点没通过，标准答案被隐藏
+	AnswerHidden bool `json:"answerHidden"`
 	Title      string `json:"problemTitle"`
 	DisplayID  string `json:"problemDisplayId"`
 }
@@ -98,6 +100,13 @@ func (a *API) submissionCaseDetail(c *gin.Context) {
 	d.Truncated = t1 || t2 || t3
 	d.HasUserOut = strings.TrimSpace(out) != ""
 
+	// 未通过的测试点不再回标准答案，防止直接抄答案；管理员保留完整视野
+	if (me == nil || me.Role != "admin") && d.Verdict != "AC" {
+		d.Expected = ""
+		d.AnswerHidden = true
+		d.Truncated = t1 || t2
+	}
+
 	var title, did string
 	_ = a.db.QueryRow(`SELECT title, display_id FROM problems WHERE id = ?`, sub.ProblemID).Scan(&title, &did)
 	d.Title, d.DisplayID = title, did
@@ -120,13 +129,15 @@ func (a *API) submissionCaseDownload(c *gin.Context) {
 	}
 	var did string
 	_ = a.db.QueryRow(`SELECT display_id FROM problems WHERE id = ?`, sub.ProblemID).Scan(&did)
-	var input, out, exp string
-	err = a.db.QueryRow(`SELECT COALESCE(input_data,''), COALESCE(user_output,''), COALESCE(expected_output,'')
-		FROM submission_cases WHERE submission_id = ? AND idx = ?`, id, idx).Scan(&input, &out, &exp)
+	var input, out, exp, verdict string
+	err = a.db.QueryRow(`SELECT COALESCE(input_data,''), COALESCE(user_output,''), COALESCE(expected_output,''), verdict
+		FROM submission_cases WHERE submission_id = ? AND idx = ?`, id, idx).Scan(&input, &out, &exp, &verdict)
 	if err != nil {
 		a.fail(c, 404, "这个测试点还没有数据")
 		return
 	}
+	// 和详情页保持一致：非管理员看未通过的点，不给标准答案
+	hideAnswer := (me == nil || me.Role != "admin") && verdict != "AC"
 
 	c.Header("Content-Type", "application/zip")
 	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="%s-sub%d-case%d.zip"`, did, id, idx))
@@ -134,7 +145,9 @@ func (a *API) submissionCaseDownload(c *gin.Context) {
 	defer zw.Close()
 	writeZipFile(zw, fmt.Sprintf("%s_%d_%d.in", did, id, idx), input)
 	writeZipFile(zw, fmt.Sprintf("%s_%d_%d.out", did, id, idx), out)
-	writeZipFile(zw, fmt.Sprintf("%s_%d_%d.ans", did, id, idx), exp)
+	if !hideAnswer {
+		writeZipFile(zw, fmt.Sprintf("%s_%d_%d.ans", did, id, idx), exp)
+	}
 	writeZipFile(zw, "readme.txt", fmt.Sprintf(`FS OJ 测试点数据
 题目：%s
 提交：#%d

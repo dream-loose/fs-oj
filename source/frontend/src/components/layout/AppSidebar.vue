@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -68,7 +68,6 @@ const groups = computed<NavGroup[]>(() => {
   const mine: NavItem[] = [
     { label: '我的题库', icon: 'book', to: '/my', match: '/my' },
     { label: '我的工单', icon: 'mail', to: '/tickets', match: '/tickets' },
-    { label: '我的咕值', icon: 'shield', to: auth.user ? `/credit/${auth.user.username}` : '/login', match: '/credit/' },
     { label: '个人主页', icon: 'user', to: auth.user ? `/u/${auth.user.username}` : '/login', match: '/u/' },
     { label: '账号设置', icon: 'settings', to: '/settings', match: '/settings' }
   ]
@@ -90,7 +89,7 @@ const groups = computed<NavGroup[]>(() => {
 
 // 桌面侧栏改为悬浮抽屉：始终完整宽度，靠滑入/滑出控制显隐
 const collapsed = computed(() => false)
-const hoverOpen = ref(false)
+const hoverOpen = computed({ get: () => ui.sidebarHover, set: (v: boolean) => (ui.sidebarHover = v) })
 watch(
   () => route.fullPath,
   () => { hoverOpen.value = false }

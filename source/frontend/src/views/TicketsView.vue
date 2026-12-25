@@ -153,7 +153,7 @@ const targetText = (t: Ticket) => {
   return `${n[t.targetType] || ''}：${t.targetLabel}`
 }
 const actionText: Record<string, string> = {
-  base50: '基础信用 −50',
+  base50: '题目练习记录清零',
   practice_zero: '练习情况清零',
   contest_zero: '比赛情况清零'
 }
@@ -254,7 +254,7 @@ const actionText: Record<string, string> = {
               </div>
               <div class="text-ink-700 whitespace-pre-wrap">{{ t.reply || '（无补充说明）' }}</div>
               <div v-if="t.creditAction" class="text-[11px] text-ink-500 mt-1">
-                咕值处理：{{ actionText[t.creditAction] }}
+                处理方式：{{ actionText[t.creditAction] }}
               </div>
             </div>
             <div v-else class="text-xs text-ink-400">
@@ -266,7 +266,7 @@ const actionText: Record<string, string> = {
     </div>
 
     <!-- 提交弹窗 -->
-    <div v-if="show" class="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4" @click.self="show = false">
+    <div v-if="show" class="fixed inset-0 z-50 bg-black/30 flex items-center justify-center p-4 overflow-y-auto" @click.self="show = false">
       <div class="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
         <div class="px-4 h-11 flex items-center border-b border-ink-100">
           <span class="text-sm font-medium text-ink-800">提交工单</span>

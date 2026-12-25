@@ -124,7 +124,6 @@ function randomProblem() {
         <section class="card">
           <div class="panel-head">
             <span class="panel-title">问题跳转</span>
-            <span class="text-[11px] text-ink-400">输入编号直达</span>
           </div>
           <div class="p-4 flex flex-col sm:flex-row gap-2">
             <input v-model="jumpId" class="input flex-1" placeholder="例：P1001，可跳至 A+B" @keyup.enter="goJump" />

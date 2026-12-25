@@ -655,6 +655,30 @@ func (a *API) adminUserList(c *gin.Context) {
 	a.paged(c, list, total, page, pageSize)
 }
 
+// assertNotPeerAdmin 拦住「管理员对管理员动手」：普通管理员只能管普通用户。
+// 超级账号不受限——总得留一个能兜底的人，否则一旦有个管理员乱来就没人能处理。
+func (a *API) assertNotPeerAdmin(c *gin.Context, targetID int64) bool {
+	me := a.currentUser(c)
+	if me == nil {
+		a.fail(c, 401, "请先登录")
+		return false
+	}
+	if me.IsSuper {
+		return true
+	}
+	var role string
+	var isSuper int
+	if err := a.db.QueryRow(`SELECT role, is_super FROM users WHERE id = ?`, targetID).Scan(&role, &isSuper); err != nil {
+		a.fail(c, 404, "用户不存在")
+		return false
+	}
+	if role == "admin" || isSuper == 1 {
+		a.fail(c, 403, "对方也是管理员，管理员之间不能互相封禁、标记作弊")
+		return false
+	}
+	return true
+}
+
 func (a *API) adminBanUser(c *gin.Context) {
 	id := atoi64(c.Param("id"))
 	var req struct {
@@ -667,6 +691,9 @@ func (a *API) adminBanUser(c *gin.Context) {
 	me := a.currentUser(c)
 	if me != nil && me.ID == id && req.Banned {
 		a.fail(c, 400, "不能封禁自己")
+		return
+	}
+	if req.Banned && !a.assertNotPeerAdmin(c, id) {
 		return
 	}
 	v := 0
@@ -744,6 +771,9 @@ func (a *API) adminCheatMark(c *gin.Context) {
 	u, err := a.userByID(id)
 	if err != nil {
 		a.fail(c, 404, "用户不存在")
+		return
+	}
+	if req.On && !a.assertNotPeerAdmin(c, u.ID) {
 		return
 	}
 	if err := a.setCheatMark(u.ID, req.On); err != nil {

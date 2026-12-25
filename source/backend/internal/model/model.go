@@ -141,6 +141,7 @@ type Comment struct {
 	DiscussionID int64  `json:"discussionId"`
 	AuthorID     int64  `json:"authorId"`
 	AuthorName   string `json:"authorName"`
+	AuthorAvatar string `json:"authorAvatar"`
 	Content      string `json:"content"`
 	LikeCount    int    `json:"likeCount"`
 	Liked        bool   `json:"liked"`

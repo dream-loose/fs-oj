@@ -28,6 +28,8 @@ export const useUiStore = defineStore('ui', () => {
   const sidebarCollapsed = ref(localStorage.getItem(COLLAPSE_KEY) === '1')
   // 桌面端侧栏默认是「鼠标移到左边缘才滑出」的悬浮抽屉；pinned 为手动钉住常显
   const sidebarPinned = ref(localStorage.getItem(PIN_KEY) === '1')
+  // 鼠标悬停滑出时的临时展开态：App.vue 靠它给正文让位，避免侧栏压住内容
+  const sidebarHover = ref(false)
   const drawerOpen = ref(false)
 
   watch(sidebarCollapsed, (v) => localStorage.setItem(COLLAPSE_KEY, v ? '1' : '0'))
@@ -51,6 +53,7 @@ export const useUiStore = defineStore('ui', () => {
     dismiss,
     sidebarCollapsed,
     sidebarPinned,
+    sidebarHover,
     drawerOpen,
     toggleSidebar,
     closeDrawer,

@@ -124,6 +124,27 @@ func ratingDeltaOf(rating, rank, total, div int) (delta int, perf int) {
 
 /* --------------------------- 结算 --------------------------- */
 
+// akBonusOf AK 的额外奖励：AK 的人越少越值钱，场子越大越值钱，Div 越高越值钱，封顶 200。
+// 全员 AK（比如两题小场）就几乎不给——那种 AK 含金量本来就低。
+func akBonusOf(total, akCount, div int) int {
+	if akCount <= 0 || total <= 0 {
+		return 0
+	}
+	rarity := 2.0 / float64(akCount) // AK 1 人 → 2，2 人 → 1，5 人 → 0.4
+	if rarity > 2 {
+		rarity = 2
+	}
+	scale := 30 + 6*math.Sqrt(float64(total))
+	b := math.Round(scale * rarity * divFactor(normDiv(div)))
+	if b > 200 {
+		b = 200
+	}
+	if b < 1 {
+		b = 1
+	}
+	return int(b)
+}
+
 // settleContest 按最终榜单给参赛者算分。已经结算过就什么都不做。
 func (a *API) settleContest(ct *model.Contest, rows []model.ScoreboardRow) error {
 	if ct == nil || !ct.Rated || ct.RatedAt != "" {
@@ -148,7 +169,21 @@ func (a *API) settleContest(ct *model.Contest, rows []model.ScoreboardRow) error
 		rank, total            int
 		old                    int
 		delta, perf, newRating int
+		ak                     bool
+		akBonus                int
 	}
+	// AK 判定：过题数等于本场题目数。题目数从榜单第一行的格子数推，避免再多查一次库
+	probCount := 0
+	if len(rows) > 0 {
+		probCount = len(rows[0].Cells)
+	}
+	akCount := 0
+	for _, r := range rows {
+		if probCount > 0 && r.Solved >= probCount {
+			akCount++
+		}
+	}
+	akBonus := akBonusOf(n, akCount, ct.Div)
 	list := make([]pending, 0, n)
 	for _, r := range rows {
 		var old int
@@ -159,9 +194,14 @@ func (a *API) settleContest(ct *model.Contest, rows []model.ScoreboardRow) error
 			old = ratingMin
 		}
 		d, perf := ratingDeltaOf(old, r.Rank, n, ct.Div)
+		isAK := probCount > 0 && r.Solved >= probCount
+		if isAK && akCount < n {
+			d += akBonus
+		}
 		list = append(list, pending{
 			uid: r.UserID, rank: r.Rank, total: n, old: old,
 			delta: d, perf: perf, newRating: clampInt(old+d, ratingMin, ratingMax),
+			ak: isAK, akBonus: akBonus,
 		})
 	}
 	for _, p := range list {
@@ -193,7 +233,13 @@ func (a *API) settleContest(ct *model.Contest, rows []model.ScoreboardRow) error
 		}
 		a.createNotification(p.uid, 0, "rating",
 			"「"+title+"」rating 已结算",
-			"Div."+itoa(int64(normDiv(ct.Div)))+" 第 "+itoa(int64(p.rank))+"/"+itoa(int64(p.total))+" 名，"+sign+itoa(int64(p.newRating-p.old))+"，现在 "+itoa(int64(p.newRating))+"。",
+			"Div."+itoa(int64(normDiv(ct.Div)))+" 第 "+itoa(int64(p.rank))+"/"+itoa(int64(p.total))+" 名"+
+				func() string {
+					if p.ak && akCount < n {
+						return "（AK，额外 +"+itoa(int64(p.akBonus))+"）"
+					}
+					return ""
+				}()+sign+itoa(int64(p.newRating-p.old))+"，现在 "+itoa(int64(p.newRating))+"。",
 			"/u/"+a.usernameOf(p.uid))
 	}
 	return nil

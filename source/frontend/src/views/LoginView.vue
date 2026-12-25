@@ -39,7 +39,6 @@ async function submit() {
       <div class="text-center mb-6">
         <img src="/logo.png" alt="FS OJ" class="w-16 h-16 mx-auto object-contain" />
         <h1 class="mt-3 text-xl font-semibold text-slate-900">登录 FS OJ</h1>
-        <p class="mt-1 text-xs text-slate-400">本地自用，账号数据保存在本机</p>
       </div>
 
       <form class="card card-pad space-y-4" @submit.prevent="submit">

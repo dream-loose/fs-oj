@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { userApi } from '@/api/user'
-import { creditApi } from '@/api/credit'
 import { ratingApi } from '@/api/rating'
 import RatingChart from '@/components/profile/RatingChart.vue'
 import type { RatingDetail } from '@/types'
@@ -16,6 +15,7 @@ import { difficultyMeta } from '@/utils/difficulty'
 import { fmtDate, fmtMemory, fmtTime, formatUid, percent } from '@/utils/format'
 import type { Problem, User } from '@/types'
 import UserTag from '@/components/common/UserTag.vue'
+import { assetUrl } from '@/api/social'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -23,7 +23,6 @@ const favorites = ref<Problem[]>([])
 const user = ref<User | null>(null)
 const stats = ref<any>(null)
 const cal = ref<SubmitCalendarData | null>(null)
-const creditTotal = ref<number | null>(null)
 const rating = ref<RatingDetail | null>(null)
 const loading = ref(true)
 
@@ -38,12 +37,7 @@ async function load(username: string) {
     user.value = u
     stats.value = s
     cal.value = c
-    // 咕值单独拉：拉不到不影响主页其他内容
-    creditApi
-      .of(username)
-      .then((r) => (creditTotal.value = r.summary.total))
-      .catch(() => (creditTotal.value = null))
-    // 等级分同理，单独拉
+    // 等级分单独拉，拉不到不影响主页其他内容
     ratingApi
       .of(username)
       .then((r) => (rating.value = r))
@@ -84,13 +78,13 @@ watch(
     <template v-else-if="user">
       <div class="card card-pad mb-4">
         <div class="flex flex-wrap items-center gap-5">
-          <span class="w-16 h-16 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-2xl font-semibold">
-            {{ user.nickname.slice(0, 1) }}
+          <span class="w-16 h-16 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-2xl font-semibold overflow-hidden shrink-0">
+            <img v-if="user.avatarUrl" :src="assetUrl(user.avatarUrl)" alt="" class="w-full h-full object-cover" />
+            <template v-else>{{ user.nickname.slice(0, 1) }}</template>
           </span>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-xl font-semibold" :class="(user as any).cheatMark ? 'text-amber-800' : 'text-slate-900'">{{ user.nickname }}</h1>
-              <span class="chip">@{{ user.username }}</span>
               <span class="chip !text-slate-500 font-mono">UID {{ formatUid(user.id) }}</span>
               <UserTag :role="user.role" :cheat="(user as any).cheatMark" />
               <span v-if="user.isBanned" class="chip !bg-rose-50 !text-rose-600">已封禁</span>
@@ -116,15 +110,6 @@ watch(
             <p class="text-xs text-slate-400">通过率</p>
             <p class="mt-1 text-xl font-semibold text-slate-900">{{ percent(stats?.acceptCount || 0, stats?.submitCount || 1) }}</p>
           </div>
-          <router-link
-            :to="`/credit/${user.username}`"
-            class="rounded bg-slate-50 px-4 py-3 hover:bg-brand-50 transition group"
-          >
-            <p class="text-xs text-slate-400 group-hover:text-brand-700">咕值</p>
-            <p class="mt-1 text-xl font-semibold text-brand-700 tabular-nums">
-              {{ creditTotal ?? '—' }}<span class="text-[11px] font-normal text-slate-400"> /400</span>
-            </p>
-          </router-link>
           <router-link to="/rating" class="rounded bg-slate-50 px-4 py-3 hover:bg-brand-50 transition group">
             <p class="text-xs text-slate-400 group-hover:text-brand-700">等级分</p>
             <p class="mt-1 text-xl font-semibold text-slate-900 tabular-nums">

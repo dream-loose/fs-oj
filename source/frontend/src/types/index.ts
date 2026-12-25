@@ -120,6 +120,8 @@ export interface CaseDetail {
   expected: string
   hasUserOutput: boolean
   truncated: boolean
+  /** 该点未通过时后端会隐藏标准答案 */
+  answerHidden?: boolean
   problemTitle: string
   problemDisplayId: string
 }
@@ -180,6 +182,7 @@ export interface Comment {
   discussionId: number
   authorId: number
   authorName: string
+  authorAvatar?: string
   content: string
   likeCount: number
   liked?: boolean

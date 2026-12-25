@@ -278,17 +278,14 @@ watch(
             </p>
           </div>
 
-          <!-- 咕值 -->
+          <!-- 比赛规则提醒 -->
           <div class="card card-pad">
             <h2 class="text-[13px] font-medium text-ink-800 flex items-center gap-1.5">
-              <AppIcon name="shield" size="w-4 h-4" class="text-brand-600" />本场与咕值
+              <AppIcon name="shield" size="w-4 h-4" class="text-brand-600" />本场比赛纪律
             </h2>
             <p class="mt-1.5 text-xs text-ink-500 leading-5">
-              比赛作弊被举报并核实，比赛情况直接清零；辱骂、抄袭按规则扣基础信用或练习情况。
+              比赛期间抄袭、交流题解会被判违规：该场成绩清零，情节严重按校规处理。
             </p>
-            <router-link v-if="auth.user" :to="`/credit/${auth.user.username}`" class="text-[11px] text-brand-600 hover:underline mt-1 inline-block">
-              看我的咕值 →
-            </router-link>
           </div>
         </aside>
       </div>
