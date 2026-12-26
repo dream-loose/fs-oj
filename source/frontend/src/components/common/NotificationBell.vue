@@ -14,6 +14,16 @@ const unread = ref(0)
 const list = ref<NotificationItem[]>([])
 const loading = ref(false)
 let timer: number | undefined
+let closeTimer: number | undefined
+
+// 鼠标移开一会儿再收，避免从按钮滑到面板时闪断
+function closeSoon() {
+  window.clearTimeout(closeTimer)
+  closeTimer = window.setTimeout(() => (open.value = false), 200)
+}
+function cancelClose() {
+  window.clearTimeout(closeTimer)
+}
 
 const typeLabel: Record<string, string> = {
   comment: '评论',
@@ -45,6 +55,7 @@ async function refresh() {
 
 async function toggle() {
   open.value = !open.value
+  cancelClose()
   if (open.value) {
     loading.value = true
     try {
@@ -95,13 +106,14 @@ onMounted(() => {
 })
 onUnmounted(() => {
   timer && clearInterval(timer)
+  window.clearTimeout(closeTimer)
   window.removeEventListener('focus', onFocus)
   document.removeEventListener('visibilitychange', onFocus)
 })
 </script>
 
 <template>
-  <div v-if="auth.isLoggedIn" class="relative">
+  <div v-if="auth.isLoggedIn" class="relative" @mouseenter="cancelClose" @mouseleave="closeSoon">
     <button
       class="relative w-8 h-8 grid place-items-center rounded text-ink-500 hover:bg-ink-50 hover:text-brand-700"
       title="通知"

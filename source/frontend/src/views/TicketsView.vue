@@ -13,7 +13,7 @@ const expanded = ref<number | null>(null)
 
 const KINDS = [
   { key: 'report', name: '举报违规', desc: '辱骂、抄袭、比赛作弊、灌水广告' },
-  { key: 'appeal', name: '申诉', desc: '评测结果有误、被误封' },
+  { key: 'appeal', name: '申诉', desc: '封禁、处理结果有异议' },
   { key: 'suggestion', name: '建议与申请', desc: '功能建议、比赛或其他申请' }
 ] as const
 
@@ -26,7 +26,6 @@ const CATS: Record<string, { key: string; label: string }[]> = {
     { key: 'other', label: '其他违规' }
   ],
   appeal: [
-    { key: 'judge', label: '评测结果有误' },
     { key: 'ban', label: '封禁申诉' },
     { key: 'other', label: '其他申诉' }
   ],
@@ -88,7 +87,6 @@ const openCount = computed(() => list.value.filter((t) => t.status === 'pending'
 const show = ref(false)
 const saving = ref(false)
 const form = ref({ kind: 'report', category: 'abuse', title: '', content: '', targetType: '', targetLabel: '' })
-const cats = computed(() => CATS[form.value.kind] || CATS.report)
 
 function openDialog(kind: 'report' | 'appeal' | 'suggestion' = 'report') {
   form.value = { kind, category: CATS[kind][0].key, title: '', content: '', targetType: '', targetLabel: '' }
@@ -290,12 +288,12 @@ const actionText: Record<string, string> = {
           <div>
             <div class="text-xs text-ink-500 mb-1.5">分类</div>
             <select v-model="form.category" class="input w-full">
-              <option v-for="c in cats" :key="c.key" :value="c.key">{{ c.label }}</option>
+              <option v-for="c in (CATS[form.kind] || CATS.report)" :key="c.key" :value="c.key">{{ c.label }}</option>
             </select>
           </div>
           <div>
             <div class="text-xs text-ink-500 mb-1.5">标题</div>
-            <input v-model="form.title" class="input w-full" maxlength="60" placeholder="一句话说清楚，例如「用户 xxx 在讨论区骂人」" />
+            <input v-model="form.title" class="input w-full" maxlength="60" />
           </div>
           <div>
             <div class="text-xs text-ink-500 mb-1.5">情况说明</div>
@@ -303,7 +301,6 @@ const actionText: Record<string, string> = {
               v-model="form.content"
               class="input w-full h-28 py-2 leading-6 resize-none"
               maxlength="2000"
-              placeholder="时间、位置（题目/题解/提交/讨论）、具体发生了什么。发链接或编号会方便管理员核实。"
             ></textarea>
             <div class="text-[11px] text-ink-400 text-right mt-0.5">{{ form.content.length }} / 2000</div>
           </div>
@@ -327,9 +324,6 @@ const actionText: Record<string, string> = {
                 :placeholder="form.targetType ? targetPlaceholder : '先选一个关联对象'"
               />
             </div>
-          </div>
-          <div class="text-[11px] text-ink-400 leading-5">
-            恶意举报、编造事实同样会被处理。举报内容只有管理员和你自己能看到。
           </div>
         </div>
         <div class="px-4 py-3 border-t border-ink-100 flex justify-end gap-2">

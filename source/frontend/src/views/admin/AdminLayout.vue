@@ -7,6 +7,7 @@ const route = useRoute()
 const navs = [
   { to: '/admin/problems', label: '题目管理', icon: 'book' },
   { to: '/admin/training', label: '题单管理', icon: 'book' },
+  { to: '/admin/chapters', label: '训练管理', icon: 'check' },
   { to: '/admin/tags', label: '标签管理', icon: 'link' },
   { to: '/admin/contests', label: '比赛管理', icon: 'trophy' },
   { to: '/admin/tickets', label: '工单大厅', icon: 'mail' },

@@ -83,9 +83,6 @@ onMounted(load)
     <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
       <div>
         <h1 class="text-lg font-semibold text-ink-900">我的题库</h1>
-        <p class="text-xs text-ink-400 mt-1">
-          自己攒的题：可以公开、只给自己看，或者设成「赛时可见」——平时谁也看不到，比赛时才放出来
-        </p>
       </div>
       <div class="flex gap-2">
         <button class="btn btn-ghost btn-sm" @click="showCopy = !showCopy; if (showCopy && !pool.length) search()">

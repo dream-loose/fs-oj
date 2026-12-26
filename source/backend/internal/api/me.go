@@ -152,7 +152,7 @@ func (a *API) myProblemCopy(c *gin.Context) {
 	res, err := a.db.Exec(`INSERT INTO problems(display_id, title, difficulty, background, description, input_format, output_format, hint,
 			samples, time_limit_ms, memory_limit_mb, judge_mode, checker_lang, checker_source, case_count, submit_count, accept_count, is_public, visibility, owner_user_id, created_at, updated_at)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,0,0,'private',?,?,?)`,
-		a.nextDisplayID(), src.Title, src.Difficulty, src.Background, src.Description, src.InputFormat, src.OutputFormat, src.Hint,
+		a.nextDisplayID("U"), src.Title, src.Difficulty, src.Background, src.Description, src.InputFormat, src.OutputFormat, src.Hint,
 		samples, src.TimeLimitMs, src.MemoryLimitMb, src.JudgeMode, src.CheckerLang, src.CheckerSource, u.ID, now, now)
 	if err != nil {
 		a.fail(c, 500, "复制失败："+err.Error())

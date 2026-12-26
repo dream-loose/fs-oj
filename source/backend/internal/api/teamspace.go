@@ -227,10 +227,17 @@ func (a *API) insertProblem(req problemPayload, ownerTeamID, ownerUserID int64, 
 	if req.Background != nil {
 		bg = *req.Background
 	}
+	// 发号看归属：个人题 U、团队题 T、公共题 P
+	prefix := "P"
+	if ownerTeamID > 0 {
+		prefix = "T"
+	} else if ownerUserID > 0 {
+		prefix = "U"
+	}
 	res, err := a.db.Exec(`INSERT INTO problems(display_id, title, difficulty, background, description, input_format, output_format, hint,
 			samples, time_limit_ms, memory_limit_mb, judge_mode, case_count, submit_count, accept_count, is_public, visibility, owner_team_id, owner_user_id, created_at, updated_at)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0,0,0,?,?,?,?,?,?)`,
-		a.nextDisplayID(), strings.TrimSpace(req.Title), req.Difficulty, bg, req.Description, req.InputFormat, req.OutputFormat,
+		a.nextDisplayID(prefix), strings.TrimSpace(req.Title), req.Difficulty, bg, req.Description, req.InputFormat, req.OutputFormat,
 		req.Hint, string(samples), req.TimeLimitMs, req.MemoryLimitMb, req.JudgeMode, isPublic, visibility, ownerTeamID, ownerUserID, now, now)
 	if err != nil {
 		return nil, err
@@ -267,7 +274,7 @@ func (a *API) teamProblemCopy(c *gin.Context) {
 	res, err := a.db.Exec(`INSERT INTO problems(display_id, title, difficulty, background, description, input_format, output_format, hint,
 			samples, time_limit_ms, memory_limit_mb, judge_mode, checker_lang, checker_source, case_count, submit_count, accept_count, is_public, visibility, owner_team_id, created_at, updated_at)
 		VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,0,0,'private',?,?,?)`,
-		a.nextDisplayID(), src.Title, src.Difficulty, src.Background, src.Description, src.InputFormat, src.OutputFormat, src.Hint,
+		a.nextDisplayID("T"), src.Title, src.Difficulty, src.Background, src.Description, src.InputFormat, src.OutputFormat, src.Hint,
 		string(samples), src.TimeLimitMs, src.MemoryLimitMb, src.JudgeMode, src.CheckerLang, src.CheckerSource, teamID, now, now)
 	if err != nil {
 		a.fail(c, 500, "复制失败："+err.Error())

@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"fs-oj/backend/internal/model"
+	"fs-oj/backend/internal/store"
 )
 
 type problemScanner interface {
@@ -111,15 +112,18 @@ func (a *API) problemList(c *gin.Context) {
 	u := a.currentUser(c)
 	page, pageSize, offset := pagination(c, 20)
 
+	// 先把已经赛完的赛时题放回原处，再查列表
+	a.releaseFinishedContestProblems()
+
 	where := []string{"1=1"}
 	args := []any{}
 
 	// 可见性：public 全见 / private 归属者 / contest 只有赛时且报名者
-	if u == nil || u.Role != "admin" {
-		vc, vargs := a.visibleProblemCond("p", u)
-		where = append(where, vc)
-		args = append(args, vargs...)
-	}
+	// 题库列表是「公开题库」，个人题和团队题回各自的题库里看，不混进来
+	vc, vargs := a.visibleProblemCond("p", u)
+	where = append(where, vc, "p.visibility <> 'private'",
+		"p.display_id NOT GLOB 'U[0-9]*'", "p.display_id NOT GLOB 'T[0-9]*'")
+	args = append(args, vargs...)
 	if kw := strings.TrimSpace(c.Query("keyword")); kw != "" {
 		where = append(where, "(p.title LIKE ? OR p.display_id LIKE ?)")
 		args = append(args, "%"+kw+"%", "%"+kw+"%")
@@ -195,6 +199,7 @@ func (a *API) problemList(c *gin.Context) {
 
 func (a *API) problemDetail(c *gin.Context) {
 	u := a.currentUser(c)
+	a.releaseFinishedContestProblems()
 	p, err := a.loadProblem(c.Param("displayId"))
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -222,7 +227,20 @@ func (a *API) problemDetail(c *gin.Context) {
 		a.attachMyStatus(p, u.ID)
 		a.attachMyFavorite(p, u.ID)
 	}
+	// 这道题正挂在某场进行中的比赛里：比赛中不给看题解，赛后自动放开
+	if name := a.activeContestOf(p.ID); name != "" {
+		p.InContest = true
+	}
 	a.ok(c, p)
+}
+
+// activeContestOf 返回包含该题、且此刻正在进行的比赛名（没有就返回空）。
+func (a *API) activeContestOf(problemID int64) string {
+	now := store.Now()
+	var name string
+	_ = a.db.QueryRow(`SELECT c.title FROM contest_problems cp JOIN contests c ON c.id = cp.contest_id
+		WHERE cp.problem_id = ? AND c.start_time <= ? AND c.end_time >= ? LIMIT 1`, problemID, now, now).Scan(&name)
+	return name
 }
 
 func (a *API) problemStats(c *gin.Context) {
@@ -260,4 +278,15 @@ func (a *API) problemStats(c *gin.Context) {
 		"verdictCount": verdictCount,
 		"avgTimeMs":    int(avgTime.Float64),
 	})
+}
+
+// releaseFinishedContestProblems 比赛结束后把赛时题放回原处：公共题回公开题库，个人/团队题回私有。
+// 只处理「确实挂过比赛、且所有比赛都已结束」的题；手动设成赛时可见但还没排进比赛的题保持不动。
+func (a *API) releaseFinishedContestProblems() {
+	_, _ = a.db.Exec(`UPDATE problems SET visibility = CASE
+			WHEN owner_team_id > 0 OR owner_user_id > 0 THEN 'private' ELSE 'public' END
+		WHERE visibility = 'contest'
+		  AND EXISTS (SELECT 1 FROM contest_problems cp WHERE cp.problem_id = problems.id)
+		  AND NOT EXISTS (SELECT 1 FROM contest_problems cp JOIN contests c ON c.id = cp.contest_id
+			WHERE cp.problem_id = problems.id AND c.end_time >= ?)`, store.Now())
 }

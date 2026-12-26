@@ -71,7 +71,6 @@ onMounted(load)
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
         <h1 class="text-lg font-semibold text-ink-900">团队</h1>
-        <p class="text-xs text-ink-400 mt-1">和同学组个队，按团队布置题单，看谁先做完</p>
       </div>
       <div class="flex items-center gap-2">
         <input v-model="joinCode" class="input h-8 w-40 text-sm font-mono tracking-wider" placeholder="邀请码" @keyup.enter="join" />
@@ -94,7 +93,7 @@ onMounted(load)
       <div class="space-y-3">
         <div v-if="loading" class="card p-10 text-center text-[13px] text-ink-400">加载中…</div>
         <div v-else-if="!teams.length" class="card p-10 text-center text-[13px] text-ink-400">
-          还没加入团队。可以自己建一个，或者拿邀请码加入。
+          还没有团队
         </div>
 
         <router-link

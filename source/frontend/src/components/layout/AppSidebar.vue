@@ -48,6 +48,7 @@ const groups = computed<NavGroup[]>(() => {
     { label: '题库', icon: 'book', to: '/problems', match: '/problems' },
     { label: '评测记录', icon: 'code', to: '/submissions', match: '/submissions' },
     { label: '学习中心', icon: 'book', to: '/learning', match: '/learning' },
+    { label: '训练', icon: 'check', to: '/train', match: '/train' },
     { label: '讨论区', icon: 'chat', to: '/discuss', match: '/discuss' },
     { label: '比赛', icon: 'trophy', to: '/contests', match: '/contests' },
     { label: '等级分排行', icon: 'trending', to: '/rating', match: '/rating' }

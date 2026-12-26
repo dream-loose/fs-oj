@@ -336,7 +336,7 @@ func (a *API) adminImportProblems(c *gin.Context) {
 		m := b.meta
 		displayID := strings.TrimSpace(m.DisplayID)
 		if displayID == "" {
-			displayID = a.nextDisplayID()
+			displayID = a.nextDisplayID("P")
 		}
 
 		var exists int
@@ -347,7 +347,7 @@ func (a *API) adminImportProblems(c *gin.Context) {
 				res.Skipped = append(res.Skipped, gin.H{"displayId": displayID, "title": m.Title, "reason": "题号已存在"})
 				continue
 			}
-			displayID = a.nextDisplayID()
+			displayID = a.nextDisplayID("P")
 			renamed = true
 		}
 

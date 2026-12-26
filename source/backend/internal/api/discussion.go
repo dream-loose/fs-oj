@@ -213,6 +213,23 @@ func (a *API) createDiscussion(c *gin.Context) {
 		displayID = did
 	}
 
+	// 题解必须挂在具体题目上；普通用户还要先 AC 过这道题（管理员发布官方题解不受限）
+	if typ == "solution" {
+		if pid == nil {
+			a.fail(c, 400, "题解必须关联一道题目")
+			return
+		}
+		if u.Role != "admin" {
+			var ok int
+			_ = a.db.QueryRow(`SELECT 1 FROM submissions WHERE user_id = ? AND problem_id = ? AND verdict = 'AC' LIMIT 1`,
+				u.ID, *req.ProblemID).Scan(&ok)
+			if ok != 1 {
+				a.fail(c, 403, "题解需先通过对应题")
+				return
+			}
+		}
+	}
+
 	// 题解先入待审队列，管理员通过后才出现在题目页；普通讨论贴直接发
 	status := "approved"
 	if typ == "solution" {

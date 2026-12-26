@@ -260,7 +260,7 @@ function focusEditor() {
           <router-link v-if="canEdit" :to="editLink" class="btn btn-ghost btn-sm">
             编辑题目
           </router-link>
-          <button class="btn btn-ghost btn-sm" @click="tab = 'solutions'">查看题解</button>
+          <button v-if="!problem.inContest" class="btn btn-ghost btn-sm" @click="tab = 'solutions'">查看题解</button>
           <button class="btn btn-primary btn-sm" @click="goSubmit">提交代码</button>
         </div>
       </div>
@@ -271,7 +271,7 @@ function focusEditor() {
           <div class="flex items-center gap-1 px-3 border-b border-slate-100 overflow-x-auto">
             <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'statement' }" @click="tab = 'statement'">题目描述</button>
             <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'submit' }" @click="goSubmit">提交代码</button>
-            <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'solutions' }" @click="tab = 'solutions'">
+            <button v-if="!problem.inContest" class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'solutions' }" @click="tab = 'solutions'">
               题解 <span class="text-xs text-slate-400">{{ solutions.length }}</span>
             </button>
             <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'records' }" @click="tab = 'records'">提交记录</button>
@@ -346,7 +346,7 @@ function focusEditor() {
           </div>
 
           <!-- 题解 -->
-          <div v-else-if="tab === 'solutions'" class="p-2">
+        <div v-else-if="tab === 'solutions' && !problem.inContest" class="p-2">
             <ul class="divide-y divide-slate-100">
               <li v-for="s in solutions" :key="s.id" class="p-4 hover:bg-slate-50/70">
                 <router-link :to="`/discuss/${s.id}`" class="text-sm font-medium text-slate-800 hover:text-brand-700">
@@ -416,8 +416,6 @@ function focusEditor() {
             <div class="flex flex-wrap gap-1.5">
               <TagChip v-for="t in problem.tags" :key="t.id" :name="t.name" />
             </div>
-            <h3 class="text-xs font-medium text-slate-500 mt-4 mb-2">分类</h3>
-            <p class="text-xs text-slate-400">洛谷原题风格 · 本地题库</p>
           </div>
 
           <div class="card card-pad">

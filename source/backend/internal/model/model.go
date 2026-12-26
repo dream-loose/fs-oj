@@ -68,10 +68,43 @@ type Problem struct {
 	OwnerTeamName string   `json:"ownerTeamName,omitempty"`
 	MyStatus      string   `json:"myStatus"`
 	MyFavorite    bool     `json:"myFavorite"`
-	CreatedAt     string   `json:"createdAt"`
+	// 题目正挂在进行中的比赛里（详情接口即时算，不落库）：比赛中不展示题解
+	InContest bool   `json:"inContest,omitempty"`
+	CreatedAt string `json:"createdAt"`
 
 	CheckerLang   string `json:"checkerLang,omitempty"`
 	CheckerSource string `json:"-"`
+}
+
+// Chapter 训练路径里的一章：讲解内容 + 一组练习 + 解锁阈值
+type Chapter struct {
+	ID          int64  `json:"id"`
+	Ordinal     int    `json:"ordinal"`
+	Group       string `json:"group"`
+	Title       string `json:"title"`
+	Summary     string `json:"summary"`
+	Content     string `json:"content,omitempty"`
+	PassPercent int    `json:"passPercent"`
+	Enabled     bool   `json:"enabled"`
+
+	// 下面几项按当前用户即时算
+	Total    int    `json:"total"`
+	Solved   int    `json:"solved"`
+	Percent  int    `json:"percent"`
+	Unlocked bool   `json:"unlocked"`
+	LockedBy string `json:"lockedBy,omitempty"`
+	NeedPct  int    `json:"needPct,omitempty"`
+}
+
+// ChapterProblem 章内一道练习，带我这题的状态
+type ChapterProblem struct {
+	ID         int64  `json:"id"`
+	ProblemID  int64  `json:"problemId"`
+	DisplayID  string `json:"displayId"`
+	Title      string `json:"title"`
+	Difficulty int    `json:"difficulty"`
+	Ordinal    int    `json:"ordinal"`
+	Status     string `json:"status"`
 }
 
 type CaseResult struct {
@@ -197,10 +230,10 @@ type ScoreboardRow struct {
 	Nickname  string           `json:"nickname"`
 	Role      string           `json:"role,omitempty"`
 	CheatMark bool             `json:"cheatMark,omitempty"`
-	Solved   int              `json:"solved"`
-	Penalty  int              `json:"penalty"`
-	Score    int              `json:"score"`
-	Cells    []ScoreboardCell `json:"cells"`
+	Solved    int              `json:"solved"`
+	Penalty   int              `json:"penalty"`
+	Score     int              `json:"score"`
+	Cells     []ScoreboardCell `json:"cells"`
 }
 
 type ScoreboardCell struct {

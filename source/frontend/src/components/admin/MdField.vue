@@ -21,7 +21,6 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 
-const showPreview = ref(true)
 const taEl = ref<HTMLTextAreaElement | null>(null)
 const text = computed({
   get: () => props.modelValue,
@@ -37,35 +36,28 @@ const chars = computed(() => (props.modelValue || '').length)
         {{ label }}<span v-if="required" class="text-rose-500 ml-0.5">*</span>
       </label>
       <span v-if="tip" class="text-[11.5px] text-ink-400">{{ tip }}</span>
-      <div class="ml-auto flex items-center gap-3">
+      <div class="ml-auto">
         <MdToolbar v-model="text" :textarea="taEl" />
-        <button type="button" class="text-[11.5px] text-brand-700 hover:underline" @click="showPreview = !showPreview">
-          {{ showPreview ? '隐藏预览' : '显示预览' }}
-        </button>
       </div>
     </div>
 
-    <div class="grid gap-2" :class="showPreview ? 'lg:grid-cols-2' : ''">
+    <div class="grid gap-0 rounded-md border border-ink-200 overflow-hidden lg:grid-cols-2">
       <textarea
         ref="taEl"
         v-model="text"
-        class="textarea w-full font-mono text-[12.5px] leading-6"
+        class="w-full font-mono text-[12.5px] leading-6 bg-white p-2.5 outline-none resize-none"
         :style="{ height: rows * 26 + 20 + 'px' }"
         :placeholder="placeholder"
         spellcheck="false"
       ></textarea>
       <div
-        v-if="showPreview"
-        class="rounded-md border border-ink-200 bg-ink-50/50 px-3 py-2 overflow-auto text-[13px]"
+        class="overflow-auto bg-ink-50/50 px-3 py-2.5 text-[13px] border-t lg:border-t-0 lg:border-l border-ink-200"
         :style="{ height: rows * 26 + 20 + 'px' }"
       >
         <MarkdownView v-if="modelValue && modelValue.trim()" :content="modelValue" />
-        <p v-else class="text-[12px] text-ink-400">预览区（支持 Markdown 与 $LaTeX$）</p>
+        <p v-else class="text-[12.5px] text-ink-400">预览</p>
       </div>
     </div>
-    <div class="mt-1 flex justify-between text-[11px] text-ink-400">
-      <span>支持 Markdown，行内公式用 $…$，独立公式用 $$…$$</span>
-      <span>{{ chars }} 字符</span>
-    </div>
+    <div class="mt-1 text-[11px] text-ink-400 text-right">{{ chars }} 字符</div>
   </div>
 </template>

@@ -74,12 +74,21 @@ type problemPayload struct {
 	TagIDs        []int64        `json:"tagIds"`
 }
 
-func (a *API) nextDisplayID() string {
+// nextDisplayID 按归属发号：公共题 P1001 起，个人题 U0001 起，团队题 T0001 起，各自独立计数
+func (a *API) nextDisplayID(prefix string) string {
 	var maxID struct {
 		V int
 	}
-	_ = a.db.QueryRow(`SELECT COALESCE(MAX(CAST(SUBSTR(display_id, 2) AS INTEGER)), 1000) FROM problems WHERE display_id GLOB 'P[0-9]*'`).Scan(&maxID.V)
-	return fmt.Sprintf("P%d", maxID.V+1)
+	start := 1000
+	if prefix != "P" {
+		start = 0
+	}
+	_ = a.db.QueryRow(`SELECT COALESCE(MAX(CAST(SUBSTR(display_id, 2) AS INTEGER)), ?) FROM problems WHERE display_id GLOB ?`,
+		start, prefix+"[0-9]*").Scan(&maxID.V)
+	if prefix == "P" {
+		return fmt.Sprintf("P%d", maxID.V+1)
+	}
+	return fmt.Sprintf("%s%04d", prefix, maxID.V+1)
 }
 
 func (a *API) adminCreateProblem(c *gin.Context) {
@@ -980,6 +989,8 @@ func (a *API) assignContestProblems(contestID int64, problemIDs []int64, scores 
 		alias := string(rune('A' + i))
 		_, _ = a.db.Exec(`INSERT OR IGNORE INTO contest_problems(contest_id, problem_id, alias, score, sort_order) VALUES(?,?,?,?,?)`,
 			contestID, pid, alias, score, i)
+		// 题目挂进比赛就自动变成赛时可见；赛完由 releaseFinishedContestProblems 放回原处
+		_, _ = a.db.Exec(`UPDATE problems SET visibility = 'contest', updated_at = ? WHERE id = ?`, store.Now(), pid)
 	}
 }
 

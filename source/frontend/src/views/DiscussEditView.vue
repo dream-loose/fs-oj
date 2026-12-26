@@ -19,7 +19,6 @@ const form = ref({
   title: '',
   content: ''
 })
-const preview = ref(false)
 // 工具栏要在光标处插入，需要拿到 textarea 元素
 const contentEl = ref<HTMLTextAreaElement | null>(null)
 const submitting = ref(false)
@@ -34,6 +33,7 @@ async function submit() {
   error.value = ''
   if (form.value.title.trim().length < 4) return (error.value = '标题至少 4 个字')
   if (form.value.content.trim().length < 10) return (error.value = '正文至少 10 个字')
+  if (form.value.type === 'solution' && !form.value.problemId) return (error.value = '题解必须关联一道题目')
   submitting.value = true
   try {
     const post = await discussionApi.create({
@@ -71,14 +71,14 @@ async function submit() {
         <div>
           <label class="label">类型</label>
           <select v-model="form.type" class="select w-full">
-            <option value="discussion">讨论 / 提问（发完即公开）</option>
-            <option value="solution">题解（需管理员审核）</option>
+            <option value="discussion">讨论 / 提问</option>
+            <option value="solution">题解</option>
           </select>
         </div>
         <div>
-          <label class="label">关联题目（可选）</label>
+          <label class="label">关联题目</label>
           <select v-model="form.problemId" class="select w-full">
-            <option value="">不关联题目</option>
+            <option value="">{{ form.type === 'solution' ? '请选择题目' : '不关联题目' }}</option>
             <option v-for="p in problems" :key="p.id" :value="p.id">{{ p.displayId }} · {{ p.title }}</option>
           </select>
         </div>
@@ -92,27 +92,26 @@ async function submit() {
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <label class="label !mb-0">正文（支持 Markdown、$LaTeX$、代码块）</label>
-          <div class="flex items-center gap-3">
-            <MdToolbar v-model="form.content" :textarea="contentEl" />
-            <button class="text-xs text-brand-600" @click="preview = !preview">{{ preview ? '继续编辑' : '预览' }}</button>
-          </div>
+          <MdToolbar v-model="form.content" :textarea="contentEl" />
         </div>
-        <textarea
-          v-if="!preview"
-          ref="contentEl"
-          v-model="form.content"
-          class="textarea h-72 font-mono text-[13px]"
-          placeholder="## 思路&#10;&#10;先用 $O(n \log n)$ 的做法…&#10;&#10;```cpp&#10;// code&#10;```"
-        ></textarea>
-        <div v-else class="min-h-[18rem] rounded border border-slate-200 p-4">
-          <MarkdownView :content="form.content || '*还没有内容*'" />
+        <div class="grid grid-cols-1 lg:grid-cols-2 rounded border border-slate-200 overflow-hidden">
+          <textarea
+            ref="contentEl"
+            v-model="form.content"
+            class="w-full h-80 p-3 font-mono text-[13px] leading-6 bg-white outline-none resize-none"
+          ></textarea>
+          <div class="h-80 overflow-auto border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/40 p-4">
+            <MarkdownView v-if="form.content.trim()" :content="form.content" />
+            <p v-else class="text-[13px] text-slate-400">预览</p>
+          </div>
         </div>
       </div>
 
       <p v-if="error" class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded px-3 py-2">{{ error }}</p>
 
       <div class="flex items-center justify-between">
-        <p class="text-xs text-slate-400">题解需先通过对应题目（管理员除外）</p>
+        <p v-if="form.type === 'solution'" class="text-xs text-slate-400">题解需先通过对应题</p>
+        <span v-else></span>
         <button class="btn btn-primary" :disabled="submitting" @click="submit">
           {{ submitting ? '发布中…' : '发布' }}
         </button>

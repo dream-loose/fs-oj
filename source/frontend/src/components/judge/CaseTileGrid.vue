@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { CaseResult } from '@/types'
 import { fmtMemory } from '@/utils/format'
 
@@ -57,6 +57,25 @@ const LONG: Record<string, string> = {
 function ioText(t: { timeMs: number; memoryKb: number }) {
   return `${t.timeMs}ms / ${fmtMemory(t.memoryKb)}`
 }
+
+// 提示框用 fixed + Teleport 渲染到 body，避免被卡片的 overflow / 层叠上下文裁掉
+const hovered = ref<number | null>(null)
+const tip = ref({ left: 0, top: 0, up: false })
+
+function showTip(e: MouseEvent, idx: number) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const width = 250
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 12))
+  const up = r.bottom + 92 > window.innerHeight
+  hovered.value = idx
+  tip.value = { left, top: up ? r.top - 6 : r.bottom + 6, up }
+}
+
+function hideTip() {
+  hovered.value = null
+}
+
+const hoverTile = computed(() => (hovered.value == null ? null : tiles.value.find(t => t.idx === hovered.value) || null))
 </script>
 
 <template>
@@ -64,7 +83,7 @@ function ioText(t: { timeMs: number; memoryKb: number }) {
     <div
       v-for="t in tiles"
       :key="t.idx"
-      class="group relative"
+      class="relative"
     >
       <button
         type="button"
@@ -75,6 +94,10 @@ function ioText(t: { timeMs: number; memoryKb: number }) {
           selected === t.idx ? 'ring-2 ring-ink-900/40' : ''
         ]"
         :disabled="!t.done"
+        @mouseenter="t.done && showTip($event, t.idx)"
+        @mouseleave="hideTip"
+        @focus="t.done && showTip($event, t.idx)"
+        @blur="hideTip"
         @click="emit('select', t.idx)"
       >
         <span class="block text-[10.5px] leading-4 opacity-80">#{{ t.idx }}</span>
@@ -83,15 +106,18 @@ function ioText(t: { timeMs: number; memoryKb: number }) {
           {{ t.done ? ioText(t) : '—' }}
         </span>
       </button>
-
-      <div
-        v-if="t.done"
-        class="pointer-events-none absolute left-0 top-full z-20 mt-1 w-max max-w-[360px] rounded-sm bg-ink-900/90 px-2.5 py-1.5 text-left text-[11.5px] leading-5 text-white opacity-0 shadow-lg transition group-hover:opacity-100"
-      >
-        <p class="font-medium">{{ LONG[t.verdict] || t.verdict }}<span class="ml-2 opacity-70">#{{ t.idx }}</span></p>
-        <p class="opacity-80 tabular-nums">{{ t.timeMs }}ms / {{ fmtMemory(t.memoryKb) }}</p>
-        <p v-if="t.diffHint" class="mt-0.5 opacity-95">{{ t.diffHint }}</p>
-      </div>
     </div>
+
+    <Teleport to="body">
+      <div
+        v-if="hoverTile"
+        class="pointer-events-none fixed z-[999] w-[250px] rounded-sm bg-ink-900/95 px-2.5 py-1.5 text-left text-[11.5px] leading-5 text-white shadow-xl"
+        :style="{ left: tip.left + 'px', top: tip.top + 'px', transform: tip.up ? 'translateY(-100%)' : 'none' }"
+      >
+        <p class="font-medium">{{ LONG[hoverTile.verdict] || hoverTile.verdict }}<span class="ml-2 opacity-70">#{{ hoverTile.idx }}</span></p>
+        <p class="opacity-80 tabular-nums">{{ hoverTile.timeMs }}ms / {{ fmtMemory(hoverTile.memoryKb) }}</p>
+        <p v-if="hoverTile.diffHint" class="mt-0.5 opacity-95">{{ hoverTile.diffHint }}</p>
+      </div>
+    </Teleport>
   </div>
 </template>

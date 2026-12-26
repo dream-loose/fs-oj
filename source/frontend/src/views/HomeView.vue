@@ -183,25 +183,24 @@ function randomProblem() {
               <div
                 v-for="d in discussions"
                 :key="d.id"
-                class="group flex gap-2.5 border rounded px-3 py-2.5 transition"
+                class="group flex gap-2.5 border rounded px-3 py-2.5 transition cursor-pointer"
                 :class="d.isPinned ? 'border-amber-200 bg-amber-50/40' : 'border-ink-200 hover:border-brand-300 hover:bg-brand-50/30'"
+                @click="router.push(`/discuss/${d.id}`)"
               >
-                <router-link
-                  :to="`/discuss/${d.id}`"
-                  class="w-8 h-8 shrink-0 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[13px] font-semibold"
-                >
-                  {{ (d.authorName || 'U').slice(0, 1) }}
-                </router-link>
+                <div class="w-8 h-8 shrink-0 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[13px] font-semibold overflow-hidden">
+                  <img v-if="d.authorAvatar" :src="d.authorAvatar" alt="" class="w-full h-full object-cover" />
+                  <span v-else>{{ (d.authorName || 'U').slice(0, 1) }}</span>
+                </div>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5">
                     <span v-if="d.isPinned" class="chip !py-0 !px-1 !text-[10px] !bg-amber-100 !text-amber-700 shrink-0">置顶</span>
-                    <router-link :to="`/discuss/${d.id}`" class="text-[13px] text-ink-800 truncate hover:text-brand-700">{{ d.title }}</router-link>
+                    <span class="text-[13px] text-ink-800 truncate group-hover:text-brand-700">{{ d.title }}</span>
                     <button
                       v-if="auth.isAdmin"
                       class="ml-auto shrink-0 text-[11px] px-1.5 py-0.5 rounded border transition"
                       :class="d.isPinned ? 'border-ink-200 text-ink-500 hover:text-rose-600 hover:border-rose-200' : 'border-transparent text-ink-400 hover:text-amber-600 hover:border-amber-200'"
                       :title="d.isPinned ? '取消置顶' : '置顶（当公告用）'"
-                      @click="togglePin(d)"
+                      @click.stop="togglePin(d)"
                     >
                       {{ d.isPinned ? '取消置顶' : '置顶' }}
                     </button>
@@ -303,8 +302,8 @@ function randomProblem() {
             <span class="panel-title">运行信息</span>
           </div>
           <ul class="p-3 space-y-1.5 text-[12px] text-ink-500">
-            <li class="flex items-center gap-1.5"><AppIcon name="cpu" size="w-3.5 h-3.5" class="text-ink-400" /> 判题：go-judge 沙箱（未接入时为模拟）</li>
-            <li class="flex items-center gap-1.5"><AppIcon name="shield" size="w-3.5 h-3.5" class="text-ink-400" /> 数据：SQLite 单文件，仅本机</li>
+            <li class="flex items-center gap-1.5"><AppIcon name="cpu" size="w-3.5 h-3.5" class="text-ink-400" /> 判题：go-judge 沙箱</li>
+            <li class="flex items-center gap-1.5"><AppIcon name="shield" size="w-3.5 h-3.5" class="text-ink-400" /> 数据：SQLite</li>
             <li class="flex items-center gap-1.5">
               <AppIcon name="link" size="w-3.5 h-3.5" class="text-ink-400" />
               <a href="/api/v1/health" target="_blank" class="hover:text-brand-700">后端健康检查</a>

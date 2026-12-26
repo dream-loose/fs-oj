@@ -97,6 +97,15 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '训练题单' }
   },
 
+  // 训练：按考纲分章，逐章解锁
+  { path: '/train', name: 'train-path', component: () => import('@/views/TrainPathView.vue'), meta: { title: '训练' } },
+  {
+    path: '/train/:id',
+    name: 'train-chapter',
+    component: () => import('@/views/TrainChapterView.vue'),
+    meta: { title: '训练' }
+  },
+
   { path: '/u/:username', name: 'profile', component: () => import('@/views/ProfileView.vue'), meta: { title: '个人主页' } },
   { path: '/search', name: 'search', component: () => import('@/views/SearchView.vue'), meta: { title: '搜索' } },
   { path: '/notifications', name: 'notifications', component: () => import('@/views/NotificationsView.vue'), meta: { title: '通知', requiresAuth: true } },
@@ -109,7 +118,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/MyProblemsView.vue'),
     meta: { title: '我的题库', requiresAuth: true }
   },
-  { path: '/credit/:username', name: 'credit-username', component: () => import('@/views/CreditView.vue'), meta: { title: '咕值' } },
+  { path: '/credit/:username', redirect: (to) => `/u/${to.params.username}` },
   { path: '/tickets', name: 'tickets', component: () => import('@/views/TicketsView.vue'), meta: { title: '我的工单', requiresAuth: true } },
   { path: '/rating', name: 'rating', component: () => import('@/views/RatingView.vue'), meta: { title: '等级分排行' } },
   { path: '/my/problem/new', name: 'my-problem-new', component: () => import('@/views/admin/ProblemEditView.vue'), meta: { title: '新建题目', requiresAuth: true } },
@@ -127,6 +136,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'problems/:id/testdata', name: 'admin-testdata', component: () => import('@/views/admin/TestdataView.vue'), meta: { title: '测试数据', requiresAdmin: true } },
       { path: 'training', name: 'admin-training', component: () => import('@/views/admin/TrainingManageView.vue'), meta: { title: '题单管理', requiresAdmin: true } },
       { path: 'training/:id', name: 'admin-training-edit', component: () => import('@/views/admin/TrainingEditView.vue'), meta: { title: '编辑题单', requiresAdmin: true } },
+      { path: 'chapters', name: 'admin-chapters', component: () => import('@/views/admin/ChapterManageView.vue'), meta: { title: '训练管理', requiresAdmin: true } },
+      { path: 'chapters/:id', name: 'admin-chapter-edit', component: () => import('@/views/admin/ChapterEditView.vue'), meta: { title: '编辑章节', requiresAdmin: true } },
       { path: 'tags', name: 'admin-tags', component: () => import('@/views/admin/TagManageView.vue'), meta: { title: '标签管理', requiresAdmin: true } },
       { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UserManageView.vue'), meta: { title: '用户管理', requiresAdmin: true } },
       { path: 'contests', name: 'admin-contests', component: () => import('@/views/admin/ContestManageView.vue'), meta: { title: '比赛管理', requiresAdmin: true } },

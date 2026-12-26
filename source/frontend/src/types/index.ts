@@ -79,6 +79,7 @@ export interface Problem {
   ownerTeamName?: string
   myStatus?: 'none' | 'attempted' | 'solved'
   myFavorite?: boolean
+  inContest?: boolean
   createdAt: string
 }
 
@@ -665,4 +666,40 @@ export interface Ticket {
   createdAt: string
   updatedAt: string
   handledAt: string
+}
+
+/* ---------------- 训练路径（按考纲分章，逐章解锁） ---------------- */
+
+export interface Chapter {
+  id: number
+  ordinal: number
+  group: string
+  title: string
+  summary: string
+  content?: string
+  passPercent: number
+  enabled: boolean
+  total: number
+  solved: number
+  percent: number
+  unlocked: boolean
+  lockedBy?: string
+  needPct?: number
+}
+
+export interface ChapterProblem {
+  id: number
+  problemId: number
+  displayId: string
+  title: string
+  difficulty: number
+  ordinal: number
+  status: 'ac' | 'tried' | 'none' | string
+}
+
+export interface ChapterDetail {
+  chapter: Chapter
+  problems: ChapterProblem[]
+  prev: Chapter | null
+  next: Chapter | null
 }

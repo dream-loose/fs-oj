@@ -98,7 +98,7 @@ const statusText: Record<string, string> = { solved: '已通过', attempted: '�
           <tbody>
             <tr v-if="!items.length">
               <td colspan="5" class="text-center text-ink-400 py-8">
-                这个题单还没有题目，管理员可以在后台「题单管理」里添加
+                这个题单还没有题目
               </td>
             </tr>
             <template v-else>

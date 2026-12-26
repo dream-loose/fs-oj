@@ -32,6 +32,10 @@ func main() {
 	if err := store.Seed(db, cfg); err != nil {
 		log.Fatalf("[db] 初始化数据失败: %v", err)
 	}
+	// 训练路径的内置讲解：只在 chapters 表为空时导入一次
+	if err := store.SeedChapters(db); err != nil {
+		log.Printf("[db] 导入训练章节失败（不影响启动）: %v", err)
+	}
 	// 账号收口：只保留一个超级管理员 FSOJ，早期演示账号连同数据清掉
 	if err := store.EnsureSoleAdmin(db); err != nil {
 		log.Printf("[db] 清理演示账号失败（不影响启动）: %v", err)
