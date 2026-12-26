@@ -13,6 +13,7 @@ import { useUiStore } from '@/stores/ui'
 import { fmtShortDate, fromNow } from '@/utils/format'
 import type { Announcement, Contest, Discussion, Problem } from '@/types'
 import AppIcon from '@/components/layout/AppIcon.vue'
+import { plainText } from '@/utils/markdown'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -236,7 +237,7 @@ function randomProblem() {
                 <router-link :to="`/announcements/${a.id}`" class="text-ink-800 hover:text-brand-700 hover:underline">
                   <span v-if="a.isPinned" class="chip !py-0 !px-1 !text-[10px] !bg-amber-50 !text-amber-600 mr-1 align-middle">置顶</span>{{ a.title }}
                 </router-link>
-                <router-link :to="`/announcements/${a.id}`" class="block text-[12px] leading-5 text-ink-500 hover:text-ink-700 line-clamp-3 whitespace-pre-line">{{ a.content }}</router-link>
+                <router-link :to="`/announcements/${a.id}`" class="block text-[12px] leading-5 text-ink-500 hover:text-ink-700 line-clamp-3">{{ plainText(a.content, 110) }}</router-link>
               </div>
             </li>
             <li v-if="!announcements.length" class="text-ink-400">暂无公告</li>

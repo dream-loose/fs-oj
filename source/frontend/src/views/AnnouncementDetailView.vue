@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { announcementApi } from '@/api/announcement'
 import { fmtDate } from '@/utils/format'
+import MarkdownView from '@/components/common/MarkdownView.vue'
 import type { Announcement } from '@/types'
 
 const route = useRoute()
@@ -52,8 +53,8 @@ onMounted(async () => {
             <span v-if="item.author">{{ item.author }}</span>
             <span>{{ fmtDate(item.createdAt) }}</span>
           </div>
-          <div class="mt-4 pt-4 border-t border-ink-100 text-[13.5px] leading-7 text-ink-700 whitespace-pre-line">
-            {{ item.content }}
+          <div class="mt-4 pt-4 border-t border-ink-100">
+            <MarkdownView :content="item.content" />
           </div>
         </div>
       </article>
