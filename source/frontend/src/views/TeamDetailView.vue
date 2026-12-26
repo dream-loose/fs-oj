@@ -4,7 +4,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { teamApi } from '@/api/team'
 import { trainingApi } from '@/api/training'
 import { problemApi } from '@/api/problem'
-import { contestRequestApi } from '@/api/contestRequest'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import type { Contest, Problem, TeamAssignmentDetail, TeamDetail, TrainingList } from '@/types'
@@ -224,34 +223,6 @@ async function createContest() {
     await loadTab('contests')
   } catch (e: any) {
     ui.toast(e?.message || '创建失败', 'error')
-  }
-}
-
-/* ---- 申请公开 Rated 赛（团队赛 → 工单 → 管理员审核） ---- */
-const reqTarget = ref<Contest | null>(null)
-const reqNote = ref('')
-const reqDiv = ref(3)
-const reqSaving = ref(false)
-
-function openRequest(ct: Contest) {
-  reqTarget.value = ct
-  reqNote.value = ''
-  reqDiv.value = ct.div || 3
-}
-async function submitRequest() {
-  const ct = reqTarget.value
-  if (!ct) return
-  if (reqNote.value.trim().length < 10) return ui.toast('写点说明：题数、难度定位、题目来源（至少 10 个字）', 'error')
-  reqSaving.value = true
-  try {
-    await contestRequestApi.submit(ct.id, { note: reqNote.value.trim(), div: reqDiv.value })
-    ui.toast('已提交审核，等管理员处理', 'success')
-    reqTarget.value = null
-    await loadTab('contests')
-  } catch (e: any) {
-    ui.toast(e?.message || '提交失败', 'error')
-  } finally {
-    reqSaving.value = false
   }
 }
 
@@ -786,7 +757,7 @@ function dueTone(due: string) {
             </select>
           </div>
           <p class="text-[11px] text-ink-400">
-            团队比赛不计 rating。想办成公开赛（并计入 rating），建好后点比赛右侧「申请公开 Rated 赛」提交审核。
+            团队比赛只在本团队内可见，也不计 rating。
           </p>
           <div>
             <p class="text-[11.5px] text-ink-400 mb-1.5">选题目（来自团队题库，也可以先用上面的「复制公共题」搬进来）</p>
@@ -818,25 +789,11 @@ function dueTone(due: string) {
                 class="chip"
                 :class="ct.status === 'running' ? '!bg-emerald-50 !text-emerald-700' : ct.status === 'ended' ? '' : '!bg-amber-50 !text-amber-700'"
               >{{ ct.status === 'running' ? '进行中' : ct.status === 'ended' ? '已结束' : '未开始' }}</span>
-              <span v-if="ct.reqStatus === 'pending'" class="chip !bg-amber-50 !text-amber-700">审核中</span>
-              <span v-else-if="ct.reqStatus === 'approved'" class="chip !bg-emerald-50 !text-emerald-700">已通过审核</span>
-              <span v-else-if="ct.reqStatus === 'rejected'" class="chip !bg-rose-50 !text-rose-600">审核未通过</span>
             </div>
             <p class="mt-1 text-[11.5px] text-ink-400">
               {{ fmtDate(ct.startTime) }} → {{ fmtDate(ct.endTime) }} · {{ ct.problemCount || 0 }} 题 · {{ ct.participantCount }} 人报名
             </p>
           </div>
-          <button
-            v-if="canManage && !ct.reqStatus && ct.status !== 'ended'"
-            class="btn btn-ghost btn-sm"
-            title="提交工单，由管理员判断是否符合 rating 比赛规范"
-            @click="openRequest(ct)"
-          >申请公开 Rated 赛</button>
-          <button
-            v-else-if="canManage && ct.reqStatus === 'rejected'"
-            class="btn btn-ghost btn-sm"
-            @click="openRequest(ct)"
-          >重新申请</button>
           <button v-if="canManage" class="btn btn-danger btn-sm" @click="removeContest(ct)">删除</button>
         </div>
         <div v-if="!teamContests.length" class="card p-10 text-center text-[13px] text-ink-400">
@@ -845,50 +802,5 @@ function dueTone(due: string) {
       </div>
     </template>
   </div>
-
-    <!-- 申请公开 Rated 赛 -->
-    <div v-if="reqTarget" class="fixed inset-0 z-40 bg-slate-900/40 flex items-center justify-center p-4" @click.self="reqTarget = null">
-      <div class="card w-full max-w-lg p-5 space-y-3">
-        <h3 class="text-[15px] font-semibold text-ink-900">申请公开 Rated 赛</h3>
-        <p class="text-[12px] text-ink-500">
-          团队比赛默认不计 rating。提交后由管理员按 rating 比赛规范审核，通过后这场会转成全站公开赛，
-          赛题变成「赛时可见」（其他人在赛前看不到）。
-        </p>
-        <div class="rounded-md bg-amber-50/70 border border-amber-100 px-3 py-2 text-[11.5px] text-amber-800 space-y-0.5">
-          <p>参考规范：至少 3 道题 · 题面/样例/数据齐全 · 难度标注与实际匹配 · 时长 ≥ 2 小时 · 原创或已获授权</p>
-        </div>
-        <div class="grid grid-cols-2 gap-2 text-[12px]">
-          <div class="rounded bg-ink-50 px-3 py-2">
-            <p class="text-ink-400 text-[11px]">比赛</p>
-            <p class="text-ink-800 truncate">{{ reqTarget.title }}</p>
-          </div>
-          <div class="rounded bg-ink-50 px-3 py-2">
-            <p class="text-ink-400 text-[11px]">题数 / 时长</p>
-            <p class="text-ink-800">{{ reqTarget.problemCount || 0 }} 题</p>
-          </div>
-        </div>
-        <div>
-          <label class="label">申请的难度</label>
-          <select v-model.number="reqDiv" class="select w-full">
-            <option :value="1">Div.1</option>
-            <option :value="2">Div.2</option>
-            <option :value="3">Div.3</option>
-            <option :value="4">Div.4</option>
-          </select>
-        </div>
-        <div>
-          <label class="label">申请说明（审核主要看这个）</label>
-          <textarea
-            v-model="reqNote"
-            class="textarea h-28 w-full"
-            placeholder="例：4 道题，难度普及+/提高，全部原创，测试点齐全；预计 20~30 人参赛，希望计入 rating。"
-          ></textarea>
-        </div>
-        <div class="flex justify-end gap-2">
-          <button class="btn btn-ghost btn-sm" @click="reqTarget = null">取消</button>
-          <button class="btn btn-primary btn-sm" :disabled="reqSaving" @click="submitRequest">提交审核</button>
-        </div>
-      </div>
-    </div>
 
   </template>

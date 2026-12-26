@@ -142,7 +142,6 @@ const routes: RouteRecordRaw[] = [
       { path: 'users', name: 'admin-users', component: () => import('@/views/admin/UserManageView.vue'), meta: { title: '用户管理', requiresAdmin: true } },
       { path: 'contests', name: 'admin-contests', component: () => import('@/views/admin/ContestManageView.vue'), meta: { title: '比赛管理', requiresAdmin: true } },
       { path: 'tickets', name: 'admin-tickets', component: () => import('@/views/admin/TicketManageView.vue'), meta: { title: '工单中心', requiresAdmin: true } },
-      { path: 'contest-requests', name: 'admin-contest-requests', component: () => import('@/views/admin/ContestRequestView.vue'), meta: { title: '比赛审核', requiresAdmin: true } },
       { path: 'learning', name: 'admin-learning', component: () => import('@/views/admin/LearningManageView.vue'), meta: { title: '学习中心', requiresAdmin: true } },
       { path: 'announcements', name: 'admin-announcements', component: () => import('@/views/admin/AnnouncementManageView.vue'), meta: { title: '公告管理', requiresAdmin: true } },
       { path: 'solutions', name: 'admin-solutions', component: () => import('@/views/admin/SolutionReviewView.vue'), meta: { title: '题解审核', requiresAdmin: true } },

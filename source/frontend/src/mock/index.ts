@@ -1207,47 +1207,6 @@ export async function mockRequest(method: string, url: string, params: any = {},
     handledAt: '2026-12-11T02:00:00Z'
   }
 ]
-const mockRequests: any[] = [
-    {
-      id: 1, contestId: 2, teamId: 1, teamName: '图灵社', applicantId: 2, applicantName: '本地使用者',
-      note: '4 道题，都是队内自己出的，测试点齐全，想申请 Div.3 公开赛并计入 rating。',
-      div: 3, problemCount: 4, status: 'pending', reviewerName: '', reviewNote: '',
-      createdAt: '2026-12-18T10:00:00Z', reviewedAt: '',
-      contestTitle: '周末周赛 #42', rule: 'OI', startTime: '2026-12-18T10:00:00Z', endTime: '2026-12-18T14:00:00Z',
-      contestOwnerTeam: 1, contestRated: false, ratedAt: ''
-    }
-  ]
-  if ((match = path.match(/^\/contests\/(\d+)\/request-rated$/))) {
-    const cid = Number(match![1])
-    const hit = mockRequests.filter((r) => r.contestId === cid)
-    if (m === 'GET') return ok(hit.length ? hit[hit.length - 1] : null)
-    if (m === 'POST') {
-      const r = {
-        id: mockRequests.length + 1, contestId: cid, teamId: 1, teamName: '图灵社',
-        applicantId: me?.id || 2, applicantName: me?.nickname || '本地使用者',
-        note: body?.note || '', div: Number(body?.div || 3), problemCount: 4, status: 'pending',
-        reviewerName: '', reviewNote: '', createdAt: new Date().toISOString(), reviewedAt: '',
-        contestTitle: '团队比赛 #' + cid, rule: 'ACM', startTime: '', endTime: '',
-        contestOwnerTeam: 1, contestRated: false, ratedAt: ''
-      }
-      mockRequests.push(r)
-      return ok({ id: r.id, status: 'pending', problemCount: r.problemCount, div: r.div })
-    }
-  }
-  if (path === '/admin/contest-requests') {
-    const st = params?.status
-    return ok(st ? mockRequests.filter((r) => r.status === st) : mockRequests)
-  }
-  if ((match = path.match(/^\/admin\/contest-requests\/(\d+)\/review$/)) && m === 'POST') {
-    const r = mockRequests.find((x) => x.id === Number(match![1]))
-    if (!r) return fail('工单不存在', 404)
-    r.status = body?.approve ? 'approved' : 'rejected'
-    r.reviewNote = body?.note || ''
-    r.reviewerName = me?.nickname || '管理员'
-    r.reviewedAt = new Date().toISOString()
-    return ok({ status: r.status, rated: !!body?.rated, div: Number(body?.div || r.div) })
-  }
-
   /* ------------------------------ 通用工单 ------------------------------ */
   if (path === '/tickets/mine') return ok(mockTickets)
   if (path === '/tickets' && m === 'POST') {

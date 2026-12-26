@@ -11,7 +11,6 @@ const navs = [
   { to: '/admin/tags', label: '标签管理', icon: 'link' },
   { to: '/admin/contests', label: '比赛管理', icon: 'trophy' },
   { to: '/admin/tickets', label: '工单大厅', icon: 'mail' },
-  { to: '/admin/contest-requests', label: '比赛审核', icon: 'shield' },
   { to: '/admin/users', label: '用户管理', icon: 'user' },
   { to: '/admin/solutions', label: '题解审核', icon: 'chat' },
   { to: '/admin/plagiarism', label: '代码查重', icon: 'search' },
