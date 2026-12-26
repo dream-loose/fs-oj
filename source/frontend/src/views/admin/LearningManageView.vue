@@ -5,7 +5,7 @@ import type { LearningItem } from '@/api/learning'
 import { useUiStore } from '@/stores/ui'
 import { fmtDate } from '@/utils/format'
 import AppIcon from '@/components/layout/AppIcon.vue'
-import MdToolbar from '@/components/common/MdToolbar.vue'
+import MdField from '@/components/admin/MdField.vue'
 
 const ui = useUiStore()
 const list = ref<LearningItem[]>([])
@@ -16,7 +16,6 @@ const dialog = ref(false)
 const editing = ref<LearningItem | null>(null)
 const saving = ref(false)
 
-const contentEl = ref<HTMLTextAreaElement | null>(null)
 const form = ref({
   title: '',
   category: 'basic',
@@ -177,7 +176,7 @@ const catName = (k: string) => LEARNING_CATEGORIES.find((c) => c.key === k)?.lab
 
     <!-- 编辑弹窗 -->
     <div v-if="dialog" class="fixed inset-0 z-50 bg-black/30 flex items-start justify-center px-4 py-8 overflow-y-auto" @click.self="dialog = false">
-      <div class="card w-full max-w-2xl">
+      <div class="card w-full max-w-[920px]">
         <div class="panel-head">
           <span class="panel-title">{{ editing ? '编辑资料' : '添加资料' }}</span>
           <button class="text-ink-400 hover:text-ink-700" @click="dialog = false">✕</button>
@@ -205,13 +204,12 @@ const catName = (k: string) => LEARNING_CATEGORIES.find((c) => c.key === k)?.lab
             <div class="text-xs text-ink-500 mb-1">摘要（留空自动截取正文开头）</div>
             <input v-model="form.summary" class="input w-full" maxlength="200" placeholder="一两句话说明这份资料讲什么" />
           </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <div class="text-xs text-ink-500">正文（支持 Markdown、代码块、视频）</div>
-              <MdToolbar v-model="form.content" :textarea="contentEl" />
-            </div>
-            <textarea ref="contentEl" v-model="form.content" class="input w-full h-64 py-2 leading-6 font-mono text-[12.5px] resize-y" placeholder="## 小标题&#10;&#10;正文……&#10;&#10;```cpp&#10;int main(){}&#10;```"></textarea>
-          </div>
+          <MdField
+            v-model="form.content"
+            label="正文"
+            :rows="14"
+            placeholder="支持 Markdown、$LaTeX$、代码块、视频"
+          />
           <div class="grid grid-cols-2 gap-3">
             <div>
               <div class="text-xs text-ink-500 mb-1">外部链接（可选，正文为空时必填）</div>
