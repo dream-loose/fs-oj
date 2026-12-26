@@ -46,7 +46,19 @@ func (a *API) loadContest(id int64) (*model.Contest, error) {
 
 func (a *API) contestList(c *gin.Context) {
 	u := a.currentUser(c)
-	cond, cargs := a.ownerCond("contests", u)
+	// 团队赛不对外公开：全站比赛谁都看得见，团队赛只给本团队成员看。
+	// 管理员也不例外（团队赛从团队页进，后台有单独的比赛管理）。
+	cond := "COALESCE(contests.owner_team_id, 0) = 0"
+	var cargs []any
+	if u != nil {
+		if ids := a.myTeamIDs(u.ID); len(ids) > 0 {
+			cargs = make([]any, len(ids))
+			for i, id := range ids {
+				cargs[i] = id
+			}
+			cond = "(COALESCE(contests.owner_team_id, 0) = 0 OR contests.owner_team_id IN (" + placeholders(len(ids)) + "))"
+		}
+	}
 	rows, err := a.db.Query(`SELECT id, title, description, rule, start_time, end_time, freeze_minutes, owner_team_id, rated, rated_at, div, host_team FROM contests
 		WHERE `+cond+` ORDER BY start_time DESC`, cargs...)
 	if err != nil {
