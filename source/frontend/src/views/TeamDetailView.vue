@@ -58,15 +58,37 @@ const copyKeyword = ref('')
 const newTrainingTitle = ref('')
 const newTrainingPublic = ref(false)
 const showContest = ref(false)
+const contestSaving = ref(false)
 const contestForm = ref({
   title: '',
   rule: 'ACM',
   startTime: '',
   endTime: '',
-  freezeMinutes: 0,
+  freezeMinutes: 30,
   problemIds: [] as number[],
-  div: 3
+  div: 3,
+  description: ''
 })
+
+/** datetime-local 要本地时间，不能直接用 toISOString */
+function localInput(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+function resetContestForm() {
+  const now = Date.now()
+  contestForm.value = {
+    title: '',
+    rule: 'ACM',
+    startTime: localInput(new Date(now + 3600 * 1000)),
+    endTime: localInput(new Date(now + 3 * 3600 * 1000)),
+    freezeMinutes: 30,
+    problemIds: [],
+    div: 3,
+    description: ''
+  }
+}
 const contestPool = ref<Problem[]>([])
 
 // 完成矩阵
@@ -200,14 +222,18 @@ async function removeTraining(t: TrainingList) {
 
 async function openContestPanel() {
   showContest.value = !showContest.value
-  if (showContest.value && !teamProblems.value.length) await loadTab('problems')
+  if (!showContest.value) return
+  resetContestForm()
+  if (!teamProblems.value.length) await loadTab('problems')
 }
 
 async function createContest() {
   const f = contestForm.value
   if (!f.title.trim()) return ui.toast('填比赛名称', 'error')
   if (!f.startTime || !f.endTime) return ui.toast('选开始和结束时间', 'error')
+  if (new Date(f.endTime) <= new Date(f.startTime)) return ui.toast('结束时间要晚于开始时间', 'error')
   if (!f.problemIds.length) return ui.toast('至少选一道题', 'error')
+  contestSaving.value = true
   try {
     await teamApi.createContest(id.value, {
       title: f.title.trim(),
@@ -215,15 +241,18 @@ async function createContest() {
       startTime: new Date(f.startTime).toISOString(),
       endTime: new Date(f.endTime).toISOString(),
       freezeMinutes: Number(f.freezeMinutes) || 0,
+      description: f.description,
       problemIds: f.problemIds,
       div: f.div
     })
     ui.toast('比赛已创建', 'success')
     showContest.value = false
-    contestForm.value = { title: '', rule: 'ACM', startTime: '', endTime: '', freezeMinutes: 0, problemIds: [], div: 3 }
+    resetContestForm()
     await loadTab('contests')
   } catch (e: any) {
     ui.toast(e?.message || '创建失败', 'error')
+  } finally {
+    contestSaving.value = false
   }
 }
 
@@ -768,43 +797,91 @@ function dueTone(due: string) {
           </button>
         </div>
 
-        <div v-if="showContest && canManage" class="card card-pad space-y-2.5">
-          <div class="grid sm:grid-cols-2 gap-2">
-            <input v-model="contestForm.title" class="input" placeholder="比赛名称" />
-            <select v-model="contestForm.rule" class="select">
-              <option value="ACM">ACM（按过题数 + 罚时）</option>
-              <option value="OI">OI（按总分）</option>
-            </select>
-            <input v-model="contestForm.startTime" type="datetime-local" class="input" />
-            <input v-model="contestForm.endTime" type="datetime-local" class="input" />
-            <input v-model.number="contestForm.freezeMinutes" type="number" class="input" placeholder="封榜分钟数（0 = 不封榜）" />
-            <select v-model.number="contestForm.div" class="select">
-              <option :value="1">Div.1</option>
-              <option :value="2">Div.2</option>
-              <option :value="3">Div.3</option>
-              <option :value="4">Div.4</option>
-            </select>
+        <div v-if="showContest && canManage" class="card card-pad space-y-3">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="label">比赛名称</label>
+              <input v-model="contestForm.title" class="input w-full" placeholder="例如：队内热身赛 #1" />
+            </div>
+            <div>
+              <label class="label">赛制</label>
+              <select v-model="contestForm.rule" class="select w-full">
+                <option value="ACM">ACM（通过数 + 罚时）</option>
+                <option value="OI">OI（取每题最高分）</option>
+              </select>
+            </div>
+            <div>
+              <label class="label">开始时间</label>
+              <input v-model="contestForm.startTime" type="datetime-local" class="input w-full" />
+            </div>
+            <div>
+              <label class="label">结束时间</label>
+              <input v-model="contestForm.endTime" type="datetime-local" class="input w-full" />
+            </div>
+            <div>
+              <label class="label">封榜时长（分钟）</label>
+              <input v-model.number="contestForm.freezeMinutes" type="number" class="input w-full" />
+            </div>
           </div>
-          <p class="text-[11px] text-ink-400">
-            团队比赛只在本团队内可见、不计 rating。点右侧「转为公开赛」提交申请，审核通过后转成全站公开赛。
-          </p>
+
           <div>
-            <p class="text-[11.5px] text-ink-400 mb-1.5">选题目（来自团队题库，也可以先用上面的「复制公共题」搬进来）</p>
-            <div v-if="teamProblems.length" class="grid sm:grid-cols-2 gap-1">
+            <label class="label">比赛难度</label>
+            <div class="inline-flex rounded-md border border-ink-200 overflow-hidden text-[12.5px]">
+              <button
+                v-for="d in [
+                  { v: 1, t: 'Div.1' },
+                  { v: 2, t: 'Div.2' },
+                  { v: 3, t: 'Div.3' },
+                  { v: 4, t: 'Div.4' }
+                ]"
+                :key="d.v"
+                type="button"
+                class="px-3 py-1.5 border-r border-ink-200 last:border-r-0 hover:bg-ink-50"
+                :class="contestForm.div === d.v ? 'bg-brand-50 text-brand-700 font-medium' : 'text-ink-600'"
+                @click="contestForm.div = d.v"
+              >
+                {{ d.t }}
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="label">赛题（来自团队题库）</label>
+            <div
+              v-if="teamProblems.length"
+              class="max-h-52 overflow-y-auto border border-ink-200 rounded-md divide-y divide-ink-100"
+            >
               <label
                 v-for="p in teamProblems"
                 :key="p.id"
-                class="flex items-center gap-2 text-[12px] px-2 py-1 rounded-sm hover:bg-ink-50 cursor-pointer"
+                class="flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-ink-50 cursor-pointer"
               >
                 <input v-model="contestForm.problemIds" type="checkbox" :value="p.id" class="accent-brand-600" />
                 <span class="font-mono text-ink-400">{{ p.displayId }}</span>
                 <span class="text-ink-800 truncate">{{ p.title }}</span>
+                <span class="text-[10.5px] text-ink-400 ml-auto shrink-0">{{ p.caseCount }} 点</span>
               </label>
             </div>
-            <p v-else class="text-[11.5px] text-ink-400">团队题库还是空的，先去「团队题库」建题</p>
+            <p v-else class="text-[12px] text-ink-400">
+              团队题库还是空的，先去「团队题库」建题，或用上面的「复制公共题」搬一道进来。
+            </p>
           </div>
-          <div class="flex justify-end">
-            <button class="btn btn-primary btn-sm" @click="createContest">创建</button>
+
+          <div>
+            <label class="label">比赛说明（Markdown）</label>
+            <textarea v-model="contestForm.description" class="textarea h-20 w-full"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[11.5px] text-ink-400">
+              团队比赛只在本团队内可见、不计 rating。建好后可以点「转为公开赛」申请公开。
+            </p>
+            <div class="flex gap-2 shrink-0">
+              <button class="btn btn-ghost btn-sm" @click="showContest = false">取消</button>
+              <button class="btn btn-primary btn-sm" :disabled="contestSaving" @click="createContest">
+                {{ contestSaving ? '创建中…' : '创建' }}
+              </button>
+            </div>
           </div>
         </div>
 
