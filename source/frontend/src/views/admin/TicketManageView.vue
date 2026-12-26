@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { adminContestRequestApi } from '@/api/contestRequest'
 import { adminTicketApi } from '@/api/ticket'
 import { adminApi } from '@/api/admin'
 import { formatUid } from '@/utils/format'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import { useUiStore } from '@/stores/ui'
-import type { Ticket } from '@/types'
+import type { ContestRequest, Ticket } from '@/types'
 import { fmtDate } from '@/utils/format'
 
 const ui = useUiStore()
@@ -174,12 +175,19 @@ const actionText: Record<string, string> = {
   cheat_mark: '处以棕名（名字后挂作弊者标记）'
 }
 /* ---------- 工单大厅：分类（独立系统，题解审核不在这里） ---------- */
-type HallKey = 'all' | 'report' | 'appeal' | 'suggestion'
+type HallKey = 'all' | 'contest' | 'report' | 'appeal' | 'suggestion'
 const hall = ref<HallKey>('all')
 const catCounts = ref<Record<string, number>>({})
 
+const requests = ref<ContestRequest[]>([])
+const reqLoading = ref(false)
+const reqFilter = ref<'pending' | 'approved' | 'rejected' | ''>('pending')
+const contestPending = computed(() => requests.value.filter((r) => r.status === 'pending').length)
+const reqList = computed(() => (reqFilter.value ? requests.value.filter((r) => r.status === reqFilter.value) : requests.value))
+
 const halls = computed(() => [
   { key: 'all' as HallKey, label: '全部工单', desc: '所有类别的处理队列', icon: 'mail', count: 0 },
+  { key: 'contest' as HallKey, label: '比赛审核', desc: '公开 Rated 赛申请', icon: 'trophy', count: contestPending.value },
   { key: 'report' as HallKey, label: '举报核实', desc: '辱骂 / 抄袭 / 作弊', icon: 'shield', count: catCounts.value.report || 0 },
   { key: 'appeal' as HallKey, label: '申诉', desc: '评测 / 封禁申诉', icon: 'chat', count: catCounts.value.appeal || 0 },
   { key: 'suggestion' as HallKey, label: '建议反馈', desc: '功能建议 / 其他申请', icon: 'bell', count: catCounts.value.suggestion || 0 }
@@ -202,12 +210,67 @@ async function loadCatCounts() {
   }
 }
 
+async function loadRequests() {
+  reqLoading.value = true
+  try {
+    requests.value = await adminContestRequestApi.list('')
+  } catch (e: any) {
+    ui.toast(e?.message || '比赛审核列表加载失败', 'error')
+  } finally {
+    reqLoading.value = false
+  }
+}
+
 function switchHall(h: HallKey) {
   hall.value = h
+  if (h === 'contest') {
+    loadRequests()
+    return
+  }
   kindFilter.value = h === 'all' ? '' : h
   selectedId.value = null
   load(false)
 }
+
+/* 比赛审核弹窗 */
+const reqDialog = ref<ContestRequest | null>(null)
+const reqApprove = ref(true)
+const reqRated = ref(true)
+const reqDiv = ref(3)
+const reqNote = ref('')
+const reqSaving = ref(false)
+
+function openReq(r: ContestRequest) {
+  reqDialog.value = r
+  reqApprove.value = true
+  reqRated.value = true
+  reqDiv.value = r.div || 3
+  reqNote.value = ''
+}
+
+async function submitReq() {
+  const r = reqDialog.value
+  if (!r || reqSaving.value) return
+  reqSaving.value = true
+  try {
+    await adminContestRequestApi.review(r.id, {
+      approve: reqApprove.value,
+      rated: reqApprove.value ? reqRated.value : false,
+      div: reqDiv.value,
+      note: reqNote.value.trim()
+    })
+    ui.toast(reqApprove.value ? '已通过，全站用户会收到开赛通知' : '已驳回', 'success')
+    reqDialog.value = null
+    await loadRequests()
+    await loadCatCounts()
+  } catch (e: any) {
+    ui.toast(e?.message || '审核失败', 'error')
+  } finally {
+    reqSaving.value = false
+  }
+}
+
+const reqStatusText: Record<string, string> = { pending: '待审核', approved: '已通过', rejected: '已驳回' }
 
 const tabs = [
   { key: 'pending', label: '待处理' },
@@ -224,7 +287,7 @@ const tabs = [
       <div>
         <h1 class="text-lg font-semibold text-ink-900">工单大厅</h1>
         <p class="text-xs text-ink-500 mt-0.5">
-          举报核实 / 申诉 / 建议反馈。题解审核在「题解审核」单独处理，不在这里。
+          独立工单系统：比赛审核 / 举报核实 / 申诉 / 建议反馈。题解审核在「题解审核」单独处理，不在这里。
         </p>
       </div>
       <div class="flex items-center gap-3">
@@ -234,7 +297,7 @@ const tabs = [
     </div>
 
     <!-- 工单大厅分类 -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
       <button
         v-for="h in halls"
         :key="h.key"
@@ -251,7 +314,7 @@ const tabs = [
       </button>
     </div>
 
-    <div class="flex items-center gap-2 flex-wrap">
+    <div v-if="hall !== 'contest'" class="flex items-center gap-2 flex-wrap">
       <div class="card flex items-center gap-1 px-2 py-0">
         <div
           v-for="t in tabs"
@@ -272,7 +335,7 @@ const tabs = [
       </select>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-3 items-start">
+    <div v-if="hall !== 'contest'" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-3 items-start">
       <!-- 列表 -->
       <div class="card overflow-hidden">
         <div v-if="loading" class="p-8 text-center text-sm text-ink-400">加载中…</div>
@@ -439,6 +502,106 @@ const tabs = [
       </div>
     </div>
 
+    <!-- 比赛审核（聚合在工单大厅里，题解审核不在此） -->
+    <div v-else class="card overflow-hidden">
+      <div class="panel-head">
+        <span class="panel-title">比赛审核 · 公开 Rated 赛申请</span>
+        <div class="flex items-center gap-1">
+          <div
+            v-for="t in [{ key: 'pending', label: '待审核' }, { key: 'approved', label: '已通过' }, { key: 'rejected', label: '已驳回' }, { key: '', label: '全部' }]"
+            :key="t.key"
+            class="tab"
+            :class="{ 'tab-active': reqFilter === t.key }"
+            @click="reqFilter = t.key as any"
+          >
+            {{ t.label }}
+          </div>
+        </div>
+      </div>
+      <div v-if="reqLoading" class="p-8 text-center text-sm text-ink-400">加载中…</div>
+      <div v-else-if="!reqList.length" class="p-10 text-center text-sm text-ink-400">这个筛选下没有比赛审核单</div>
+      <ul v-else class="divide-y divide-ink-100">
+        <li v-for="r in reqList" :key="r.id" class="px-4 py-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="chip" :class="r.status === 'pending' ? '!bg-amber-50 !text-amber-700' : r.status === 'approved' ? '!bg-brand-50 !text-brand-700' : '!bg-rose-50 !text-rose-600'">
+              {{ reqStatusText[r.status] }}
+            </span>
+            <span class="chip">Div.{{ r.div }}</span>
+            <span class="text-[13px] font-medium text-ink-800 truncate">{{ r.contestTitle || '比赛 #' + r.contestId }}</span>
+            <span class="ml-auto text-[11px] text-ink-400">#{{ r.id }} · {{ fmtDate(r.createdAt) }}</span>
+          </div>
+          <div class="mt-1 text-[11.5px] text-ink-500 flex items-center gap-2 flex-wrap">
+            <span>团队 {{ r.teamName }}</span>
+            <span>·</span>
+            <span>申请人 {{ r.applicantName }}</span>
+            <span>·</span>
+            <span>{{ r.rule }} · {{ r.problemCount }} 题</span>
+            <span>·</span>
+            <span>{{ fmtDate(r.startTime) }} → {{ fmtDate(r.endTime) }}</span>
+          </div>
+          <p v-if="r.note" class="mt-1.5 text-[12px] text-ink-600 whitespace-pre-wrap">{{ r.note }}</p>
+          <p v-if="r.reviewNote" class="mt-1 text-[11px] text-ink-400">审核备注：{{ r.reviewNote }}</p>
+          <div class="mt-2 flex justify-end">
+            <button v-if="r.status === 'pending'" class="btn btn-primary btn-sm" @click="openReq(r)">审核</button>
+            <span v-else class="text-[11px] text-ink-400">审核人 {{ r.reviewerName || '—' }}</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- 比赛审核弹窗 -->
+    <div v-if="reqDialog" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4 py-6 overflow-y-auto" @click.self="reqDialog = null">
+      <div class="card w-full max-w-md">
+        <div class="panel-head">
+          <span class="panel-title">审核比赛申请 #{{ reqDialog.id }}</span>
+          <button class="text-ink-400 hover:text-ink-700" @click="reqDialog = null">✕</button>
+        </div>
+        <div class="p-4 space-y-3 text-[13px]">
+          <p class="text-ink-700">{{ reqDialog.contestTitle || '比赛 #' + reqDialog.contestId }} · {{ reqDialog.teamName }}</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              class="h-8 rounded border text-[13px]"
+              :class="reqApprove ? 'border-brand-500 bg-brand-50 text-brand-700 font-medium' : 'border-ink-200 text-ink-600'"
+              @click="reqApprove = true"
+            >
+              通过
+            </button>
+            <button
+              class="h-8 rounded border text-[13px]"
+              :class="!reqApprove ? 'border-rose-400 bg-rose-50 text-rose-600 font-medium' : 'border-ink-200 text-ink-600'"
+              @click="reqApprove = false"
+            >
+              驳回
+            </button>
+          </div>
+          <template v-if="reqApprove">
+            <label class="flex items-center gap-2 text-ink-700">
+              <input v-model="reqRated" type="checkbox" class="accent-brand-600" />
+              本场计入等级分（Rated）
+            </label>
+            <div>
+              <div class="text-xs text-ink-500 mb-1.5">难度评级</div>
+              <select v-model.number="reqDiv" class="input w-full">
+                <option :value="1">Div.1</option>
+                <option :value="2">Div.2</option>
+                <option :value="3">Div.3</option>
+                <option :value="4">Div.4</option>
+              </select>
+            </div>
+          </template>
+          <div>
+            <div class="text-xs text-ink-500 mb-1.5">审核意见{{ reqApprove ? '（可选）' : '（驳回必填）' }}</div>
+            <textarea v-model="reqNote" class="input w-full h-20 py-2 leading-6 resize-none" maxlength="400" placeholder="例如：题量与难度符合 Div.3 规范，同意计入 rating。"></textarea>
+          </div>
+          <div class="flex justify-end gap-2">
+            <button class="btn btn-ghost" @click="reqDialog = null">取消</button>
+            <button class="btn btn-primary" :disabled="reqSaving" @click="submitReq">
+              {{ reqSaving ? '提交中…' : reqApprove ? '通过并发布' : '驳回' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
 </template>

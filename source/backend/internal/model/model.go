@@ -200,6 +200,8 @@ type Contest struct {
 	// 难度分级 1..4，Div.1 最难、Div.4 最易；难度决定 rating 涨跌幅的大小
 	Div      int    `json:"div"`
 	HostTeam string `json:"hostTeam,omitempty"`
+	// 团队赛的最新审核工单状态：pending / approved / rejected / 空
+	ReqStatus  string           `json:"reqStatus,omitempty"`
 	Registered bool             `json:"registered"`
 	Problems   []ContestProblem `json:"problems,omitempty"`
 }
@@ -337,6 +339,33 @@ type RatingPoint struct {
 	Performance  int    `json:"performance"`
 	Div          int    `json:"div"`
 	CreatedAt    string `json:"createdAt"`
+}
+
+// ContestRequest 公开 Rated 赛审核工单
+type ContestRequest struct {
+	ID            int64  `json:"id"`
+	ContestID     int64  `json:"contestId"`
+	TeamID        int64  `json:"teamId"`
+	TeamName      string `json:"teamName"`
+	ApplicantID   int64  `json:"applicantId"`
+	ApplicantName string `json:"applicantName"`
+	Note          string `json:"note"`
+	Div           int    `json:"div"`
+	ProblemCount  int    `json:"problemCount"`
+	Status        string `json:"status"`
+	ReviewerName  string `json:"reviewerName"`
+	ReviewNote    string `json:"reviewNote"`
+	CreatedAt     string `json:"createdAt"`
+	ReviewedAt    string `json:"reviewedAt"`
+
+	// 列表里顺带带出来的比赛信息
+	ContestTitle     string `json:"contestTitle"`
+	Rule             string `json:"rule"`
+	StartTime        string `json:"startTime"`
+	EndTime          string `json:"endTime"`
+	ContestOwnerTeam int64  `json:"contestOwnerTeam"`
+	ContestRated     bool   `json:"contestRated"`
+	RatedAt          string `json:"ratedAt"`
 }
 
 // Ticket 通用工单：举报 / 申诉 / 建议

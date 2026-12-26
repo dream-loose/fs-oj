@@ -529,7 +529,8 @@ func (a *API) teamContestList(c *gin.Context) {
 	if _, ok := a.requireTeamMember(c, teamID); !ok {
 		return
 	}
-	rows, err := a.db.Query(`SELECT c.id, c.title, c.description, c.rule, c.start_time, c.end_time, c.freeze_minutes
+	rows, err := a.db.Query(`SELECT c.id, c.title, c.description, c.rule, c.start_time, c.end_time, c.freeze_minutes,
+		COALESCE((SELECT r.status FROM contest_requests r WHERE r.contest_id = c.id ORDER BY r.id DESC LIMIT 1),'')
 		FROM contests c WHERE c.owner_team_id = ? ORDER BY c.start_time DESC`, teamID)
 	if err != nil {
 		a.fail(c, 500, "查询失败")
@@ -539,7 +540,7 @@ func (a *API) teamContestList(c *gin.Context) {
 	list := make([]model.Contest, 0, 8)
 	for rows.Next() {
 		ct := model.Contest{}
-		if rows.Scan(&ct.ID, &ct.Title, &ct.Description, &ct.Rule, &ct.StartTime, &ct.EndTime, &ct.FreezeMinutes) == nil {
+		if rows.Scan(&ct.ID, &ct.Title, &ct.Description, &ct.Rule, &ct.StartTime, &ct.EndTime, &ct.FreezeMinutes, &ct.ReqStatus) == nil {
 			ct.Status = contestStatus(ct.StartTime, ct.EndTime)
 			list = append(list, ct)
 		}
@@ -637,12 +638,4 @@ func (a *API) teamContestDelete(c *gin.Context) {
 		return
 	}
 	a.ok(c, true)
-}
-
-// idOf 取当前用户 id，未登录按 0 算
-func idOf(u *model.User) int64 {
-	if u == nil {
-		return 0
-	}
-	return u.ID
 }

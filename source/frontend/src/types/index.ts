@@ -214,6 +214,8 @@ export interface Contest {
   div?: number
   /** 主办团队（团队赛通过审核转成公开赛时带上） */
   hostTeam?: string
+  /** 团队赛的最新审核工单状态 */
+  reqStatus?: 'pending' | 'approved' | 'rejected' | '' 
 }
 
 export interface ContestProblem {
@@ -611,6 +613,33 @@ export interface RatingEntry {
   contests: number
   solvedCount: number
   isMe?: boolean
+}
+
+/* ---------------- 公开 Rated 赛审核工单 ---------------- */
+
+export interface ContestRequest {
+  id: number
+  contestId: number
+  teamId: number
+  teamName: string
+  applicantId: number
+  applicantName: string
+  note: string
+  div: number
+  problemCount: number
+  status: 'pending' | 'approved' | 'rejected'
+  reviewerName: string
+  reviewNote: string
+  createdAt: string
+  reviewedAt: string
+
+  contestTitle: string
+  rule: string
+  startTime: string
+  endTime: string
+  contestOwnerTeam: number
+  contestRated: boolean
+  ratedAt: string
 }
 
 /* ---------------- 通用工单（举报 / 申诉 / 建议） ---------------- */
