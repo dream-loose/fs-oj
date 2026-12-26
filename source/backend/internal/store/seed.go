@@ -23,7 +23,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 	if count > 0 {
 		return nil
 	}
-	log.Println("[db] 首次启动，写入初始数据（超级管理员 FSOJ / FSOJ2026，登录后请立刻改密码）")
+	log.Println("[db] 首次启动，写入初始数据（含唯一的超级管理员账号，口令见部署说明）")
 
 	now := Now()
 	// 只留一个超级管理员：FSOJ / FSOJ2026（首次登录后请在账号设置里改掉）

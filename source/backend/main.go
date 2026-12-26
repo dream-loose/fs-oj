@@ -74,7 +74,7 @@ func main() {
 
 	go func() {
 		log.Printf("[api] 监听 http://%s", cfg.Addr)
-		log.Printf("[api] 接口前缀 /api/v1，超级管理员 FSOJ / FSOJ2026（登录后请改密码）")
+		log.Printf("[api] 接口前缀 /api/v1（初始管理员口令不写日志，见部署说明）")
 		log.Printf("[judge] 模式=%s，并发=%d", cfg.JudgeMode, cfg.Workers)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("[api] 启动失败: %v", err)
