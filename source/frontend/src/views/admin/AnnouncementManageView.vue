@@ -4,7 +4,7 @@ import { announcementApi } from '@/api/announcement'
 import { useUiStore } from '@/stores/ui'
 import { fmtDate } from '@/utils/format'
 import type { Announcement } from '@/types'
-import MdToolbar from '@/components/common/MdToolbar.vue'
+import MdField from '@/components/admin/MdField.vue'
 
 const ui = useUiStore()
 
@@ -14,7 +14,6 @@ const saving = ref(false)
 const editing = ref<Announcement | null>(null)
 const showForm = ref(false)
 
-const contentEl = ref<HTMLTextAreaElement | null>(null)
 const form = reactive({
   title: '',
   content: '',
@@ -157,8 +156,8 @@ onMounted(load)
     </div>
 
     <!-- 编辑 / 新建 -->
-    <div v-if="showForm" class="fixed inset-0 z-40 bg-black/30 flex items-start justify-center pt-20 px-4" @click.self="showForm = false">
-      <div class="bg-white rounded border border-ink-200 w-full max-w-[560px] overflow-hidden">
+    <div v-if="showForm" class="fixed inset-0 z-40 bg-black/30 flex items-start justify-center pt-20 px-4 pb-8 overflow-y-auto" @click.self="showForm = false">
+      <div class="bg-white rounded border border-ink-200 w-full max-w-[920px] overflow-hidden">
         <div class="panel-head">
           <span class="panel-title">{{ editing ? '编辑公告' : '新建公告' }}</span>
           <button class="text-ink-400 hover:text-ink-700 text-sm" @click="showForm = false">关闭</button>
@@ -168,13 +167,12 @@ onMounted(load)
             <label class="block text-xs text-ink-500 mb-1">标题</label>
             <input v-model="form.title" class="input" maxlength="80" placeholder="例如：本站已支持真实判题" />
           </div>
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-xs text-ink-500">正文（支持 Markdown、链接、视频）</label>
-              <MdToolbar v-model="form.content" :textarea="contentEl" />
-            </div>
-            <textarea ref="contentEl" v-model="form.content" class="input h-28 resize-y" placeholder="支持换行，显示在标题下方"></textarea>
-          </div>
+          <MdField
+            v-model="form.content"
+            label="正文"
+            :rows="14"
+            placeholder="支持 Markdown、$LaTeX$、代码块、视频"
+          />
           <div class="flex flex-wrap items-center gap-4">
             <label class="text-xs text-ink-500 flex items-center gap-2">
               级别
