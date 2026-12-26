@@ -14,7 +14,7 @@ const expanded = ref<number | null>(null)
 const KINDS = [
   { key: 'report', name: '举报违规', desc: '辱骂、抄袭、比赛作弊、灌水广告' },
   { key: 'appeal', name: '申诉', desc: '封禁、处理结果有异议' },
-  { key: 'suggestion', name: '建议与申请', desc: '功能建议、比赛或其他申请' }
+  { key: 'suggestion', name: '建议与申请', desc: '功能建议、其他申请' }
 ] as const
 
 const CATS: Record<string, { key: string; label: string }[]> = {
@@ -31,7 +31,6 @@ const CATS: Record<string, { key: string; label: string }[]> = {
   ],
   suggestion: [
     { key: 'feature', label: '功能建议' },
-    { key: 'contest', label: '比赛相关申请' },
     { key: 'other', label: '其他' }
   ]
 }
@@ -45,7 +44,6 @@ const catName: Record<string, string> = {
   judge: '评测有误',
   ban: '封禁申诉',
   feature: '功能建议',
-  contest: '比赛申请',
   other: '其他'
 }
 const statusName: Record<string, string> = {

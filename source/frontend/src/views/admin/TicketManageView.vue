@@ -28,7 +28,6 @@ const catName: Record<string, string> = {
   judge: '评测有误',
   ban: '封禁申诉',
   feature: '功能建议',
-  contest: '比赛申请',
   other: '其他'
 }
 const statusName: Record<string, string> = {

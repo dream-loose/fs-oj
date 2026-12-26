@@ -256,7 +256,7 @@ async function createContest() {
   }
 }
 
-/* ---- 申请公开 Rated 赛（团队赛 → 工单 → 管理员审核） ---- */
+/* ---- 申请公开 Rated 赛（团队赛 → 转为公开赛 → 管理员审核） ---- */
 const reqTarget = ref<Contest | null>(null)
 const reqNote = ref('')
 const reqDiv = ref(3)

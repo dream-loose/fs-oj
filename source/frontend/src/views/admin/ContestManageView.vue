@@ -163,7 +163,7 @@ onMounted(load)
           <span class="text-[13px] text-slate-800">计入 rating</span>
           <span class="block text-[11px] text-slate-400 mt-0.5">
             只有公开比赛（后台建的全站赛）能计 rating；比赛结束后按难度、名次、参赛人数结算，每场每人只结一次。
-            团队想办公开 Rated 赛，得先建团队赛、提工单，由管理员审核通过后转成公开赛。
+            团队想办公开 Rated 赛，先在团队页的比赛里点「转为公开赛」提出申请，由管理员审核通过后转成公开赛。
           </span>
         </span>
       </label>

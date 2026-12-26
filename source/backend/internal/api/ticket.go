@@ -16,6 +16,7 @@ import (
 
 用户侧：
   · 提交工单：举报违规（辱骂、抄袭、比赛作弊、灌水广告）、申诉（误判/误封）、建议与申请。
+    比赛转公开不在这里，走团队页比赛卡片上的「转为公开赛」。
   · 我的工单：看进度、管理员回复；待处理可以撤回。
 管理员侧：
   · 工单中心：待处理 / 处理中 / 已处理 / 已驳回，按类型筛选。
@@ -26,7 +27,7 @@ import (
 var ticketKinds = map[string][]string{
 	"report":     {"abuse", "plagiarism", "cheating", "spam", "other"},
 	"appeal":     {"judge", "ban", "other"},
-	"suggestion": {"feature", "contest", "other"},
+	"suggestion": {"feature", "other"},
 }
 
 var ticketCategoryName = map[string]string{
@@ -37,7 +38,6 @@ var ticketCategoryName = map[string]string{
 	"judge":      "评测结果有误",
 	"ban":        "封禁申诉",
 	"feature":    "功能建议",
-	"contest":    "比赛相关申请",
 	"other":      "其他",
 }
 
