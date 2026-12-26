@@ -186,7 +186,7 @@ const reqList = computed(() => (reqFilter.value ? requests.value.filter((r) => r
 
 const halls = computed(() => [
   { key: 'all' as HallKey, label: '全部工单', desc: '所有类别的处理队列', icon: 'mail', count: 0 },
-  { key: 'contest' as HallKey, label: '比赛审核', desc: '公开 Rated 赛申请', icon: 'trophy', count: contestPending.value },
+  { key: 'contest' as HallKey, label: '比赛审核', desc: '团队赛转公开', icon: 'trophy', count: contestPending.value },
   { key: 'report' as HallKey, label: '举报核实', desc: '辱骂 / 抄袭 / 作弊', icon: 'shield', count: catCounts.value.report || 0 },
   { key: 'appeal' as HallKey, label: '申诉', desc: '评测 / 封禁申诉', icon: 'chat', count: catCounts.value.appeal || 0 },
   { key: 'suggestion' as HallKey, label: '建议反馈', desc: '功能建议 / 其他申请', icon: 'bell', count: catCounts.value.suggestion || 0 }
@@ -552,7 +552,7 @@ const tabs = [
     <div v-if="reqDialog" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4 py-6 overflow-y-auto" @click.self="reqDialog = null">
       <div class="card w-full max-w-md">
         <div class="panel-head">
-          <span class="panel-title">审核比赛申请 #{{ reqDialog.id }}</span>
+          <span class="panel-title">审核转公开申请 #{{ reqDialog.id }}</span>
           <button class="text-ink-400 hover:text-ink-700" @click="reqDialog = null">✕</button>
         </div>
         <div class="p-4 space-y-3 text-[13px]">
