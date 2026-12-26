@@ -34,17 +34,20 @@ const groups = computed(() => {
 })
 
 const unlockedCount = computed(() => list.value.filter((c) => c.unlocked).length)
-const doneCount = computed(() => list.value.filter((c) => c.unlocked && c.percent >= 100).length)
+const doneCount = computed(
+  () => list.value.filter((c) => c.unlocked && c.total > 0 && c.percent >= c.passPercent).length
+)
 const overall = computed(() => (list.value.length ? Math.round((doneCount.value * 100) / list.value.length) : 0))
 
 const currentID = computed(() => {
-  const c = list.value.find((x) => x.unlocked && x.percent < 100)
+  const c = list.value.find((x) => x.unlocked && x.total > 0 && x.percent < x.passPercent)
   return c?.id || 0
 })
 
 function stateOf(c: Chapter) {
   if (!c.unlocked) return 'locked'
-  if (c.percent >= 100) return 'done'
+  if (!c.total) return 'empty'
+  if (c.percent >= c.passPercent) return 'done'
   if (c.id === currentID.value) return 'current'
   return 'open'
 }
@@ -56,7 +59,7 @@ function stateOf(c: Chapter) {
       <div class="flex items-end gap-3">
         <h1 class="text-lg font-semibold text-ink-900">训练</h1>
         <p v-if="!loading && list.length" class="text-[12px] text-ink-500 tabular-nums">
-          已解锁 {{ unlockedCount }} / {{ list.length }} 章 · 完成 {{ doneCount }} 章
+          已解锁 {{ unlockedCount }} / {{ list.length }} 章 · 已过关 {{ doneCount }} 章
         </p>
       </div>
       <div v-if="!loading && list.length" class="hidden sm:flex items-center gap-2 w-56">
@@ -128,7 +131,7 @@ function stateOf(c: Chapter) {
                   v-if="stateOf(c) === 'current'"
                   class="chip !text-[10px] !bg-brand-600 !text-white shrink-0"
                 >正在学</span>
-                <span v-else-if="stateOf(c) === 'done'" class="chip !text-[10px] !bg-brand-50 !text-brand-700 shrink-0">已完成</span>
+                <span v-else-if="stateOf(c) === 'done'" class="chip !text-[10px] !bg-brand-50 !text-brand-700 shrink-0">已过关</span>
               </div>
               <p class="mt-0.5 text-[11.5px] text-ink-400 truncate">
                 <template v-if="c.unlocked">
@@ -142,8 +145,8 @@ function stateOf(c: Chapter) {
               <div class="w-20 h-1 rounded-full bg-ink-100 overflow-hidden">
                 <div
                   class="h-full transition-all"
-                  :class="c.percent >= 100 ? 'bg-brand-500' : 'bg-amber-400'"
-                  :style="{ width: c.percent + '%' }"
+                  :class="stateOf(c) === 'done' ? 'bg-brand-500' : 'bg-amber-400'"
+                  :style="{ width: (c.total ? c.percent : 0) + '%' }"
                 ></div>
               </div>
               <span class="w-9 text-right text-[11.5px] tabular-nums text-ink-500">{{ c.total ? c.percent + '%' : '—' }}</span>

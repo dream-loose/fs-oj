@@ -66,10 +66,8 @@ func (a *API) loadChapters(u *model.User) ([]model.Chapter, error) {
 		list[i].Solved = got
 		if list[i].Total > 0 {
 			list[i].Percent = got * 100 / list[i].Total
-		} else {
-			// 还没配练习的章：读完即算过关，免得整条路线卡死在空章上
-			list[i].Percent = 100
 		}
+		// 没配练习的章进度就是 0，不能算成已完成；解锁时再单独放过它
 	}
 
 	isAdmin := u != nil && u.Role == "admin"
@@ -81,7 +79,7 @@ func (a *API) loadChapters(u *model.User) ([]model.Chapter, error) {
 		}
 		// 只有上一章「本身已解锁」且达到它自己的阈值，才能往下走
 		p := &list[i-1]
-		if p.Unlocked && p.Percent >= p.PassPercent {
+		if p.Unlocked && (p.Total == 0 || p.Percent >= p.PassPercent) {
 			ch.Unlocked = true
 		} else {
 			ch.Unlocked = false

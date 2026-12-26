@@ -75,7 +75,10 @@ const reachPass = computed(() => !!ch.value && ch.value.total > 0 && passPct.val
         </div>
         <div class="flex items-center gap-2 text-[12px]">
           <span class="chip">{{ ch.total }} 道练习</span>
-          <span class="chip" :class="reachPass ? '!bg-brand-50 !text-brand-700' : '!bg-amber-50 !text-amber-700'">
+          <span
+            class="chip"
+            :class="ch.total === 0 ? '!bg-ink-100 !text-ink-600' : reachPass ? '!bg-brand-50 !text-brand-700' : '!bg-amber-50 !text-amber-700'"
+          >
             {{ ch.total ? `已过 ${ch.solved} · ${passPct}%` : '暂无练习' }}
           </span>
           <span class="chip !bg-ink-100 !text-ink-600">解锁线 {{ ch.passPercent }}%</span>
