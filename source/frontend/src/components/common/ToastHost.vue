@@ -5,7 +5,7 @@ const ui = useUiStore()
 const styles: Record<string, string> = {
   success: 'bg-emerald-600',
   error: 'bg-rose-600',
-  info: 'bg-slate-800'
+  info: 'bg-ink-800'
 }
 </script>
 
@@ -15,7 +15,7 @@ const styles: Record<string, string> = {
       <div
         v-for="t in ui.toasts"
         :key="t.id"
-        class="px-4 py-2.5 rounded text-sm text-white shadow-lg pointer-events-auto"
+        class="px-4 py-2.5 rounded text-sm text-white shadow-pop pointer-events-auto"
         :class="styles[t.type]"
         @click="ui.dismiss(t.id)"
       >

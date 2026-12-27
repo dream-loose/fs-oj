@@ -37,14 +37,20 @@ function go(p: number | string) {
 
 <template>
   <div class="flex items-center justify-between gap-3 flex-wrap">
-    <span class="text-xs text-slate-400">共 {{ total }} 条 · 第 {{ page }} / {{ totalPages }} 页</span>
+    <span class="text-[12px] text-ink-500 tabular-nums">共 {{ total }} 条 · 第 {{ page }} / {{ totalPages }} 页</span>
     <div class="flex items-center gap-1">
       <button class="btn btn-ghost btn-sm !px-2" :disabled="page <= 1" @click="go(page - 1)">上一页</button>
       <button
         v-for="(p, i) in pages"
         :key="i"
-        class="min-w-8 h-8 px-2 rounded text-xs border"
-        :class="p === page ? 'bg-brand-600 text-white border-brand-600' : 'bg-white border-slate-200 text-slate-600 hover:border-brand-300'"
+        class="min-w-8 h-8 px-2 rounded-[4px] text-[12px] border tabular-nums transition-colors"
+        :class="
+          p === page
+            ? 'bg-brand-600 text-white border-brand-600 font-semibold'
+            : p === '...'
+              ? 'bg-transparent border-transparent text-ink-400'
+              : 'bg-white border-ink-200 text-ink-600 hover:border-brand-300 hover:text-brand-700'
+        "
         :disabled="p === '...'"
         @click="go(p)"
       >

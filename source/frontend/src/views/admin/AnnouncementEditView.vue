@@ -78,7 +78,7 @@ async function save() {
   <div class="max-w-[1100px]">
     <div class="flex items-center justify-between mb-3">
       <div>
-        <h2 class="text-base font-medium text-ink-900">{{ id ? '编辑公告' : '新建公告' }}</h2>
+        <h2 class="section-title">{{ id ? '编辑公告' : '新建公告' }}</h2>
         <p class="text-xs text-ink-400 mt-1">保存后回到列表，首页右栏按「置顶 + 时间」倒序显示</p>
       </div>
       <div class="flex items-center gap-2">

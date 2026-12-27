@@ -39,7 +39,7 @@ const TONE: Record<string, { bg: string; ring: string; short: string }> = {
   PE: { bg: 'bg-yellow-500', ring: 'ring-yellow-600/20', short: 'PE' },
   OLE: { bg: 'bg-cyan-500', ring: 'ring-cyan-600/20', short: 'OLE' },
   SE: { bg: 'bg-fuchsia-500', ring: 'ring-fuchsia-600/20', short: 'SE' },
-  CE: { bg: 'bg-slate-500', ring: 'ring-slate-600/20', short: 'CE' },
+  CE: { bg: 'bg-ink-500', ring: 'ring-ink-600/20', short: 'CE' },
   JUDGING: { bg: 'bg-sky-400 animate-pulse', ring: 'ring-sky-500/20', short: '…' },
   WAITING: { bg: 'bg-ink-200', ring: 'ring-ink-300/30', short: '' }
 }
@@ -111,7 +111,7 @@ const hoverTile = computed(() => (hovered.value == null ? null : tiles.value.fin
     <Teleport to="body">
       <div
         v-if="hoverTile"
-        class="pointer-events-none fixed z-[999] w-[250px] rounded-sm bg-ink-900/95 px-2.5 py-1.5 text-left text-[11.5px] leading-5 text-white shadow-xl"
+        class="pointer-events-none fixed z-[999] w-[250px] rounded-sm bg-ink-900/95 px-2.5 py-1.5 text-left text-[12px] leading-5 text-white shadow-pop"
         :style="{ left: tip.left + 'px', top: tip.top + 'px', transform: tip.up ? 'translateY(-100%)' : 'none' }"
       >
         <p class="font-medium">{{ LONG[hoverTile.verdict] || hoverTile.verdict }}<span class="ml-2 opacity-70">#{{ hoverTile.idx }}</span></p>

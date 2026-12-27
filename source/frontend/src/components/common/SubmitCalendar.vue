@@ -142,7 +142,7 @@ const activeDays = computed(() => props.days.filter((d) => d.count > 0).length)
             >
               <template v-if="!cell.future">
                 <span
-                  class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-20 hidden group-hover:block whitespace-nowrap rounded-sm bg-ink-900/90 px-2 py-1 text-[11px] leading-4 text-white shadow-lg"
+                  class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-20 hidden group-hover:block whitespace-nowrap rounded-sm bg-ink-900/90 px-2 py-1 text-[11px] leading-4 text-white shadow-pop"
                 >
                   {{ cell.date }} · <template v-if="cell.count">{{ cell.count }} 次提交，通过 {{ cell.ac }} 次</template><template v-else>没有提交</template>
                 </span>
@@ -153,7 +153,7 @@ const activeDays = computed(() => props.days.filter((d) => d.count > 0).length)
       </div>
     </div>
 
-    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-ink-400">
+    <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-400">
       <span class="flex items-center gap-1">
         少
         <span v-for="(cls, i) in LEVEL_CLASS" :key="i" class="w-[10px] h-[10px] rounded-[2px]" :class="cls"></span>

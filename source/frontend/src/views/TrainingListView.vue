@@ -24,10 +24,10 @@ function pct(t: TrainingList) {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div class="flex items-end justify-between mb-3">
       <div>
-        <h1 class="text-lg font-semibold text-ink-900">训练题单</h1>
+        <h1 class="page-title">训练题单</h1>
       </div>
       <router-link to="/problems" class="btn btn-ghost btn-sm">去题库自由刷</router-link>
     </div>

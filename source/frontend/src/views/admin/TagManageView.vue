@@ -59,8 +59,8 @@ onMounted(load)
 <template>
   <div class="space-y-4">
     <div>
-      <h2 class="text-base font-medium text-slate-900">标签管理</h2>
-      <p class="text-xs text-slate-400 mt-1">删除标签前请确认没有题目引用，题目侧会同步移除</p>
+      <h2 class="section-title">标签管理</h2>
+      <p class="text-xs text-ink-400 mt-1">删除标签前请确认没有题目引用，题目侧会同步移除</p>
     </div>
 
     <div class="card card-pad flex flex-wrap items-center gap-2">
@@ -75,22 +75,22 @@ onMounted(load)
       <table class="table-base">
         <thead>
           <tr>
-            <th class="w-20">ID</th>
+            <th class="!w-20">ID</th>
             <th>名称</th>
-            <th class="w-32">分类</th>
-            <th class="w-24 text-center">引用</th>
-            <th class="w-40 text-right">操作</th>
+            <th class="!w-32">分类</th>
+            <th class="!w-24 text-center">引用</th>
+            <th class="!w-40 text-right">操作</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="t in tags" :key="t.id">
-            <td class="font-mono text-xs text-slate-400">{{ t.id }}</td>
+            <td class="font-mono text-xs text-ink-400">{{ t.id }}</td>
             <td>
               <input v-if="editingId === t.id" v-model="editingName" class="input h-8 w-48 text-sm" @keyup.enter="saveEdit(t)" />
-              <span v-else class="text-sm text-slate-700">{{ t.name }}</span>
+              <span v-else class="text-sm text-ink-700">{{ t.name }}</span>
             </td>
-            <td class="text-xs text-slate-500">{{ categories.find((c) => c.value === t.category)?.label }}</td>
-            <td class="text-center text-xs font-mono text-slate-400">—</td>
+            <td class="text-xs text-ink-500">{{ categories.find((c) => c.value === t.category)?.label }}</td>
+            <td class="text-center text-xs font-mono text-ink-400">—</td>
             <td class="text-right">
               <div class="inline-flex gap-1">
                 <button v-if="editingId !== t.id" class="btn btn-ghost btn-sm !h-7 !px-2" @click="startEdit(t)">重命名</button>
@@ -99,7 +99,7 @@ onMounted(load)
               </div>
             </td>
           </tr>
-          <tr v-if="loading"><td colspan="5" class="text-center text-sm text-slate-400 py-10">加载中…</td></tr>
+          <tr v-if="loading"><td colspan="5" class="text-center text-sm text-ink-400 py-10">加载中…</td></tr>
         </tbody>
       </table>
     </div>

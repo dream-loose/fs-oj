@@ -7,6 +7,20 @@ import { fromNow } from '@/utils/format'
 import { plainText } from '@/utils/markdown'
 import type { Discussion } from '@/types'
 import UserTag from '@/components/common/UserTag.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppIcon from '@/components/layout/AppIcon.vue'
+import { assetUrl } from '@/api/social'
+
+// 摘要只取正文文字：代码块和整段公式丢掉，行内公式保留字母数字（\max 这类命令去掉反斜杠）
+function summaryOf(md: string, n = 140) {
+  const text = String(md || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/\$\$[\s\S]*?\$\$/g, ' ')
+    .replace(/\$([^$\n]*)\$/g, (_, f: string) =>
+      f.replace(/\\[a-zA-Z]+/g, (c: string) => c.slice(1)).replace(/[{}]/g, '')
+    )
+  return plainText(text, n)
+}
 
 const route = useRoute()
 const router = useRouter()
@@ -61,91 +75,124 @@ watch(
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
-    <div class="flex items-end justify-between mb-4">
+  <div class="page-wrap">
+    <div class="page-head">
       <div>
-        <h1 class="text-lg font-semibold text-slate-900">讨论区</h1>
-        <p class="text-xs text-slate-400 mt-1">题解、思路与提问都放在这里，支持 Markdown 与 LaTeX</p>
+        <h1 class="page-title">讨论区</h1>
+        <p class="page-subtitle">题解、思路与提问都在这里，正文支持 Markdown 与 LaTeX</p>
       </div>
-      <router-link to="/discuss/new" class="btn btn-primary btn-sm">发布帖子</router-link>
+      <router-link to="/discuss/new" class="btn btn-primary">
+        <AppIcon name="plus" size="w-[15px] h-[15px]" class="shrink-0" />
+        发布帖子
+      </router-link>
     </div>
 
-    <div class="card card-pad mb-4 flex flex-wrap items-center gap-2">
-      <div class="flex items-center rounded bg-slate-100 p-0.5">
-        <button
-          v-for="t in [
-            { value: '', label: '全部' },
-            { value: 'solution', label: '题解' },
-            { value: 'discussion', label: '讨论' }
-          ]"
-          :key="t.value"
-          class="px-3 h-8 rounded-md text-xs transition"
-          :class="filters.type === t.value ? 'bg-white text-brand-700 shadow-sm font-medium' : 'text-slate-500'"
-          @click="pushQuery({ type: t.value, page: 1 })"
-        >
-          {{ t.label }}
-        </button>
-      </div>
-      <select v-model="filters.sort" class="select" @change="pushQuery({ sort: filters.sort, page: 1 })">
-        <option value="latest">最新发布</option>
-        <option value="hot">最多点赞</option>
-      </select>
-      <div class="flex-1"></div>
-      <input
-        v-model="filters.keyword"
-        class="input w-56"
-        placeholder="搜索标题或内容"
-        @keyup.enter="pushQuery({ keyword: filters.keyword, page: 1 })"
-      />
-    </div>
-
-    <div class="card divide-y divide-slate-100">
-      <article v-for="d in list" :key="d.id" class="p-5 hover:bg-slate-50/60">
-        <div class="flex items-start gap-3">
-          <span
-            class="mt-0.5 shrink-0 inline-flex items-center h-6 px-2 rounded-md text-[11px] font-medium"
-            :class="d.type === 'solution' ? 'bg-emerald-50 text-emerald-600' : 'bg-sky-50 text-sky-600'"
+    <div class="card mt-4 overflow-hidden">
+      <div class="flex flex-wrap items-center gap-2 px-2 border-b border-ink-100">
+        <div class="flex items-center">
+          <button
+            v-for="t in [
+              { value: '', label: '全部' },
+              { value: 'solution', label: '题解' },
+              { value: 'discussion', label: '讨论' }
+            ]"
+            :key="t.value"
+            class="tab"
+            :class="{ 'tab-active': filters.type === t.value }"
+            @click="pushQuery({ type: t.value, page: 1 })"
           >
-            {{ d.type === 'solution' ? '题解' : '讨论' }}
-          </span>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <router-link :to="`/discuss/${d.id}`" class="text-sm font-medium text-slate-800 hover:text-brand-700">
-                {{ d.title }}
-              </router-link>
-              <span v-if="d.isPinned" class="chip !bg-amber-50 !text-amber-600">置顶</span>
-              <span
-                v-if="d.status && d.status !== 'approved'"
-                class="chip !text-[10.5px]"
-                :class="d.status === 'pending' ? '!bg-amber-50 !text-amber-700' : '!bg-rose-50 !text-rose-600'"
-              >{{ d.status === 'pending' ? '审核中' : '未通过' }}</span>
-              <router-link
-                v-if="d.problemDisplayId"
-                :to="`/problems/${d.problemDisplayId}`"
-                class="font-mono text-[11px] text-slate-400 hover:text-brand-600"
-              >
-                {{ d.problemDisplayId }}
-              </router-link>
-            </div>
-            <p class="mt-1 text-xs text-slate-400 line-clamp-2">{{ plainText(d.content || '', 120) }}</p>
-            <div class="mt-2 flex items-center gap-4 text-xs text-slate-400">
-              <span class="inline-flex items-center" :class="(d as any).authorCheat ? 'text-amber-800 font-medium' : ''">
-                {{ d.authorName }}<UserTag :role="(d as any).authorRole" :cheat="(d as any).authorCheat" />
-              </span>
-              <span>{{ fromNow(d.createdAt) }}</span>
-              <span>👍 {{ d.likeCount }}</span>
-              <span>💬 {{ d.commentCount }}</span>
-              <span>👁 {{ d.viewCount }}</span>
+            {{ t.label }}
+            <span v-if="!t.value && total" class="ml-1 text-[11px] text-ink-400 tabular-nums">{{ total }}</span>
+          </button>
+        </div>
+        <div class="flex-1"></div>
+        <div class="flex items-center gap-2 py-2">
+          <div class="relative">
+            <AppIcon name="search" size="w-3.5 h-3.5" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" />
+            <input
+              v-model="filters.keyword"
+              class="input !h-8 !pl-8 w-52"
+              placeholder="搜索标题或内容"
+              @keyup.enter="pushQuery({ keyword: filters.keyword, page: 1 })"
+            />
+          </div>
+          <select
+            v-model="filters.sort"
+            class="select !h-8 w-28"
+            @change="pushQuery({ sort: filters.sort, page: 1 })"
+          >
+            <option value="latest">最新发布</option>
+            <option value="hot">最多点赞</option>
+          </select>
+        </div>
+      </div>
+
+      <div v-if="loading" class="px-4 py-12 text-center text-[13px] text-ink-400">加载中…</div>
+
+      <EmptyState
+        v-else-if="!list.length"
+        icon="chat"
+        title="还没有帖子"
+        desc="提个问题，或者把一道题的思路写下来"
+      >
+        <router-link to="/discuss/new" class="btn btn-ghost btn-sm">去写第一篇</router-link>
+      </EmptyState>
+
+      <ul v-else class="divide-y divide-ink-100">
+        <li v-for="d in list" :key="d.id" class="px-4 py-3.5 hover:bg-ink-50/60 transition-colors">
+          <div class="flex items-start gap-3">
+            <span class="w-8 h-8 shrink-0 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[12px] font-semibold overflow-hidden ring-1 ring-ink-100">
+              <img v-if="d.authorAvatar" :src="assetUrl(d.authorAvatar)" alt="" class="w-full h-full object-cover" />
+              <template v-else>{{ (d.authorName || 'U').slice(0, 1) }}</template>
+            </span>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="badge" :class="d.type === 'solution' ? 'badge-blue' : 'badge-gray'">
+                  {{ d.type === 'solution' ? '题解' : '讨论' }}
+                </span>
+                <router-link :to="`/discuss/${d.id}`" class="item-title hover:text-brand-700">
+                  {{ d.title }}
+                </router-link>
+                <span v-if="d.isPinned" class="badge badge-amber">置顶</span>
+                <span v-if="d.status === 'pending'" class="badge badge-amber">审核中</span>
+                <span v-else-if="d.status === 'rejected'" class="badge badge-red">未通过</span>
+                <router-link
+                  v-if="d.problemDisplayId"
+                  :to="`/problems/${d.problemDisplayId}`"
+                  class="chip chip-outline font-mono hover:text-brand-700"
+                >
+                  {{ d.problemDisplayId }}
+                </router-link>
+              </div>
+
+              <p class="mt-1 text-[13px] leading-5 text-ink-500 line-clamp-2">{{ summaryOf(d.content || '', 140) }}</p>
+
+              <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-400">
+                <span
+                  class="inline-flex items-center"
+                  :class="d.authorCheat ? 'text-amber-800 font-medium' : 'text-ink-600'"
+                >
+                  {{ d.authorName }}<UserTag :role="d.authorRole" :cheat="d.authorCheat" />
+                </span>
+                <span>{{ fromNow(d.createdAt) }}</span>
+                <span class="inline-flex items-center gap-1"><AppIcon name="like" size="w-3.5 h-3.5" />{{ d.likeCount }}</span>
+                <span class="inline-flex items-center gap-1"><AppIcon name="chat" size="w-3.5 h-3.5" />{{ d.commentCount }}</span>
+                <span class="inline-flex items-center gap-1"><AppIcon name="eye" size="w-3.5 h-3.5" />{{ d.viewCount }}</span>
+              </div>
             </div>
           </div>
-        </div>
-      </article>
-      <div v-if="!loading && !list.length" class="p-10 text-center text-sm text-slate-400">还没有帖子</div>
-      <div v-if="loading" class="p-10 text-center text-sm text-slate-400">加载中…</div>
+        </li>
+      </ul>
     </div>
 
-    <div class="mt-4">
-      <Pagination :page="filters.page" :page-size="filters.pageSize" :total="total" @update:page="(p) => pushQuery({ page: p })" />
+    <div class="mt-3">
+      <Pagination
+        :page="filters.page"
+        :page-size="filters.pageSize"
+        :total="total"
+        @update:page="(p) => pushQuery({ page: p })"
+      />
     </div>
   </div>
 </template>

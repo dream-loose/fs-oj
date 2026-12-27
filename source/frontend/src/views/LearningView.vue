@@ -7,6 +7,7 @@ import { useUiStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
 import { fmtDate } from '@/utils/format'
 import AppIcon from '@/components/layout/AppIcon.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const router = useRouter()
 const ui = useUiStore()
@@ -56,69 +57,84 @@ const catName = (key: string) => LEARNING_CATEGORIES.find((c) => c.key === key)?
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
-    <div class="grid grid-cols-1 lg:grid-cols-[190px_minmax(0,1fr)] gap-4 items-start">
-      <!-- 分类 -->
-      <aside class="card p-2 lg:sticky lg:top-[68px]">
-        <p class="side-group !mt-1">学习分类</p>
+  <div class="page-wrap">
+    <div class="grid grid-cols-1 lg:grid-cols-[196px_minmax(0,1fr)] gap-4 items-start">
+      <aside class="card p-2 lg:sticky lg:top-[72px]">
+        <p class="side-group !pt-2 !pb-1">学习分类</p>
         <button
           v-for="c in LEARNING_CATEGORIES"
           :key="c.key"
-          class="w-full flex items-center gap-2 px-2.5 h-8 rounded text-[13px] transition"
-          :class="category === c.key ? 'bg-brand-50 text-brand-700 font-medium' : 'text-ink-600 hover:bg-ink-50'"
+          class="side-item w-full"
+          :class="category === c.key ? 'side-item-active' : ''"
           @click="category = c.key"
         >
-          <AppIcon :name="c.icon" size="w-3.5 h-3.5" class="shrink-0" />
+          <AppIcon :name="c.icon" size="w-[16px] h-[16px]" class="shrink-0" />
           <span class="truncate">{{ c.label }}</span>
-          <span class="ml-auto text-[11px] text-ink-400 tabular-nums">{{ countOf(c.key) }}</span>
+          <span class="ml-auto text-[11px] tabular-nums" :class="category === c.key ? 'text-brand-700' : 'text-ink-400'">
+            {{ countOf(c.key) }}
+          </span>
         </button>
       </aside>
 
-      <!-- 列表 -->
       <div class="space-y-3 min-w-0">
         <div class="card">
           <div class="panel-head">
-            <span class="panel-title">{{ current.label }}</span>
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="panel-title truncate">{{ current.label }}</span>
+              <span class="chip tabular-nums">{{ shown.length }} 篇</span>
+            </div>
             <div class="flex items-center gap-2">
               <div class="relative">
-                <AppIcon name="search" size="w-3.5 h-3.5" class="absolute left-2 top-1/2 -translate-y-1/2 text-ink-400" />
-                <input v-model="keyword" class="input !h-8 !pl-7 w-48 text-xs" placeholder="搜标题 / 摘要" />
+                <AppIcon name="search" size="w-3.5 h-3.5" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                <input v-model="keyword" class="input !h-8 !pl-8 w-48" placeholder="搜标题或摘要" />
               </div>
-              <router-link v-if="auth.isAdmin" to="/admin/learning" class="text-[12px] text-brand-700 hover:underline">去后台维护 →</router-link>
+              <router-link v-if="auth.isAdmin" to="/admin/learning" class="btn btn-ghost btn-sm shrink-0">
+                后台维护
+                <AppIcon name="arrow-right" size="w-3.5 h-3.5" class="shrink-0" />
+              </router-link>
             </div>
           </div>
-          <div class="px-4 py-2.5 text-[12px] text-ink-500 border-b border-ink-100">
-            由管理员整理的学习资料，从语言基础到算法专题；点开就能看全文，也可以按题号顺带练题。
-          </div>
+        </div>
 
-          <div v-if="loading" class="p-10 text-center text-[13px] text-ink-400">加载中…</div>
-          <div v-else-if="!shown.length" class="p-10 text-center text-[13px] text-ink-400">
-            这个分类还没有资料
-            <span class="text-ink-300">（管理员在 后台 → 学习中心 里添加）</span>
-          </div>
-          <ul v-else class="divide-y divide-ink-100">
-            <li
-              v-for="x in shown"
-              :key="x.id"
-              class="px-4 py-3 cursor-pointer hover:bg-brand-50/30 transition"
-              @click="open(x.id)"
-            >
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="chip bg-brand-50 text-brand-700">{{ catName(x.category) }}</span>
-                <span class="text-[11px] px-1.5 h-5 inline-flex items-center rounded border" :class="LEARNING_LEVELS[x.level]?.cls || 'border-ink-200 text-ink-500'">
-                  {{ LEARNING_LEVELS[x.level]?.label || x.level }}
-                </span>
-                <span class="text-[14px] font-medium text-ink-900 truncate">{{ x.title }}</span>
-                <span v-if="!x.isVisible" class="chip !bg-ink-50 !text-ink-400">已下架</span>
-              </div>
-              <p class="mt-1 text-[12.5px] leading-5 text-ink-500 line-clamp-2">{{ x.summary }}</p>
-              <div class="mt-1 flex items-center gap-3 text-[11px] text-ink-400">
-                <span>{{ x.authorName || '管理员' }}</span>
-                <span>{{ fmtDate(x.createdAt) }}</span>
-                <span class="ml-auto">{{ x.viewCount }} 次阅读</span>
-              </div>
-            </li>
-          </ul>
+        <div v-if="loading" class="card py-14 text-center text-[13px] text-ink-400">加载中…</div>
+
+        <div v-else-if="!shown.length" class="card">
+          <EmptyState
+            icon="book"
+            :title="keyword ? '没有搜到相关资料' : '这个分类还没有资料'"
+            :desc="keyword ? '换个关键词试试' : '管理员会在后台补充，稍后再来看看'"
+          />
+        </div>
+
+        <div v-else class="grid sm:grid-cols-2 gap-3">
+          <article
+            v-for="x in shown"
+            :key="x.id"
+            class="card card-hover p-3.5 cursor-pointer flex flex-col"
+            @click="open(x.id)"
+          >
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="badge badge-green">{{ catName(x.category) }}</span>
+              <span class="badge" :class="LEARNING_LEVELS[x.level]?.cls || 'badge-gray'">
+                {{ LEARNING_LEVELS[x.level]?.label || x.level }}
+              </span>
+              <span v-if="!x.isVisible" class="badge badge-gray">已下架</span>
+              <span class="ml-auto text-[11px] text-ink-400 tabular-nums inline-flex items-center gap-1">
+                <AppIcon name="eye" size="w-3.5 h-3.5" />{{ x.viewCount }}
+              </span>
+            </div>
+            <h3 class="mt-2 item-title line-clamp-1">{{ x.title }}</h3>
+            <p class="mt-1 text-[12.5px] leading-5 text-ink-500 line-clamp-2 flex-1">{{ x.summary }}</p>
+            <div class="mt-2.5 pt-2.5 border-t border-ink-100 flex items-center gap-2 text-[12px] text-ink-400">
+              <span class="truncate">{{ x.authorName || '管理员' }}</span>
+              <span class="text-ink-300">·</span>
+              <span class="tabular-nums shrink-0">{{ fmtDate(x.createdAt) }}</span>
+              <span class="ml-auto shrink-0 text-brand-700 inline-flex items-center gap-0.5">
+                阅读
+                <AppIcon name="chevron" size="w-3 h-3" />
+              </span>
+            </div>
+          </article>
         </div>
       </div>
     </div>

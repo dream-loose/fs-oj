@@ -49,7 +49,7 @@ const badgeText = computed(() => {
 const badgeClass = computed(() => {
   if (judging.value) return 'bg-sky-50 text-sky-600'
   if (accepted.value) return 'bg-brand-50 text-brand-700'
-  return sub.value?.verdict === 'CE' ? 'bg-slate-100 text-slate-600' : 'bg-rose-50 text-rose-600'
+  return sub.value?.verdict === 'CE' ? 'bg-ink-100 text-ink-600' : 'bg-rose-50 text-rose-600'
 })
 
 const firstFail = computed(() => sub.value?.cases.find((c) => c.verdict !== 'AC') || null)
@@ -231,19 +231,16 @@ onBeforeUnmount(stopAll)
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div v-if="error" class="card card-pad text-center py-16">
-      <p class="text-sm text-slate-500">{{ error }}</p>
+      <p class="text-sm text-ink-500">{{ error }}</p>
       <router-link to="/submissions" class="btn btn-ghost btn-sm mt-4">返回评测记录</router-link>
     </div>
 
     <template v-else-if="sub">
       <!-- 记录头：状态色带 + 右侧四项指标 -->
       <div class="card overflow-hidden">
-        <div
-          class="h-1.5"
-          :style="{ background: 'linear-gradient(90deg, rgb(var(--brand-700)), rgb(var(--brand-500)), rgb(var(--brand-300)))' }"
-        ></div>
+        <div class="h-1 bg-brand-600"></div>
         <div class="p-4 lg:p-5">
           <div class="flex flex-wrap items-start gap-4">
             <div class="min-w-0">
@@ -386,7 +383,7 @@ onBeforeUnmount(stopAll)
                   <div
                     v-for="(ln, i) in sub.compileMessage.split('\n')"
                     :key="i"
-                    class="flex text-[11.5px] leading-5 font-mono whitespace-pre"
+                    class="flex text-[12px] leading-5 font-mono whitespace-pre"
                     :class="/error:|错误/.test(ln) ? 'bg-rose-50 text-rose-700' : /warning:/.test(ln) ? 'text-amber-700' : 'text-ink-600'"
                   >
                     <span class="w-8 shrink-0 text-right pr-2 text-ink-300 select-none">{{ i + 1 }}</span>
@@ -429,7 +426,7 @@ onBeforeUnmount(stopAll)
           <section v-else class="card overflow-hidden">
             <div class="panel-head">
               <span class="panel-title">源代码</span>
-              <div class="flex items-center gap-3 text-[11.5px]">
+              <div class="flex items-center gap-3 text-[12px]">
                 <span class="text-ink-400">{{ sub.codeLength }} B</span>
                 <button class="text-ink-500 hover:text-brand-700" @click="copyCode">{{ copied ? '已复制' : '复制代码' }}</button>
               </div>
@@ -498,7 +495,7 @@ onBeforeUnmount(stopAll)
 
           <section class="card p-3.5">
             <p class="text-[11px] text-ink-400 mb-1.5">逐点结果速览</p>
-            <div class="space-y-1 text-[11.5px]">
+            <div class="space-y-1 text-[12px]">
               <div v-for="c in shownCases.slice(0, 8)" :key="c.index" class="flex items-baseline gap-2">
                 <span class="w-7 shrink-0 text-ink-400 font-mono">#{{ c.index }}</span>
                 <span class="w-10 shrink-0 font-medium" :class="c.verdict === 'AC' ? 'text-brand-700' : 'text-rose-600'">{{ c.verdict }}</span>
@@ -512,6 +509,6 @@ onBeforeUnmount(stopAll)
       </div>
     </template>
 
-    <div v-else class="card card-pad text-center py-16 text-sm text-slate-400">加载中…</div>
+    <div v-else class="card card-pad text-center py-16 text-sm text-ink-400">加载中…</div>
   </div>
 </template>

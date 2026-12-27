@@ -82,7 +82,7 @@ watch(
 
     <template v-else-if="contest">
       <!-- 顶部绿色横幅 -->
-      <section class="bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 text-white">
+      <section class="bg-brand-700 text-white">
         <div class="max-w-[1180px] mx-auto px-5 lg:px-8 pt-5">
           <div class="flex items-start justify-between gap-4 flex-wrap">
             <div class="min-w-0">
@@ -107,7 +107,7 @@ watch(
                   团队赛 · 不计 rating
                 </span>
               </div>
-              <h1 class="mt-2 text-[22px] leading-8 font-semibold flex items-center gap-2">
+              <h1 class="mt-2 text-[20px] leading-7 font-bold flex items-center gap-2">
                 <span class="truncate">{{ contest.title }}</span>
                 <AppIcon v-if="contest.rated" name="trophy" size="w-5 h-5" class="text-amber-300 shrink-0" />
               </h1>
@@ -148,7 +148,7 @@ watch(
         <main class="card overflow-hidden">
           <!-- 比赛说明 -->
           <div v-if="tab === 'desc'" class="p-5">
-            <h2 class="text-[15px] font-semibold text-ink-900">比赛介绍</h2>
+            <h2 class="section-title">比赛介绍</h2>
             <MarkdownView :content="contest.description" class="mt-2" />
             <div class="mt-5 pt-4 border-t border-ink-100 text-xs text-ink-500 space-y-1.5">
               <p v-if="contest.rule === 'ACM'">ACM：按通过题数排名，罚时 = 首次通过用时 + 20 分钟 × 通过前失败次数。</p>
@@ -161,16 +161,16 @@ watch(
           <!-- 题目列表 -->
           <div v-else-if="tab === 'problems'">
             <div class="px-5 py-3.5 border-b border-ink-100 flex items-center justify-between">
-              <h2 class="text-sm font-medium text-ink-800">赛题</h2>
+              <h2 class="section-title">赛题</h2>
               <router-link :to="`/submissions?contestId=${contest.id}`" class="text-xs text-brand-600 hover:underline">本场评测记录 →</router-link>
             </div>
             <table class="table-base">
               <thead>
                 <tr>
-                  <th class="w-16">题号</th>
+                  <th class="!w-16">题号</th>
                   <th>题目</th>
-                  <th class="w-24 text-center">满分</th>
-                  <th class="w-28 text-center">通过人数</th>
+                  <th class="!w-20 text-right">满分</th>
+                  <th class="!w-24 text-right">通过人数</th>
                 </tr>
               </thead>
               <tbody>
@@ -181,11 +181,11 @@ watch(
                       <span class="font-mono text-xs text-ink-400 mr-1">{{ p.displayId }}</span>{{ p.title }}
                     </router-link>
                   </td>
-                  <td class="text-center text-xs font-mono text-ink-500">{{ p.score }}</td>
-                  <td class="text-center text-xs font-mono text-ink-500">{{ p.acceptedCount }}</td>
+                  <td class="table-num text-[12px] text-ink-500">{{ p.score }}</td>
+                  <td class="table-num text-[12px] text-ink-500">{{ p.acceptedCount }}</td>
                 </tr>
                 <tr v-if="!contest.problems?.length">
-                  <td colspan="4" class="text-center text-sm text-ink-400 py-10">暂无题目</td>
+                  <td colspan="4" class="py-10 text-center text-[13px] text-ink-400">暂无题目</td>
                 </tr>
               </tbody>
             </table>
@@ -193,8 +193,8 @@ watch(
 
           <!-- 排行榜入口 -->
           <div v-else-if="tab === 'board'" class="p-8 text-center">
-            <div class="text-sm text-ink-700">实时榜单在独立页面打开，支持自动刷新</div>
-            <p class="text-xs text-ink-400 mt-1.5">
+            <div class="text-[13px] text-ink-700">实时榜单在独立页面打开，支持自动刷新</div>
+            <p class="meta-muted mt-1.5">
               {{ contest.status === 'ended' ? '比赛已结束，最终榜单已解封。' : '比赛进行中，封榜期间他人结果隐藏。' }}
             </p>
             <router-link :to="`/contests/${contest.id}/scoreboard`" class="btn btn-primary mt-4">打开排行榜</router-link>
@@ -206,7 +206,7 @@ watch(
           <!-- 状态卡 -->
           <div class="card card-pad">
             <template v-if="contest.status === 'upcoming'">
-              <div class="text-[13px] font-medium text-ink-800">离开始还有</div>
+              <div class="section-title">离开始还有</div>
               <div class="mt-1.5 text-[17px] text-ink-900">
                 <CountdownTimer :target="contest.startTime" />
               </div>
@@ -232,7 +232,10 @@ watch(
             </template>
 
             <template v-else>
-              <div class="text-[13px] font-medium text-rose-600">比赛已经结束了</div>
+              <div class="flex items-center gap-2">
+            <span class="section-title">比赛已经结束了</span>
+            <span class="badge badge-gray">已结束</span>
+          </div>
               <p class="mt-1.5 text-xs text-ink-500 leading-5">
                 排行榜非实时更新，提交出分到榜单更新最多约 1 分钟时间差。
               </p>
@@ -242,7 +245,7 @@ watch(
 
           <!-- 比赛信息 -->
           <div class="card card-pad">
-            <h2 class="text-[13px] font-medium text-ink-800 mb-2">比赛信息</h2>
+            <h2 class="section-title mb-2">比赛信息</h2>
             <dl class="text-xs space-y-2">
               <div class="flex"><dt class="w-[68px] text-ink-400 shrink-0">比赛编号</dt><dd class="text-ink-700 font-mono">{{ contest.id }}</dd></div>
               <div class="flex"><dt class="w-[68px] text-ink-400 shrink-0">举办者</dt>
@@ -250,9 +253,9 @@ watch(
               </div>
               <div class="flex items-center"><dt class="w-[68px] text-ink-400 shrink-0">比赛类型</dt>
                 <dd class="flex items-center gap-1 flex-wrap">
-                  <span class="text-[10px] h-4 px-1 inline-flex items-center rounded-sm bg-sky-50 text-sky-700 border border-sky-200">{{ contest.rule }}</span>
-                  <span class="text-[10px] h-4 px-1 inline-flex items-center rounded-sm bg-rose-50 text-rose-600 border border-rose-200">官方比赛</span>
-                  <span v-if="contest.rated" class="text-[10px] h-4 px-1 inline-flex items-center rounded-sm bg-amber-50 text-amber-700 border border-amber-300">Rated</span>
+                  <span class="badge badge-blue">{{ contest.rule }}</span>
+                  <span class="badge badge-red">官方比赛</span>
+                  <span v-if="contest.rated" class="badge badge-amber">Rated</span>
                 </dd>
               </div>
               <div class="flex"><dt class="w-[68px] text-ink-400 shrink-0">开始时间</dt><dd class="text-ink-700">{{ fmtDate(contest.startTime) }}</dd></div>
@@ -263,7 +266,7 @@ watch(
 
           <!-- 等级分 -->
           <div class="card card-pad">
-            <h2 class="text-[13px] font-medium text-ink-800 flex items-center gap-1.5">
+            <h2 class="section-title flex items-center gap-1.5">
               <AppIcon name="trophy" size="w-4 h-4" :class="contest.rated ? 'text-amber-500' : 'text-ink-300'" />
               本场{{ contest.rated ? '计入' : '不计入' }}等级分
             </h2>
@@ -280,7 +283,7 @@ watch(
 
           <!-- 比赛规则提醒 -->
           <div class="card card-pad">
-            <h2 class="text-[13px] font-medium text-ink-800 flex items-center gap-1.5">
+            <h2 class="section-title flex items-center gap-1.5">
               <AppIcon name="shield" size="w-4 h-4" class="text-brand-600" />本场比赛纪律
             </h2>
             <p class="mt-1.5 text-xs text-ink-500 leading-5">

@@ -84,57 +84,57 @@ async function remove(r: AdminChapter) {
   <div class="space-y-4">
     <div class="flex items-start justify-between gap-2">
       <div class="flex items-end gap-3">
-        <h2 class="text-base font-medium text-slate-900">训练管理</h2>
-        <span class="text-[11.5px] text-slate-400 tabular-nums">{{ rows.length }} 章 · 启用 {{ enabledCount }}</span>
+        <h2 class="section-title">训练管理</h2>
+        <span class="text-[12px] text-ink-400 tabular-nums">{{ rows.length }} 章 · 启用 {{ enabledCount }}</span>
       </div>
       <button class="btn btn-primary btn-sm" :disabled="busy" @click="create">新建章节</button>
     </div>
 
-    <div v-if="loading" class="card p-8 text-center text-[13px] text-slate-400">加载中…</div>
+    <div v-if="loading" class="card p-8 text-center text-[13px] text-ink-400">加载中…</div>
 
     <div v-else class="card overflow-hidden">
       <table class="table-base">
         <thead>
           <tr>
-            <th class="w-16 text-center">顺序</th>
-            <th class="w-32">分组</th>
+            <th class="!w-16 text-center">顺序</th>
+            <th class="!w-32">分组</th>
             <th>章节</th>
-            <th class="w-16 text-center">题数</th>
-            <th class="w-20 text-center">解锁线</th>
-            <th class="w-20 text-center">状态</th>
-            <th class="w-32 text-center">操作</th>
+            <th class="!w-16 text-center">题数</th>
+            <th class="!w-20 text-center">解锁线</th>
+            <th class="!w-20 text-center">状态</th>
+            <th class="!w-32 text-center">操作</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="!rows.length">
-            <td colspan="7" class="py-10 text-center text-sm text-slate-400">还没有章节</td>
+            <td colspan="7" class="py-10 text-center text-sm text-ink-400">还没有章节，点右上「新建章节」开始</td>
           </tr>
           <tr v-for="(r, i) in rows" :key="r.id">
             <td class="text-center">
               <div class="inline-flex items-center gap-0.5">
-                <span class="text-[11.5px] text-slate-400 tabular-nums w-5">{{ i + 1 }}</span>
-                <button class="text-slate-300 hover:text-brand-700 disabled:opacity-30" :disabled="i === 0" title="上移" @click="move(i, -1)">↑</button>
+                <span class="text-[12px] text-ink-400 tabular-nums w-5">{{ i + 1 }}</span>
+                <button class="text-ink-300 hover:text-brand-700 disabled:opacity-30" :disabled="i === 0" title="上移" @click="move(i, -1)">↑</button>
                 <button
-                  class="text-slate-300 hover:text-brand-700 disabled:opacity-30"
+                  class="text-ink-300 hover:text-brand-700 disabled:opacity-30"
                   :disabled="i === rows.length - 1"
                   title="下移"
                   @click="move(i, 1)"
                 >↓</button>
               </div>
             </td>
-            <td class="text-[12px] text-slate-500">{{ r.group || '—' }}</td>
+            <td class="text-[12px] text-ink-500">{{ r.group || '—' }}</td>
             <td>
-              <router-link :to="`/admin/chapters/${r.id}`" class="text-[13px] text-slate-800 hover:text-brand-700">
+              <router-link :to="`/admin/chapters/${r.id}`" class="text-[13px] text-ink-800 hover:text-brand-700">
                 {{ r.title }}
               </router-link>
-              <p v-if="r.summary" class="mt-0.5 text-[11px] text-slate-400 truncate max-w-[520px]">{{ r.summary }}</p>
+              <p v-if="r.summary" class="mt-0.5 text-[11px] text-ink-400 truncate max-w-[520px]">{{ r.summary }}</p>
             </td>
-            <td class="text-center text-[12px] text-slate-500 tabular-nums">{{ r.total }}</td>
-            <td class="text-center text-[12px] text-slate-500 tabular-nums">{{ r.passPercent }}%</td>
+            <td class="text-center text-[12px] text-ink-500 tabular-nums">{{ r.total }}</td>
+            <td class="text-center text-[12px] text-ink-500 tabular-nums">{{ r.passPercent }}%</td>
             <td class="text-center">
               <button
-                class="text-[11.5px] px-1.5 py-0.5 rounded-sm"
-                :class="r.enabled ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'"
+                class="text-[12px] px-1.5 py-0.5 rounded-sm"
+                :class="r.enabled ? 'bg-brand-50 text-brand-700' : 'bg-ink-100 text-ink-500'"
                 @click="toggle(r)"
               >{{ r.enabled ? '已启用' : '已隐藏' }}</button>
             </td>

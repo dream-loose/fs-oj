@@ -115,7 +115,7 @@ const catName = (k: string) => LEARNING_CATEGORIES.find((c) => c.key === k)?.lab
   <div class="space-y-3">
     <div class="flex items-center justify-between gap-3 flex-wrap">
       <div>
-        <h1 class="text-lg font-semibold text-ink-900">学习中心</h1>
+        <h1 class="page-title">学习中心</h1>
         <p class="text-xs text-ink-500 mt-0.5">
           这里添加的资料会出现在前台「学习中心」，按分类展示；下架的不会对用户可见。
         </p>
@@ -137,14 +137,14 @@ const catName = (k: string) => LEARNING_CATEGORIES.find((c) => c.key === k)?.lab
       </div>
       <table v-else class="w-full text-[13px]">
         <thead>
-          <tr class="text-left text-[11.5px] text-ink-400 border-b border-ink-100">
-            <th class="px-3 py-2 font-normal">标题</th>
-            <th class="px-3 py-2 font-normal w-[92px]">分类</th>
-            <th class="px-3 py-2 font-normal w-[70px]">难度</th>
-            <th class="px-3 py-2 font-normal w-[76px]">阅读</th>
-            <th class="px-3 py-2 font-normal w-[132px]">更新时间</th>
-            <th class="px-3 py-2 font-normal w-[70px]">状态</th>
-            <th class="px-3 py-2 font-normal w-[150px] text-right">操作</th>
+          <tr class="text-left text-[12px] text-ink-400 border-b border-ink-100">
+            <th class="font-normal">标题</th>
+            <th class="font-normal w-[92px]">分类</th>
+            <th class="font-normal w-[70px]">难度</th>
+            <th class="font-normal w-[76px]">阅读</th>
+            <th class="font-normal w-[132px]">更新时间</th>
+            <th class="font-normal w-[70px]">状态</th>
+            <th class="font-normal w-[150px] text-right">操作</th>
           </tr>
         </thead>
         <tbody>
@@ -153,18 +153,18 @@ const catName = (k: string) => LEARNING_CATEGORIES.find((c) => c.key === k)?.lab
               <router-link :to="`/learning/${x.id}`" class="text-ink-800 hover:text-brand-700">{{ x.title }}</router-link>
               <p class="text-[11px] text-ink-400 truncate max-w-[420px]">{{ x.summary }}</p>
             </td>
-            <td class="px-3 py-2 text-ink-600">{{ catName(x.category) }}</td>
+            <td class="text-ink-600">{{ catName(x.category) }}</td>
             <td class="px-3 py-2">
               <span class="text-[11px] px-1.5 py-0.5 rounded border" :class="LEARNING_LEVELS[x.level]?.cls">{{ LEARNING_LEVELS[x.level]?.label }}</span>
             </td>
-            <td class="px-3 py-2 text-ink-500 tabular-nums">{{ x.viewCount }}</td>
-            <td class="px-3 py-2 text-[11.5px] text-ink-400">{{ fmtDate(x.updatedAt) }}</td>
+            <td class="text-ink-500 tabular-nums">{{ x.viewCount }}</td>
+            <td class="text-[12px] text-ink-400">{{ fmtDate(x.updatedAt) }}</td>
             <td class="px-3 py-2">
               <span class="text-[11px] px-1.5 py-0.5 rounded border" :class="x.isVisible ? 'bg-brand-50 text-brand-700 border-brand-200' : 'bg-ink-50 text-ink-400 border-ink-200'">
                 {{ x.isVisible ? '上架' : '已下架' }}
               </span>
             </td>
-            <td class="px-3 py-2 text-right whitespace-nowrap">
+            <td class="text-right whitespace-nowrap">
               <button class="text-[12px] text-brand-700 hover:underline mr-2" @click="openEdit(x)">编辑</button>
               <button class="text-[12px] text-ink-500 hover:underline mr-2" @click="toggleVisible(x)">{{ x.isVisible ? '下架' : '上架' }}</button>
               <button class="text-[12px] text-rose-600 hover:underline" @click="remove(x)">删除</button>

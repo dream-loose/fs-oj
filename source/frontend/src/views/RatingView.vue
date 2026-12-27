@@ -4,6 +4,7 @@ import { ratingApi } from '@/api/rating'
 import { useAuthStore } from '@/stores/auth'
 import type { RatingEntry } from '@/types'
 import UserTag from '@/components/common/UserTag.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const auth = useAuthStore()
 const list = ref<RatingEntry[]>([])
@@ -39,78 +40,80 @@ function ratingColor(r: number) {
   if (r >= 1200) return 'text-amber-600'
   if (r >= 800) return 'text-violet-600'
   if (r >= 400) return 'text-sky-600'
-  return 'text-slate-500'
+  return 'text-ink-500'
 }
 </script>
 
 <template>
-  <div class="space-y-4">
-    <header class="flex flex-wrap items-end justify-between gap-3">
+  <div class="page-wrap space-y-3">
+    <div class="page-head">
       <div>
-        <h1 class="text-lg font-semibold text-ink-900">等级分排行</h1>
-        <p class="mt-1 text-[12px] text-ink-500">
-          新账号从 0 分起步，只有计入 rating 的比赛结束后才结算。加分多少跟比赛难度（Div.1~Div.4）、参赛人数和你的名次有关：
-          难度越高、人越多、名次越靠前，涨得越多；垫底会掉分，但总分不会低于 0。
-        </p>
+        <h1 class="page-title">等级分排行</h1>
+        <p class="page-subtitle">新账号从 0 分起步，只有 Rated 比赛结束后才结算</p>
       </div>
-      <div v-if="me" class="text-[12px] text-ink-500">
+      <div v-if="me" class="meta">
         我的排名
-        <span class="font-semibold text-brand-700">{{ me.rating > 0 ? '#' + me.rank : '未上榜' }}</span>
-        <span class="text-slate-300 mx-1">·</span>
-        rating <span class="font-semibold text-slate-800 tabular-nums">{{ me.rating }}</span>
-        <span class="text-slate-300 mx-1">·</span>
+        <span class="font-semibold text-brand-700 tabular-nums">{{ me.rating > 0 ? '#' + me.rank : '未上榜' }}</span>
+        <span class="text-ink-300 mx-1">·</span>
+        rating <span class="font-semibold text-ink-800 tabular-nums">{{ me.rating }}</span>
+        <span class="text-ink-300 mx-1">·</span>
         最高 <span class="tabular-nums">{{ me.maxRating }}</span>
       </div>
-    </header>
+    </div>
 
-    <section class="card overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-slate-50 text-[11px] text-slate-500">
+    <div class="card overflow-hidden">
+      <table class="table-base">
+        <thead>
           <tr>
-            <th class="w-14 px-3 py-2 text-left font-medium">排名</th>
-            <th class="px-3 py-2 text-left font-medium">用户</th>
-            <th class="w-24 px-3 py-2 text-right font-medium">rating</th>
-            <th class="w-24 px-3 py-2 text-right font-medium">最高</th>
-            <th class="w-20 px-3 py-2 text-right font-medium">场次</th>
-            <th class="w-24 px-3 py-2 text-right font-medium">通过题目</th>
+            <th class="!w-16">排名</th>
+            <th>用户</th>
+            <th class="!w-24 text-right">rating</th>
+            <th class="!w-20 text-right">最高</th>
+            <th class="!w-16 text-right">场次</th>
+            <th class="!w-24 text-right">通过题目</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="u in list" :key="u.userId" class="border-t border-slate-100 hover:bg-slate-50/70">
-            <td class="px-3 py-2 text-slate-400 tabular-nums">{{ u.rank }}</td>
-            <td class="px-3 py-2">
+          <tr v-for="u in list" :key="u.userId">
+            <td class="table-num text-ink-400">{{ u.rank }}</td>
+            <td>
               <router-link :to="`/u/${u.username}`" class="inline-flex items-center gap-2 hover:text-brand-700">
                 <img
                   v-if="u.avatarUrl"
                   :src="u.avatarUrl"
-                  class="w-6 h-6 rounded-full object-cover"
+                  class="w-6 h-6 rounded-full object-cover shrink-0"
                   alt=""
                 />
                 <span
                   v-else
-                  class="w-6 h-6 rounded-full bg-slate-200 text-[11px] text-slate-500 grid place-items-center"
+                  class="w-6 h-6 rounded-full bg-ink-100 text-[11px] text-ink-500 grid place-items-center shrink-0"
                 >{{ (u.nickname || u.username).slice(0, 1) }}</span>
-                <span class="font-medium" :class="u.cheatMark ? 'text-amber-800' : 'text-slate-800'">{{ u.nickname || u.username }}</span>
+                <span class="text-[13px] font-medium" :class="u.cheatMark ? 'text-amber-800' : 'text-ink-800'">{{ u.nickname || u.username }}</span>
                 <UserTag :role="u.role" :cheat="u.cheatMark" />
-                <span class="text-[11px] text-slate-400">{{ u.username }}</span>
-                <span v-if="u.isMe" class="text-[10px] px-1.5 py-0.5 rounded bg-brand-50 text-brand-700">我</span>
+                <span class="text-[12px] text-ink-400">{{ u.username }}</span>
+                <span v-if="u.isMe" class="badge badge-green">我</span>
               </router-link>
             </td>
-            <td class="px-3 py-2 text-right font-semibold tabular-nums" :class="ratingColor(u.rating)">{{ u.rating }}</td>
-            <td class="px-3 py-2 text-right text-slate-500 tabular-nums">{{ u.maxRating }}</td>
-            <td class="px-3 py-2 text-right text-slate-500 tabular-nums">{{ u.contests }}</td>
-            <td class="px-3 py-2 text-right text-slate-500 tabular-nums">{{ u.solvedCount }}</td>
-          </tr>
-          <tr v-if="!loading && !list.length">
-            <td colspan="6" class="px-3 py-10 text-center text-[13px] text-slate-400">还没有人拿到等级分</td>
+            <td class="table-num font-semibold" :class="ratingColor(u.rating)">{{ u.rating }}</td>
+            <td class="table-num text-ink-500">{{ u.maxRating }}</td>
+            <td class="table-num text-ink-500">{{ u.contests }}</td>
+            <td class="table-num text-ink-500">{{ u.solvedCount }}</td>
           </tr>
         </tbody>
       </table>
-    </section>
+
+      <EmptyState
+        v-if="!loading && !list.length"
+        icon="trending"
+        title="还没有人拿到等级分"
+        desc="等第一场 Rated 比赛结束，这里就会有名次"
+        compact
+      />
+    </div>
 
     <div v-if="pages() > 1" class="flex items-center justify-center gap-2 text-[12px]">
       <button class="btn btn-ghost btn-sm" :disabled="page <= 1" @click="go(page - 1)">上一页</button>
-      <span class="text-slate-500">{{ page }} / {{ pages() }}</span>
+      <span class="text-ink-500 tabular-nums">{{ page }} / {{ pages() }}</span>
       <button class="btn btn-ghost btn-sm" :disabled="page >= pages()" @click="go(page + 1)">下一页</button>
     </div>
   </div>

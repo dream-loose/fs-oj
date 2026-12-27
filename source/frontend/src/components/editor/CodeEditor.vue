@@ -63,5 +63,5 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="container" class="w-full rounded overflow-hidden border border-slate-200" :style="{ height }"></div>
+  <div ref="container" class="w-full rounded overflow-hidden border border-ink-200" :style="{ height }"></div>
 </template>

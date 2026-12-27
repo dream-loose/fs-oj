@@ -117,14 +117,14 @@ onMounted(async () => {
   <div class="space-y-4">
     <div class="flex items-start justify-between gap-2">
       <div>
-        <div class="text-[12px] text-slate-400 flex items-center gap-1.5">
+        <div class="text-[12px] text-ink-400 flex items-center gap-1.5">
           <router-link :to="inTeam ? `/teams/${teamId}?tab=training` : '/admin/training'" class="hover:text-brand-700">
             {{ inTeam ? '团队题单' : '题单管理' }}
           </router-link>
           <span>/</span>
-          <span class="text-slate-600">编辑</span>
+          <span class="text-ink-600">编辑</span>
         </div>
-        <h2 class="mt-1 text-base font-medium text-slate-900">{{ form.title || '编辑题单' }}</h2>
+        <h2 class="mt-1 text-base font-medium text-ink-900">{{ form.title || '编辑题单' }}</h2>
       </div>
       <div class="flex gap-2">
         <button class="btn btn-ghost btn-sm" @click="router.push(inTeam ? `/teams/${teamId}?tab=training` : '/admin/training')">取消</button>
@@ -134,37 +134,37 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-if="loading" class="card p-10 text-center text-sm text-slate-400">加载中…</div>
+    <div v-if="loading" class="card p-10 text-center text-sm text-ink-400">加载中…</div>
 
     <template v-else>
       <div class="card card-pad space-y-2">
         <div class="grid sm:grid-cols-2 gap-2">
           <label class="block">
-            <span class="text-[11px] text-slate-400">标题</span>
+            <span class="text-[11px] text-ink-400">标题</span>
             <input v-model="form.title" class="input mt-1" />
           </label>
           <label v-if="!inTeam" class="block">
-            <span class="text-[11px] text-slate-400">标识（网址）</span>
+            <span class="text-[11px] text-ink-400">标识（网址）</span>
             <input v-model="form.slug" class="input mt-1 font-mono" />
           </label>
         </div>
         <label class="block">
-          <span class="text-[11px] text-slate-400">简介</span>
+          <span class="text-[11px] text-ink-400">简介</span>
           <input v-model="form.intro" class="input mt-1" />
         </label>
         <div class="flex flex-wrap items-center gap-3">
-          <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+          <label class="flex items-center gap-1.5 text-[12px] text-ink-600">
             颜色
             <input v-model="form.accent" type="color" class="w-8 h-7 rounded border border-ink-200 bg-white" />
           </label>
-          <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+          <label class="flex items-center gap-1.5 text-[12px] text-ink-600">
             排序
             <input v-model.number="form.sort" type="number" class="input h-8 w-16 text-sm" />
           </label>
-          <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+          <label class="flex items-center gap-1.5 text-[12px] text-ink-600">
             <input v-model="form.isPublic" type="checkbox" class="accent-brand-600" /> 公开可见
           </label>
-          <span class="ml-auto text-[11.5px] text-slate-400">共 {{ picked.length }} 题</span>
+          <span class="ml-auto text-[12px] text-ink-400">共 {{ picked.length }} 题</span>
         </div>
       </div>
 
@@ -172,23 +172,23 @@ onMounted(async () => {
         <div class="card overflow-hidden">
           <div class="panel-head">
             <span class="panel-title">题目顺序</span>
-            <span class="text-[11px] text-slate-400">从上到下就是题单里第 1、2、3… 题</span>
+            <span class="text-[11px] text-ink-400">从上到下就是题单里第 1、2、3… 题</span>
           </div>
           <table class="table-base">
             <thead>
               <tr>
-                <th class="w-12 text-center">#</th>
+                <th class="!w-12 text-center">#</th>
                 <th>题目</th>
-                <th class="w-56">备注（可选）</th>
-                <th class="w-24 text-right">顺序</th>
-                <th class="w-16 text-right">删</th>
+                <th class="!w-56">备注（可选）</th>
+                <th class="!w-24 text-right">顺序</th>
+                <th class="!w-16 text-right">删</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="(p, i) in picked" :key="p.problemId">
-                <td class="text-center text-xs text-slate-400 tabular-nums">{{ i + 1 }}</td>
+                <td class="text-center text-xs text-ink-400 tabular-nums">{{ i + 1 }}</td>
                 <td>
-                  <router-link :to="`/problems/${p.displayId}`" target="_blank" class="text-sm text-slate-800 hover:text-brand-700">
+                  <router-link :to="`/problems/${p.displayId}`" target="_blank" class="text-sm text-ink-800 hover:text-brand-700">
                     <span class="text-brand-700 mr-1.5 font-mono text-xs">{{ p.displayId }}</span>{{ p.title }}
                   </router-link>
                 </td>
@@ -206,7 +206,7 @@ onMounted(async () => {
                 </td>
               </tr>
               <tr v-if="!picked.length">
-                <td colspan="5" class="text-center text-sm text-slate-400 py-10">右边搜题，点 + 加进来</td>
+                <td colspan="5" class="text-center text-sm text-ink-400 py-10">右边搜题，点 + 加进来</td>
               </tr>
             </tbody>
           </table>
@@ -230,14 +230,14 @@ onMounted(async () => {
           <ul class="max-h-[460px] overflow-auto divide-y divide-ink-100">
             <li v-for="p in pool" :key="p.id" class="flex items-center gap-2 px-3 py-2 hover:bg-ink-50">
               <div class="min-w-0 flex-1">
-                <p class="text-[12.5px] text-slate-700 truncate">
+                <p class="text-[12.5px] text-ink-700 truncate">
                   <span class="font-mono text-[11px] text-brand-700 mr-1">{{ p.displayId }}</span>{{ p.title }}
                 </p>
-                <p class="text-[11px] text-slate-400">难度 {{ p.difficulty }} · 提交 {{ p.submitCount }}</p>
+                <p class="text-[11px] text-ink-400">难度 {{ p.difficulty }} · 提交 {{ p.submitCount }}</p>
               </div>
               <button class="btn btn-ghost btn-sm !h-6 !px-2 shrink-0" @click="addFromPoolRow(p)">+</button>
             </li>
-            <li v-if="!pool.length" class="px-3 py-8 text-center text-[12px] text-slate-400">
+            <li v-if="!pool.length" class="px-3 py-8 text-center text-[12px] text-ink-400">
               没有可加的题目了
             </li>
           </ul>

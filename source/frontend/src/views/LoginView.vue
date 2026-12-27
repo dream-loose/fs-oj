@@ -38,7 +38,7 @@ async function submit() {
     <div class="w-full max-w-sm">
       <div class="text-center mb-6">
         <img src="/logo.png" alt="FS OJ" class="w-16 h-16 mx-auto object-contain" />
-        <h1 class="mt-3 text-xl font-semibold text-slate-900">登录 FS OJ</h1>
+        <h1 class="mt-3 text-[18px] font-bold text-ink-900">登录 FS OJ</h1>
       </div>
 
       <form class="card card-pad space-y-4" @submit.prevent="submit">
@@ -57,11 +57,11 @@ async function submit() {
             @keyup.enter="submit"
           />
         </div>
-        <p v-if="error" class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded px-3 py-2">{{ error }}</p>
+        <p v-if="error" class="text-[12px] text-rose-600 bg-rose-50 border border-rose-200 rounded-[4px] px-3 py-2">{{ error }}</p>
         <button type="submit" class="btn btn-primary w-full" :disabled="submitting">
           {{ submitting ? '登录中…' : '登录' }}
         </button>
-        <div class="flex items-center justify-between text-xs text-slate-400">
+        <div class="flex items-center justify-between text-xs text-ink-400">
           <router-link to="/forgot" class="text-brand-600 hover:underline">忘记密码？</router-link>
           <span>还没有账号？<router-link to="/register" class="text-brand-600 hover:underline">立即注册</router-link></span>
         </div>

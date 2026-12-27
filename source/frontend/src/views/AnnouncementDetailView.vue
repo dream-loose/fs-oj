@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { announcementApi } from '@/api/announcement'
 import { fmtDate } from '@/utils/format'
 import MarkdownView from '@/components/common/MarkdownView.vue'
+import AppIcon from '@/components/layout/AppIcon.vue'
 import type { Announcement } from '@/types'
 
 const route = useRoute()
@@ -26,36 +27,38 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
-    <div class="max-w-3xl mx-auto space-y-3">
-      <button class="text-[12px] text-ink-500 hover:text-brand-700" @click="router.back()">← 返回</button>
+  <div class="page-wrap">
+    <div class="max-w-[820px] mx-auto">
+      <button class="inline-flex items-center gap-1 text-[12px] text-ink-500 hover:text-brand-700" @click="router.back()">
+        <AppIcon name="arrow-left" size="w-3.5 h-3.5" />
+        返回
+      </button>
 
-      <div v-if="loading" class="card p-8 text-center text-[13px] text-ink-400">加载中…</div>
+      <div v-if="loading" class="card mt-3 py-16 text-center text-[13px] text-ink-400">加载中…</div>
 
-      <div v-else-if="missing || !item" class="card p-8 text-center text-[13px] text-ink-400">
-        公告不存在，或已被管理员撤下
-        <div class="mt-3">
-          <router-link to="/" class="btn btn-ghost">回首页</router-link>
+      <div v-else-if="missing || !item" class="card mt-3">
+        <p class="py-14 text-center text-[13px] text-ink-400">公告不存在，或已被管理员撤下</p>
+        <div class="pb-8 text-center">
+          <router-link to="/" class="btn btn-ghost btn-sm">回首页</router-link>
         </div>
       </div>
 
-      <article v-else class="card">
-        <div class="panel-head">
-          <span class="panel-title">本站公告</span>
-          <span class="text-[11px] text-ink-400">{{ levelText[item.level] || '通知' }}</span>
+      <article v-else class="card mt-3 overflow-hidden">
+        <div class="px-6 pt-6 pb-4 border-b border-ink-100">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span v-if="item.isPinned" class="badge badge-amber">置顶</span>
+            <span class="badge badge-gray">{{ levelText[item.level] || '通知' }}</span>
+          </div>
+          <h1 class="mt-2.5 text-[18px] font-bold leading-7 text-ink-900">{{ item.title }}</h1>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-400">
+            <span class="text-ink-600">{{ item.author || 'FS OJ' }}</span>
+            <span class="text-ink-300">·</span>
+            <span class="tabular-nums">{{ fmtDate(item.createdAt) }}</span>
+          </div>
         </div>
-        <div class="p-5">
-          <h1 class="text-[19px] font-semibold text-ink-900 leading-7">
-            <span v-if="item.isPinned" class="chip !py-0 !px-1.5 !text-[10px] !bg-amber-50 !text-amber-600 mr-2 align-middle">置顶</span>
-            {{ item.title }}
-          </h1>
-          <div class="mt-2 flex items-center gap-3 text-[12px] text-ink-400">
-            <span v-if="item.author">{{ item.author }}</span>
-            <span>{{ fmtDate(item.createdAt) }}</span>
-          </div>
-          <div class="mt-4 pt-4 border-t border-ink-100">
-            <MarkdownView :content="item.content" />
-          </div>
+
+        <div class="px-6 py-5">
+          <MarkdownView :content="item.content" />
         </div>
       </article>
     </div>

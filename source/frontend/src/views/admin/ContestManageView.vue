@@ -103,8 +103,8 @@ onMounted(load)
   <div class="space-y-4">
     <div class="flex items-center justify-between">
       <div>
-        <h2 class="text-base font-medium text-slate-900">比赛管理</h2>
-        <p class="text-xs text-slate-400 mt-1">新建比赛后可继续绑定赛题与封榜设置</p>
+        <h2 class="text-base font-medium text-ink-900">比赛管理</h2>
+        <p class="text-xs text-ink-400 mt-1">新建比赛后可继续绑定赛题与封榜设置</p>
       </div>
       <button class="btn btn-primary btn-sm" @click="openForm">新建比赛</button>
     </div>
@@ -138,7 +138,7 @@ onMounted(load)
 
       <div class="mt-3">
         <label class="label">比赛难度</label>
-        <div class="inline-flex rounded-md border border-slate-200 overflow-hidden text-[12.5px]">
+        <div class="inline-flex rounded-md border border-ink-200 overflow-hidden text-[12.5px]">
           <button
             v-for="d in [
               { v: 1, t: 'Div.1' },
@@ -148,8 +148,8 @@ onMounted(load)
             ]"
             :key="d.v"
             type="button"
-            class="px-3 py-1.5 border-r border-slate-200 last:border-r-0 hover:bg-slate-50"
-            :class="form.div === d.v ? 'bg-brand-50 text-brand-700 font-medium' : 'text-slate-600'"
+            class="px-3 py-1.5 border-r border-ink-200 last:border-r-0 hover:bg-ink-50"
+            :class="form.div === d.v ? 'bg-brand-50 text-brand-700 font-medium' : 'text-ink-600'"
             @click="form.div = d.v"
           >
             {{ d.t }}
@@ -157,11 +157,11 @@ onMounted(load)
         </div>
       </div>
 
-      <label class="mt-3 flex items-start gap-2 rounded-md border border-slate-200 px-3 py-2 cursor-pointer hover:bg-slate-50">
+      <label class="mt-3 flex items-start gap-2 rounded-md border border-ink-200 px-3 py-2 cursor-pointer hover:bg-ink-50">
         <input v-model="form.rated" type="checkbox" class="accent-brand-600 mt-0.5" />
         <span>
-          <span class="text-[13px] text-slate-800">计入 rating</span>
-          <span class="block text-[11px] text-slate-400 mt-0.5">
+          <span class="text-[13px] text-ink-800">计入 rating</span>
+          <span class="block text-[11px] text-ink-400 mt-0.5">
             只有公开比赛（后台建的全站赛）能计 rating；比赛结束后按难度、名次、参赛人数结算，每场每人只结一次。
             团队想办公开 Rated 赛，先在团队页的比赛里点「转为公开赛」提出申请，由管理员审核通过后转成公开赛。
           </span>
@@ -170,24 +170,24 @@ onMounted(load)
 
       <div>
         <label class="label">赛题（只能从个人题库 / 团队题库挑）</label>
-        <div v-if="poolLoading" class="text-[12px] text-slate-400">加载我的题库…</div>
-        <div v-else-if="myProblems.length" class="max-h-52 overflow-y-auto border border-slate-200 rounded-md divide-y divide-slate-50">
+        <div v-if="poolLoading" class="text-[12px] text-ink-400">加载我的题库…</div>
+        <div v-else-if="myProblems.length" class="max-h-52 overflow-y-auto border border-ink-200 rounded-md divide-y divide-ink-50">
           <label
             v-for="p in myProblems"
             :key="p.id"
-            class="flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-slate-50 cursor-pointer"
+            class="flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-ink-50 cursor-pointer"
           >
             <input v-model="form.problemIds" type="checkbox" :value="p.id" class="accent-brand-600" />
-            <span class="font-mono text-slate-400">{{ p.displayId }}</span>
-            <span class="text-slate-800 truncate">{{ p.title }}</span>
+            <span class="font-mono text-ink-400">{{ p.displayId }}</span>
+            <span class="text-ink-800 truncate">{{ p.title }}</span>
             <span
               class="chip !text-[10px] ml-auto"
-              :class="p.visibility === 'contest' ? '!bg-amber-50 !text-amber-700' : p.visibility === 'private' ? '!bg-slate-100 !text-slate-600' : '!bg-brand-50 !text-brand-700'"
+              :class="p.visibility === 'contest' ? '!bg-amber-50 !text-amber-700' : p.visibility === 'private' ? '!bg-ink-100 !text-ink-600' : '!bg-brand-50 !text-brand-700'"
             >{{ p.visibility === 'contest' ? '赛时' : p.visibility === 'private' ? '私有' : '公开' }}</span>
-            <span class="text-[10.5px] text-slate-400">{{ p.caseCount }} 点</span>
+            <span class="text-[10.5px] text-ink-400">{{ p.caseCount }} 点</span>
           </label>
         </div>
-        <p v-else class="text-[12px] text-slate-400">
+        <p v-else class="text-[12px] text-ink-400">
           我的题库还是空的。先去
           <router-link to="/my" class="text-brand-700 hover:underline">我的题库</router-link>
           建一道，或者从公共题复制一道进来——公共题不能直接拿来出比赛。
@@ -207,37 +207,39 @@ onMounted(load)
       <table class="table-base">
         <thead>
           <tr>
-            <th class="w-16">ID</th>
+            <th class="!w-14">ID</th>
             <th>标题</th>
-            <th class="w-20">赛制</th>
-            <th class="w-16">难度</th>
-            <th class="w-24">状态</th>
-            <th class="w-40">开始</th>
-            <th class="w-40">结束</th>
-            <th class="w-24 text-center">封榜</th>
-            <th class="w-20 text-center">rating</th>
-            <th class="w-40 text-right">操作</th>
+            <th class="!w-[76px]">赛制</th>
+            <th class="!w-[76px]">难度</th>
+            <th class="!w-[92px]">状态</th>
+            <th class="!w-[136px]">开始</th>
+            <th class="!w-[136px]">结束</th>
+            <th class="!w-[76px] text-right">封榜</th>
+            <th class="!w-[84px] text-center">Rated</th>
+            <th class="!w-[128px] text-right">操作</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="c in list" :key="c.id">
-            <td class="font-mono text-xs text-slate-400">{{ c.id }}</td>
-            <td>
-              <router-link :to="`/contests/${c.id}`" class="text-sm text-slate-800 hover:text-brand-700">{{ c.title }}</router-link>
+            <td class="table-num text-[12px] text-ink-400">{{ c.id }}</td>
+            <td class="min-w-[240px]">
+              <router-link :to="`/contests/${c.id}`" class="item-title hover:text-brand-700">{{ c.title }}</router-link>
             </td>
             <td><span class="chip">{{ c.rule }}</span></td>
-            <td class="text-center text-xs text-slate-600">Div.{{ c.div || 3 }}</td>
-            <td class="text-xs" :class="c.status === 'running' ? 'text-emerald-600' : c.status === 'upcoming' ? 'text-sky-600' : 'text-slate-400'">
-              {{ statusLabel[c.status] }}
+            <td class="text-[12px] text-ink-600">Div.{{ c.div || 3 }}</td>
+            <td>
+              <span class="badge" :class="c.status === 'running' ? 'badge-green' : c.status === 'upcoming' ? 'badge-blue' : 'badge-gray'">
+                {{ statusLabel[c.status] }}
+              </span>
             </td>
-            <td class="text-xs text-slate-400">{{ fmtDate(c.startTime) }}</td>
-            <td class="text-xs text-slate-400">{{ fmtDate(c.endTime) }}</td>
-            <td class="text-center text-xs font-mono text-slate-500">{{ c.freezeMinutes }}′</td>
+            <td class="text-[12px] text-ink-400">{{ fmtDate(c.startTime) }}</td>
+            <td class="text-[12px] text-ink-400">{{ fmtDate(c.endTime) }}</td>
+            <td class="table-num text-[12px] text-ink-500">{{ c.freezeMinutes }}′</td>
             <td class="text-center">
-              <span v-if="c.rated" class="chip !text-[10px]" :class="c.ratedAt ? '!bg-slate-100 !text-slate-500' : '!bg-brand-50 !text-brand-700'">
+              <span v-if="c.rated" class="chip !text-[10px]" :class="c.ratedAt ? '!bg-ink-100 !text-ink-500' : '!bg-brand-50 !text-brand-700'">
                 {{ c.ratedAt ? '已结算' : 'Rated' }}
               </span>
-              <span v-else class="text-[11px] text-slate-300">—</span>
+              <span v-else class="text-[11px] text-ink-300">—</span>
             </td>
             <td class="text-right">
               <div class="inline-flex gap-1">
@@ -246,8 +248,8 @@ onMounted(load)
               </div>
             </td>
           </tr>
-          <tr v-if="!loading && !list.length"><td colspan="10" class="text-center text-sm text-slate-400 py-10">还没有比赛</td></tr>
-          <tr v-if="loading"><td colspan="10" class="text-center text-sm text-slate-400 py-10">加载中…</td></tr>
+          <tr v-if="!loading && !list.length"><td colspan="10" class="text-center text-sm text-ink-400 py-10">还没有比赛</td></tr>
+          <tr v-if="loading"><td colspan="10" class="text-center text-sm text-ink-400 py-10">加载中…</td></tr>
         </tbody>
       </table>
     </div>

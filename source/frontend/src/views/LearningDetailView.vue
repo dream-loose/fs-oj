@@ -35,7 +35,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div class="max-w-4xl mx-auto space-y-3">
       <button class="text-[12px] text-ink-500 hover:text-brand-700" @click="router.push('/learning')">← 学习中心</button>
 

@@ -100,22 +100,22 @@ async function reset() {
     <div class="w-full max-w-md">
       <div class="text-center mb-6">
         <img src="/logo.png" alt="FS OJ" class="w-16 h-16 mx-auto object-contain" />
-        <h1 class="mt-3 text-xl font-semibold text-ink-900">找回密码</h1>
-        <p class="mt-1 text-xs text-ink-400">新密码由你自己设置，管理员只看得到重置码</p>
+        <h1 class="mt-3 text-[18px] font-bold text-ink-900">找回密码</h1>
+        <p class="page-subtitle">新密码由你自己设置，管理员只看得到重置码</p>
       </div>
 
       <div class="card card-pad space-y-4">
         <!-- 方式切换 -->
-        <div class="grid grid-cols-2 gap-1 rounded-lg bg-ink-100/70 p-1">
+        <div class="grid grid-cols-2 gap-1 rounded-[4px] bg-ink-100/70 p-1">
           <button
-            class="rounded-md py-1.5 text-xs transition"
+            class="rounded-[4px] py-1.5 text-xs transition"
             :class="mode === 'question' ? 'bg-white text-ink-900 shadow-sm font-medium' : 'text-ink-500'"
             @click="switchMode('question')"
           >
             回答安全问题
           </button>
           <button
-            class="rounded-md py-1.5 text-xs transition"
+            class="rounded-[4px] py-1.5 text-xs transition"
             :class="mode === 'code' ? 'bg-white text-ink-900 shadow-sm font-medium' : 'text-ink-500'"
             @click="switchMode('code')"
           >
@@ -131,7 +131,7 @@ async function reset() {
 
         <template v-if="mode === 'question'">
           <div v-if="step === 2" class="space-y-3">
-            <div class="rounded-lg bg-brand-50/60 border border-brand-100 px-3 py-2.5">
+            <div class="rounded-[4px] bg-brand-50/60 border border-brand-100 px-3 py-2.5">
               <p class="text-[11px] text-brand-700/70 mb-0.5">安全问题</p>
               <p class="text-[13px] text-ink-800">{{ question }}</p>
             </div>
@@ -151,14 +151,14 @@ async function reset() {
               placeholder="例如 ms cr xe dm"
               maxlength="12"
             />
-            <p class="mt-1.5 text-[11.5px] text-ink-400">找管理员在「用户管理 → 生成重置码」拿一个，30 分钟内有效、只能用一次。</p>
+            <p class="mt-1.5 text-[12px] text-ink-400">找管理员在「用户管理 → 生成重置码」拿一个，30 分钟内有效、只能用一次。</p>
           </div>
         </template>
 
         <!-- 设置新密码 -->
         <template v-if="step === 3">
-          <div class="rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2">
-            <p class="text-[11.5px] text-emerald-700">
+          <div class="rounded-[4px] bg-emerald-50 border border-emerald-100 px-3 py-2">
+            <p class="text-[12px] text-emerald-700">
               {{ mode === 'question' ? '答案验证通过，请设置新密码' : '重置码可用，请设置新密码' }}
             </p>
           </div>
@@ -204,8 +204,8 @@ async function reset() {
         </p>
       </div>
 
-      <div class="mt-4 rounded-lg border border-ink-200/70 bg-white/60 px-4 py-3">
-        <p class="text-[11.5px] text-ink-500 leading-relaxed">
+      <div class="mt-4 rounded-[4px] border border-ink-200/70 bg-white/60 px-4 py-3">
+        <p class="text-[12px] text-ink-500 leading-relaxed">
           · 忘了当初设的问题？让管理员在后台点「生成重置码」，把 8 位码发给你，用左边的「用重置码」自己设新密码。<br />
           · 管理员无法看到你的新密码，也不需要知道。
         </p>

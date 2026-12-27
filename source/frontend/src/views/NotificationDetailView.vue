@@ -51,7 +51,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4 max-w-[820px] space-y-4">
+  <div class="page-wrap max-w-[820px] space-y-4">
     <div class="flex items-center gap-2 text-sm">
       <router-link to="/notifications" class="text-ink-400 hover:text-brand-700">通知</router-link>
       <span class="text-ink-300">/</span>
@@ -77,7 +77,7 @@ onMounted(load)
               <span class="chip !py-0 !px-1.5 !text-[10px]" :class="typeCls[item.type] || '!bg-brand-50 !text-brand-700'">{{ label }}</span>
               <h1 class="text-[15px] font-semibold text-ink-900">{{ item.title }}</h1>
             </div>
-            <p class="mt-1 text-[11.5px] text-ink-400">
+            <p class="mt-1 text-[12px] text-ink-400">
               {{ item.createdAt.slice(0, 16).replace('T', ' ') }}
               <span v-if="item.actorName"> · 来自 {{ item.actorName }}</span>
             </p>
@@ -94,7 +94,7 @@ onMounted(load)
             <AppIcon name="chevron" size="w-3.5 h-3.5" class="ml-0.5" />
           </button>
           <router-link to="/notifications" class="btn btn-ghost btn-sm">返回列表</router-link>
-          <span v-if="!item.link" class="text-[11.5px] text-ink-400">这条消息没有关联页面，正文都在上面了。</span>
+          <span v-if="!item.link" class="text-[12px] text-ink-400">这条消息没有关联页面，正文都在上面了。</span>
         </div>
       </div>
     </template>

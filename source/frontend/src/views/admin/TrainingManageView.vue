@@ -56,8 +56,8 @@ onMounted(load)
   <div class="space-y-4">
     <div class="flex items-start justify-between gap-2">
       <div>
-        <h2 class="text-base font-medium text-slate-900">题单管理</h2>
-        <p class="text-xs text-slate-400 mt-1">题单决定「训练题单」里有哪些套题、题目顺序和每题的提示</p>
+        <h2 class="section-title">题单管理</h2>
+        <p class="text-xs text-ink-400 mt-1">题单决定「训练题单」里有哪些套题、题目顺序和每题的提示</p>
       </div>
       <button class="btn btn-primary btn-sm" @click="showNew = !showNew">{{ showNew ? '收起' : '新建题单' }}</button>
     </div>
@@ -65,28 +65,28 @@ onMounted(load)
     <div v-if="showNew" class="card card-pad space-y-2">
       <div class="grid sm:grid-cols-2 gap-2">
         <label class="block">
-          <span class="text-[11px] text-slate-400">标题</span>
+          <span class="text-[11px] text-ink-400">标题</span>
           <input v-model="form.title" class="input mt-1" placeholder="如：二分与双指针" />
         </label>
         <label class="block">
-          <span class="text-[11px] text-slate-400">标识（网址里用，只能小写字母数字 - _）</span>
+          <span class="text-[11px] text-ink-400">标识（网址里用，只能小写字母数字 - _）</span>
           <input v-model="form.slug" class="input mt-1 font-mono" placeholder="binary-search" />
         </label>
       </div>
       <label class="block">
-        <span class="text-[11px] text-slate-400">简介</span>
+        <span class="text-[11px] text-ink-400">简介</span>
         <input v-model="form.intro" class="input mt-1" placeholder="一句话说明这个题单练什么" />
       </label>
       <div class="flex flex-wrap items-center gap-3">
-        <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+        <label class="flex items-center gap-1.5 text-[12px] text-ink-600">
           颜色
           <input v-model="form.accent" type="color" class="w-8 h-7 rounded border border-ink-200 bg-white" />
         </label>
-        <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+        <label class="flex items-center gap-1.5 text-[12px] text-ink-600">
           排序
           <input v-model.number="form.sort" type="number" class="input h-8 w-16 text-sm" />
         </label>
-        <label class="flex items-center gap-1.5 text-[12px] text-slate-600">
+        <label class="flex items-center gap-1.5 text-[12px] text-ink-600">
           <input v-model="form.isPublic" type="checkbox" class="accent-brand-600" /> 公开可见
         </label>
         <button class="btn btn-primary btn-sm ml-auto" :disabled="saving" @click="create">创建</button>
@@ -97,30 +97,30 @@ onMounted(load)
       <table class="table-base">
         <thead>
           <tr>
-            <th class="w-20">排序</th>
+            <th class="!w-20">排序</th>
             <th>题单</th>
-            <th class="w-32">标识</th>
-            <th class="w-20 text-center">题数</th>
-            <th class="w-24 text-center">状态</th>
+            <th class="!w-32">标识</th>
+            <th class="!w-20 text-center">题数</th>
+            <th class="!w-24 text-center">状态</th>
             <th class="w-[210px] text-right">操作</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="t in lists" :key="t.id">
-            <td class="font-mono text-xs text-slate-400">{{ t.sort }}</td>
+            <td class="font-mono text-xs text-ink-400">{{ t.sort }}</td>
             <td>
               <div class="flex items-center gap-2">
                 <span class="w-1.5 h-3.5 rounded-sm shrink-0" :style="{ backgroundColor: t.accent }"></span>
-                <span class="text-sm text-slate-800">{{ t.title }}</span>
+                <span class="text-sm text-ink-800">{{ t.title }}</span>
               </div>
-              <p class="mt-0.5 text-[11.5px] text-slate-400 truncate max-w-[420px]">{{ t.intro }}</p>
+              <p class="mt-0.5 text-[12px] text-ink-400 truncate max-w-[420px]">{{ t.intro }}</p>
             </td>
-            <td class="font-mono text-xs text-slate-500">{{ t.slug }}</td>
-            <td class="text-center text-xs tabular-nums text-slate-600">{{ t.total }}</td>
+            <td class="font-mono text-xs text-ink-500">{{ t.slug }}</td>
+            <td class="text-center text-xs tabular-nums text-ink-600">{{ t.total }}</td>
             <td class="text-center">
               <button
                 class="chip"
-                :class="t.isPublic ? '!bg-brand-50 !text-brand-700' : '!bg-slate-100 !text-slate-500'"
+                :class="t.isPublic ? '!bg-brand-50 !text-brand-700' : '!bg-ink-100 !text-ink-500'"
                 @click="togglePublic(t)"
               >{{ t.isPublic ? '公开' : '隐藏' }}</button>
               <span v-if="t.ownerTeamId" class="chip !text-[10px] !bg-sky-50 !text-sky-700">
@@ -134,8 +134,8 @@ onMounted(load)
               </div>
             </td>
           </tr>
-          <tr v-if="loading"><td colspan="6" class="text-center text-sm text-slate-400 py-10">加载中…</td></tr>
-          <tr v-else-if="!lists.length"><td colspan="6" class="text-center text-sm text-slate-400 py-10">还没有题单</td></tr>
+          <tr v-if="loading"><td colspan="6" class="text-center text-sm text-ink-400 py-10">加载中…</td></tr>
+          <tr v-else-if="!lists.length"><td colspan="6" class="text-center text-sm text-ink-400 py-10">还没有题单，点右上「新建题单」开始</td></tr>
         </tbody>
       </table>
     </div>

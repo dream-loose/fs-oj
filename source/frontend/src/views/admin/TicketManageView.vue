@@ -284,7 +284,7 @@ const tabs = [
   <div class="space-y-3">
     <div class="flex items-center justify-between gap-3 flex-wrap">
       <div>
-        <h1 class="text-lg font-semibold text-ink-900">工单大厅</h1>
+        <h1 class="page-title">工单大厅</h1>
         <p class="text-xs text-ink-500 mt-0.5">
           独立工单系统：比赛审核 / 举报核实 / 申诉 / 建议反馈。题解审核在「题解审核」单独处理，不在这里。
         </p>
@@ -529,7 +529,7 @@ const tabs = [
             <span class="text-[13px] font-medium text-ink-800 truncate">{{ r.contestTitle || '比赛 #' + r.contestId }}</span>
             <span class="ml-auto text-[11px] text-ink-400">#{{ r.id }} · {{ fmtDate(r.createdAt) }}</span>
           </div>
-          <div class="mt-1 text-[11.5px] text-ink-500 flex items-center gap-2 flex-wrap">
+          <div class="mt-1 text-[12px] text-ink-500 flex items-center gap-2 flex-wrap">
             <span>团队 {{ r.teamName }}</span>
             <span>·</span>
             <span>申请人 {{ r.applicantName }}</span>

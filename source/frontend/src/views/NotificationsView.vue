@@ -71,11 +71,11 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4 max-w-[860px] space-y-4">
+  <div class="page-wrap max-w-[860px] space-y-4">
     <div class="flex items-center justify-between">
       <div>
-        <h1 class="text-lg font-semibold text-ink-900">通知</h1>
-        <p class="mt-1 text-xs text-ink-400">评论 / 回复 / 点赞、题解审核结果、工单处理结果、咕值与等级分变动，都会出现在这里</p>
+        <h1 class="page-title">通知</h1>
+        <p class="page-subtitle">评论 / 回复 / 点赞、题解审核结果、工单处理结果、咕值与等级分变动，都会出现在这里</p>
       </div>
       <button class="btn btn-ghost btn-sm" :disabled="!unread" @click="readAll">全部已读（{{ unread }}）</button>
     </div>

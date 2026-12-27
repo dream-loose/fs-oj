@@ -35,7 +35,7 @@ const chars = computed(() => (props.modelValue || '').length)
       <label class="text-[13px] font-medium text-ink-800">
         {{ label }}<span v-if="required" class="text-rose-500 ml-0.5">*</span>
       </label>
-      <span v-if="tip" class="text-[11.5px] text-ink-400">{{ tip }}</span>
+      <span v-if="tip" class="text-[12px] text-ink-400">{{ tip }}</span>
       <div class="ml-auto">
         <MdToolbar v-model="text" :textarea="taEl" />
       </div>

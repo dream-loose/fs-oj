@@ -416,7 +416,7 @@ function dueTone(due: string) {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div class="text-[12px] text-ink-400 flex items-center gap-1.5">
       <router-link to="/teams" class="hover:text-brand-700">团队</router-link>
       <span>/</span>
@@ -431,12 +431,12 @@ function dueTone(due: string) {
     <template v-else>
       <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="text-lg font-semibold text-ink-900 flex items-center gap-2">
+          <h1 class="page-title">
             {{ data.team.name }}
             <span class="chip !bg-brand-50 !text-brand-700">{{ roleText[data.team.myRole] || '访客' }}</span>
           </h1>
           <p class="mt-1 text-xs text-ink-500">{{ data.team.intro || '（暂无介绍）' }}</p>
-          <p class="mt-1 text-[11.5px] text-ink-400">
+          <p class="mt-1 text-[12px] text-ink-400">
             {{ data.members.length }} 人 · {{ data.assignments.length }} 份作业 · 创建于 {{ fmtShortDate(data.team.createdAt) }}
           </p>
         </div>
@@ -506,7 +506,7 @@ function dueTone(due: string) {
               <span class="ml-auto text-[10.5px] text-ink-400 shrink-0">{{ diffName(p.difficulty) }}</span>
             </button>
           </div>
-          <p v-else class="text-[11.5px] text-ink-400">
+          <p v-else class="text-[12px] text-ink-400">
             {{ pickSearching ? '搜索中…' : '搜一下题号或标题，把要布置的题一条条点进去' }}
           </p>
         </div>
@@ -560,13 +560,13 @@ function dueTone(due: string) {
                   题单 {{ a.trainingSlug }}
                 </router-link>
                 <span class="chip">{{ a.problemCount }} 题</span>
-                <span v-if="a.dueAt" class="text-[11.5px]" :class="dueTone(a.dueAt)">截止 {{ fmtDate(a.dueAt) }}</span>
+                <span v-if="a.dueAt" class="text-[12px]" :class="dueTone(a.dueAt)">截止 {{ fmtDate(a.dueAt) }}</span>
               </div>
               <div class="mt-2 flex items-center gap-2">
                 <div class="h-1.5 w-40 rounded-sm bg-ink-100 overflow-hidden">
                   <div class="h-full bg-brand-500" :style="{ width: (a.finished / Math.max(1, data.members.length)) * 100 + '%' }"></div>
                 </div>
-                <span class="text-[11.5px] text-ink-400 tabular-nums">{{ a.finished }}/{{ data.members.length }} 人全过</span>
+                <span class="text-[12px] text-ink-400 tabular-nums">{{ a.finished }}/{{ data.members.length }} 人全过</span>
               </div>
             </div>
             <div class="flex items-center gap-1.5">
@@ -648,7 +648,7 @@ function dueTone(due: string) {
                 <span class="chip" :class="m.role === 'member' ? '' : '!bg-brand-50 !text-brand-700'">{{ roleText[m.role] }}</span>
               </td>
               <td class="text-center text-[12px] tabular-nums text-ink-600">{{ m.solvedCount }}</td>
-              <td class="text-[11.5px] text-ink-400">{{ fmtShortDate(m.joinedAt) }}</td>
+              <td class="text-[12px] text-ink-400">{{ fmtShortDate(m.joinedAt) }}</td>
               <td class="text-right">
                 <div v-if="isOwner && m.role !== 'owner'" class="inline-flex gap-1">
                   <button
@@ -671,7 +671,7 @@ function dueTone(due: string) {
         <div class="card card-pad flex flex-wrap items-center gap-2">
           <p class="text-[13px] font-medium text-ink-800">团队题库</p>
           <span class="chip">{{ teamProblems.length }} 题</span>
-          <span class="text-[11.5px] text-ink-400">私有题只有本团队成员能看到、能提交，不会出现在公共题库里</span>
+          <span class="text-[12px] text-ink-400">私有题只有本团队成员能看到、能提交，不会出现在公共题库里</span>
           <div v-if="canManage" class="ml-auto flex gap-2">
             <button class="btn btn-ghost btn-sm" @click="showCopy = !showCopy; if (showCopy) searchCopy()">
               {{ showCopy ? '收起' : '复制公共题' }}
@@ -693,7 +693,7 @@ function dueTone(due: string) {
               <button class="btn btn-ghost btn-sm !h-7 !px-2 ml-auto" @click="doCopy(p.id)">复制</button>
             </div>
           </div>
-          <p v-else class="text-[11.5px] text-ink-400">回车搜一下，比如搜「A+B」</p>
+          <p v-else class="text-[12px] text-ink-400">回车搜一下，比如搜「A+B」</p>
         </div>
 
         <div class="card overflow-hidden">
@@ -714,7 +714,7 @@ function dueTone(due: string) {
                   <router-link :to="`/problems/${p.displayId}`" class="text-ink-500 hover:text-brand-700">{{ p.displayId }}</router-link>
                 </td>
                 <td class="text-[12.5px] text-ink-800">{{ p.title }}</td>
-                <td class="text-[11.5px] text-ink-500">{{ diffName(p.difficulty) }}</td>
+                <td class="text-[12px] text-ink-500">{{ diffName(p.difficulty) }}</td>
                 <td class="text-center text-[12px] tabular-nums" :class="p.caseCount ? 'text-ink-600' : 'text-rose-500'">
                   {{ p.caseCount || '未上传' }}
                 </td>
@@ -755,7 +755,7 @@ function dueTone(due: string) {
             >公开</button>
           </div>
           <button class="btn btn-primary btn-sm" @click="createTraining">建题单</button>
-          <span class="text-[11.5px] text-ink-400">
+          <span class="text-[12px] text-ink-400">
             {{ newTrainingPublic ? '公开：题单广场里谁都能看到（题目按各自可见性过滤）' : '仅团队可见：只有队员能看到' }}
           </span>
         </div>
@@ -766,10 +766,10 @@ function dueTone(due: string) {
               {{ t.title }}
               <span
                 class="chip !text-[10.5px]"
-                :class="t.isPublic ? '!bg-brand-50 !text-brand-700' : '!bg-slate-100 !text-slate-600'"
+                :class="t.isPublic ? '!bg-brand-50 !text-brand-700' : '!bg-ink-100 !text-ink-600'"
               >{{ t.isPublic ? '公开' : '仅团队可见' }}</span>
             </p>
-            <p class="text-[11.5px] text-ink-400 mt-0.5">
+            <p class="text-[12px] text-ink-400 mt-0.5">
               {{ t.total }} 题 · 我已过 {{ t.solved }} 题{{ t.intro ? ' · ' + t.intro : '' }}
             </p>
             <div class="mt-2 h-1.5 w-40 rounded-sm bg-ink-100 overflow-hidden">
@@ -873,7 +873,7 @@ function dueTone(due: string) {
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-[11.5px] text-ink-400">
+            <p class="text-[12px] text-ink-400">
               团队比赛只在本团队内可见、不计 rating。建好后可以点「转为公开赛」申请公开。
             </p>
             <div class="flex gap-2 shrink-0">
@@ -899,7 +899,7 @@ function dueTone(due: string) {
               <span v-else-if="ct.reqStatus === 'approved'" class="chip !bg-emerald-50 !text-emerald-700">已通过审核</span>
               <span v-else-if="ct.reqStatus === 'rejected'" class="chip !bg-rose-50 !text-rose-600">审核未通过</span>
             </div>
-            <p class="mt-1 text-[11.5px] text-ink-400">
+            <p class="mt-1 text-[12px] text-ink-400">
               {{ fmtDate(ct.startTime) }} → {{ fmtDate(ct.endTime) }} · {{ ct.problemCount || 0 }} 题 · {{ ct.participantCount }} 人报名
             </p>
           </div>
@@ -924,14 +924,14 @@ function dueTone(due: string) {
   </div>
 
     <!-- 申请公开 Rated 赛 -->
-    <div v-if="reqTarget" class="fixed inset-0 z-40 bg-slate-900/40 flex items-center justify-center p-4" @click.self="reqTarget = null">
+    <div v-if="reqTarget" class="fixed inset-0 z-40 bg-ink-900/40 flex items-center justify-center p-4" @click.self="reqTarget = null">
       <div class="card w-full max-w-lg p-5 space-y-3">
         <h3 class="text-[15px] font-semibold text-ink-900">转为公开赛</h3>
         <p class="text-[12px] text-ink-500">
           提交后由管理员审核，通过后这场会转成全站公开赛，赛题变成「赛时可见」（其他人在赛前看不到）。
           是否计入 rating 由管理员决定。
         </p>
-        <div class="rounded-md bg-amber-50/70 border border-amber-100 px-3 py-2 text-[11.5px] text-amber-800 space-y-0.5">
+        <div class="rounded-md bg-amber-50/70 border border-amber-100 px-3 py-2 text-[12px] text-amber-800 space-y-0.5">
           <p>参考规范：至少 3 道题 · 题面/样例/数据齐全 · 难度标注与实际匹配 · 时长 ≥ 2 小时 · 原创或已获授权</p>
         </div>
         <div class="grid grid-cols-2 gap-2 text-[12px]">

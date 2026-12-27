@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { contestApi } from '@/api/contest'
 import CountdownTimer from '@/components/contest/CountdownTimer.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import { fmtDate } from '@/utils/format'
 import type { Contest } from '@/types'
 
@@ -56,23 +57,29 @@ const durationText = (c: Contest) => {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
-    <div class="mb-4">
-      <h1 class="text-lg font-semibold text-slate-900">比赛</h1>
-      <p class="text-xs text-slate-400 mt-1">ACM / OI 两种赛制，支持实时榜单与封榜</p>
+  <div class="page-wrap">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">比赛</h1>
+        <p class="page-subtitle">ACM / OI 两种赛制，实时榜单与封榜</p>
+      </div>
     </div>
 
     <div v-if="loading" class="card card-pad text-center py-16 text-sm text-ink-400">加载中…</div>
 
     <template v-else>
       <!-- 近期比赛 -->
-      <div class="flex items-center gap-2 mb-2.5">
-        <h2 class="text-sm font-semibold text-ink-800">近期比赛</h2>
-        <span class="text-[11px] text-ink-400">报名中 / 即将开始</span>
+      <div class="flex items-center gap-2 mb-2.5 mt-4">
+        <h2 class="section-title">近期比赛</h2>
+        <span class="meta-muted">报名中 / 即将开始</span>
         <span class="ml-auto text-[11px] text-ink-400">共 {{ near.length }} 场</span>
       </div>
-      <div v-if="!near.length" class="card card-pad text-center py-10 text-sm text-ink-400 mb-5">
-        近期没有比赛，等管理员/团队放出新赛。
+      <div v-if="!near.length" class="card mb-6">
+        <EmptyState
+          icon="trophy"
+          title="近期没有比赛"
+          desc="等管理员或团队放出新赛季，报名入口会出现在这里"
+        />
       </div>
       <div v-else class="grid md:grid-cols-2 gap-4 mb-6">
         <router-link
@@ -82,7 +89,7 @@ const durationText = (c: Contest) => {
           class="group card overflow-hidden hover:border-brand-300 hover:shadow-pop transition block"
         >
           <!-- 顶部装饰条：Rated 赛用金色 -->
-          <div class="h-1.5" :class="c.rated ? 'bg-gradient-to-r from-amber-400 via-amber-300 to-brand-400' : 'bg-gradient-to-r from-brand-600 to-brand-400'"></div>
+          <div class="h-1" :class="c.rated ? 'bg-amber-400' : 'bg-brand-600'"></div>
           <div class="p-4">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] px-1.5 h-5 inline-flex items-center rounded border" :class="statusMeta[c.status]?.cls">
@@ -103,7 +110,7 @@ const durationText = (c: Contest) => {
               <span class="ml-auto text-[11px] text-ink-400">{{ c.participantCount }} 人报名</span>
             </div>
 
-            <h2 class="mt-2 text-[15px] font-semibold text-ink-900 group-hover:text-brand-700 truncate">
+            <h2 class="mt-2 text-[14px] font-semibold text-ink-900 group-hover:text-brand-700 truncate">
               {{ c.title }}
             </h2>
             <p class="mt-1 text-xs text-ink-500 line-clamp-2 h-8">{{ descText(c) }}</p>
@@ -132,7 +139,7 @@ const durationText = (c: Contest) => {
       <!-- 已结束 -->
       <template v-if="ended.length">
         <div class="flex items-center gap-2 mb-2.5">
-          <h2 class="text-sm font-semibold text-ink-800">已结束</h2>
+          <h2 class="section-title">已结束</h2>
           <span class="ml-auto text-[11px] text-ink-400">共 {{ ended.length }} 场</span>
         </div>
         <div class="card divide-y divide-ink-100">

@@ -169,12 +169,17 @@ async function savePassword() {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4 max-w-[820px] space-y-4">
-    <h1 class="text-lg font-semibold text-ink-900">账号设置</h1>
+  <div class="page-wrap !max-w-[860px] space-y-3">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">账号设置</h1>
+        <p class="page-subtitle">外观、头像和个人资料</p>
+      </div>
+    </div>
 
     <div class="card card-pad space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-medium text-ink-700">外观 · 主色调</h2>
+        <h2 class="section-title">外观 · 主色调</h2>
         <button class="text-[12px] text-brand-700 hover:underline" @click="resetPrimary">恢复默认</button>
       </div>
 
@@ -197,18 +202,18 @@ async function savePassword() {
         </label>
         <span class="ml-auto text-[12px] text-ink-400 tabular-nums">{{ primary }}</span>
       </div>
-      <p class="text-[11.5px] text-ink-400">主色会立刻套用到按钮、链接、侧栏高亮和进度条，刷新后保持。</p>
+      <p class="meta-muted">主色立刻生效，刷新后保持。</p>
     </div>
 
     <div class="card card-pad space-y-3">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-medium text-ink-700">外观 · 背景图</h2>
+        <h2 class="section-title">外观 · 背景图</h2>
         <button v-if="background" class="text-[12px] text-rose-600 hover:underline" @click="commitBackground(null)">清除背景</button>
       </div>
 
       <div v-if="background" class="h-28 rounded border border-ink-200 bg-cover bg-center" :style="{ backgroundImage: `url(${background})` }"></div>
-      <div v-else class="h-28 rounded border border-dashed border-ink-200 grid place-items-center text-[12px] text-ink-400">
-        还没有背景图，整页会使用浅灰底色
+      <div v-else class="h-28 rounded-[4px] border border-dashed border-ink-200 grid place-items-center text-[12px] text-ink-400">
+        还没有背景图
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -219,13 +224,11 @@ async function savePassword() {
           <input type="file" accept="image/*" class="hidden" @change="onBgFile" />
         </label>
       </div>
-      <p class="text-[11.5px] text-ink-400">
-        上传的图片会自动压到 1920px 宽再存进浏览器本地（不上传服务器）；建议用浅色或低对比度的图，页面会自动加一层浅色蒙版保证文字可读。
-      </p>
+      <p class="meta-muted">图片只存在本机浏览器，自动压到 1920px 宽。</p>
     </div>
 
     <div class="card card-pad space-y-4">
-      <h2 class="text-sm font-medium text-ink-700">头像</h2>
+      <h2 class="section-title">头像</h2>
       <div class="flex items-center gap-4">
         <span class="w-16 h-16 rounded-full bg-brand-600 text-white grid place-items-center text-xl overflow-hidden">
           <img v-if="auth.user?.avatarUrl" :src="assetUrl(auth.user.avatarUrl)" alt="头像" class="w-full h-full object-cover" />
@@ -236,17 +239,17 @@ async function savePassword() {
             {{ avatarBusy ? '上传中…' : '选择图片' }}
             <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" :disabled="avatarBusy" @change="onAvatar" />
           </label>
-          <p class="text-[11.5px] text-ink-400">jpg / png / webp / gif，最多 2 MB，会显示在顶栏、个人主页和讨论区</p>
+          <p class="meta-muted">jpg / png / webp / gif，≤ 2 MB</p>
         </div>
       </div>
     </div>
 
     <div class="card card-pad space-y-4">
-      <h2 class="text-sm font-medium text-ink-700">个人资料</h2>
+      <h2 class="section-title">个人资料</h2>
       <div>
         <label class="label">用户名</label>
         <input v-model="profile.nickname" class="input w-full" placeholder="别人看到的名字，随时可以改" />
-        <p class="mt-1 text-[11.5px] text-ink-400">
+        <p class="mt-1 text-[12px] text-ink-400">
           登录账号 <span class="font-mono text-ink-500">{{ auth.user?.username }}</span> 不可改。
         </p>
       </div>
@@ -266,7 +269,7 @@ async function savePassword() {
     </div>
 
     <div class="card card-pad space-y-4">
-      <h2 class="text-sm font-medium text-ink-700">修改密码</h2>
+      <h2 class="section-title">修改密码</h2>
       <div>
         <label class="label">当前密码</label>
         <input v-model="password.oldPassword" type="password" class="input w-full" />
@@ -291,8 +294,8 @@ async function savePassword() {
     <div class="card card-pad space-y-4">
       <div class="flex items-start justify-between">
         <div>
-          <h2 class="text-sm font-medium text-ink-700">安全问题（找回密码用）</h2>
-          <p class="mt-1 text-[11.5px] text-ink-400">
+          <h2 class="section-title">安全问题（找回密码用）</h2>
+          <p class="mt-1 text-[12px] text-ink-400">
             设好之后，忘记密码可以在「忘记密码」页答对问题，自己设置新密码，不用找管理员。
           </p>
         </div>

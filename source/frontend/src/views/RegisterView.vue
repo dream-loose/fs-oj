@@ -46,8 +46,7 @@ async function submit() {
     <div class="w-full max-w-sm">
       <div class="text-center mb-6">
         <img src="/logo.png" alt="FS OJ" class="w-16 h-16 mx-auto object-contain" />
-        <h1 class="mt-3 text-xl font-semibold text-slate-900">创建账号</h1>
-        <p class="mt-1 text-xs text-slate-400">密码使用 bcrypt 加盐哈希后入库</p>
+        <h1 class="mt-3 text-[18px] font-bold text-ink-900">创建账号</h1>
       </div>
 
       <form class="card card-pad space-y-4" @submit.prevent="submit">
@@ -67,11 +66,11 @@ async function submit() {
           <label class="label">确认密码</label>
           <input v-model="form.confirm" type="password" class="input w-full" placeholder="再输入一次" @keyup.enter="submit" />
         </div>
-        <p v-if="error" class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded px-3 py-2">{{ error }}</p>
+        <p v-if="error" class="text-[12px] text-rose-600 bg-rose-50 border border-rose-200 rounded-[4px] px-3 py-2">{{ error }}</p>
         <button type="submit" class="btn btn-primary w-full" :disabled="submitting">
           {{ submitting ? '注册中…' : '注册并登录' }}
         </button>
-        <p class="text-xs text-center text-slate-400">
+        <p class="text-xs text-center text-ink-400">
           已有账号？<router-link to="/login" class="text-brand-600 hover:underline">去登录</router-link>
         </p>
       </form>

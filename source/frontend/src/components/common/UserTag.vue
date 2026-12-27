@@ -10,11 +10,11 @@ defineProps<{ role?: string; cheat?: boolean }>()
 <template>
   <span
     v-if="role === 'admin'"
-    class="ml-1 inline-flex shrink-0 items-center rounded-sm bg-violet-50 px-1.5 py-px text-[10px] font-medium text-violet-700 ring-1 ring-violet-200"
+    class="ml-1 inline-flex shrink-0 items-center h-[18px] rounded-[3px] bg-violet-50 px-1.5 text-[10px] font-semibold leading-none text-violet-700 border border-violet-200"
   >管理员</span>
   <span
     v-if="cheat"
-    class="ml-1 inline-flex shrink-0 items-center rounded-sm bg-amber-800 px-1.5 py-px text-[10px] font-medium text-white"
+    class="ml-1 inline-flex shrink-0 items-center h-[18px] rounded-[3px] bg-amber-800 px-1.5 text-[10px] font-semibold leading-none text-white"
     title="学术不端被举报并核实"
   >作弊者</span>
 </template>

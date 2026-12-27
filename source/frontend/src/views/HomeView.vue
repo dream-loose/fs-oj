@@ -117,7 +117,7 @@ function randomProblem() {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
       <!-- 主列 -->
       <div class="space-y-4 min-w-0">
@@ -127,7 +127,7 @@ function randomProblem() {
             <span class="panel-title">问题跳转</span>
           </div>
           <div class="p-4 flex flex-col sm:flex-row gap-2">
-            <input v-model="jumpId" class="input flex-1" placeholder="例：P1001，可跳至 A+B" @keyup.enter="goJump" />
+            <input v-model="jumpId" class="input flex-1" placeholder="输入题号或标题" @keyup.enter="goJump" />
             <button class="btn btn-primary sm:w-24" @click="goJump">跳转</button>
             <button class="btn btn-ghost sm:w-28" @click="randomProblem">随机跳题</button>
           </div>
@@ -148,24 +148,24 @@ function randomProblem() {
                 :to="`/contests/${c.id}`"
                 class="group border border-ink-200 rounded px-3 py-2.5 hover:border-brand-300 hover:bg-brand-50/30 transition"
               >
-                <div class="flex items-start gap-2">
-                  <span class="text-[11px] px-1.5 py-0.5 rounded-sm border shrink-0" :class="statusMeta[c.status]?.cls">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] h-5 px-1.5 inline-flex items-center rounded-[3px] border shrink-0" :class="statusMeta[c.status]?.cls">
                     {{ statusMeta[c.status]?.label }}
                   </span>
                   <span
                     v-if="c.rated"
-                    class="text-[10px] px-1 py-0.5 rounded-sm border border-amber-300 bg-amber-50 text-amber-700 shrink-0 font-medium"
+                    class="text-[10px] h-5 px-1 inline-flex items-center rounded-[3px] border border-amber-300 bg-amber-50 text-amber-700 shrink-0 font-medium"
                     title="计入等级分"
                   >Rated</span>
-                  <span class="text-[10px] px-1 py-0.5 rounded-sm border border-brand-200 bg-brand-50 text-brand-700 shrink-0">
+                  <span class="text-[10px] h-5 px-1 inline-flex items-center rounded-[3px] border border-brand-200 bg-brand-50 text-brand-700 shrink-0">
                     Div.{{ c.div || 3 }}
                   </span>
-                  <p class="text-[13px] font-medium text-ink-800 truncate group-hover:text-brand-700">{{ c.title }}</p>
+                  <span class="ml-auto text-[11px] text-ink-400 shrink-0 tabular-nums">{{ c.participantCount }} 人</span>
                 </div>
-                <div class="mt-2 flex items-center gap-2 text-[11px] text-ink-400">
-                  <span class="chip">{{ c.rule }}</span>
+                <p class="mt-1.5 text-[13px] font-medium text-ink-800 truncate group-hover:text-brand-700">{{ c.title }}</p>
+                <div class="mt-1 flex items-center gap-2 text-[11px] text-ink-400">
+                  <span class="shrink-0">{{ c.rule }}</span>
                   <span class="truncate">{{ fmtShortDate(c.startTime) }} → {{ fmtShortDate(c.endTime) }}</span>
-                  <span class="ml-auto shrink-0">{{ c.participantCount }} 人报名</span>
                 </div>
               </router-link>
             </div>
@@ -228,13 +228,12 @@ function randomProblem() {
           <div class="panel-head">
             <span class="panel-title">本站公告</span>
             <router-link v-if="auth.isAdmin" to="/admin/announcements" class="text-[12px] text-brand-700 hover:underline">管理 →</router-link>
-            <span v-else class="text-[11px] text-ink-400">本地自用</span>
           </div>
           <ul class="p-3 space-y-2.5 text-[12.5px] leading-6 text-ink-600">
             <li v-for="a in announcements" :key="a.id" class="flex gap-2">
               <span class="mt-[9px] w-1.5 h-1.5 rounded-full shrink-0" :class="levelDot[a.level] || 'bg-ink-300'"></span>
               <div class="min-w-0">
-                <router-link :to="`/announcements/${a.id}`" class="text-ink-800 hover:text-brand-700 hover:underline">
+                <router-link :to="`/announcements/${a.id}`" class="item-title hover:text-brand-700">
                   <span v-if="a.isPinned" class="chip !py-0 !px-1 !text-[10px] !bg-amber-50 !text-amber-600 mr-1 align-middle">置顶</span>{{ a.title }}
                 </router-link>
                 <router-link :to="`/announcements/${a.id}`" class="block text-[12px] leading-5 text-ink-500 hover:text-ink-700 line-clamp-3">{{ plainText(a.content, 110) }}</router-link>
@@ -246,7 +245,7 @@ function randomProblem() {
           <!-- 管理团队：管理员名单在这里公示（侧栏不再单独放一块） -->
           <div class="px-3 pb-3">
             <div class="pt-2.5 border-t border-ink-100">
-              <p class="text-[11px] text-ink-400 mb-1.5">管理团队</p>
+              <p class="section-title mb-1.5">管理团队</p>
               <div v-if="admins.length" class="flex flex-wrap gap-1.5">
                 <router-link
                   v-for="u in admins"

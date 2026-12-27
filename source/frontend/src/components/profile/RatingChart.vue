@@ -105,8 +105,8 @@ function pick(i: number) {
 <template>
   <div>
     <div v-if="!points.length" class="py-10 text-center">
-      <p class="text-[13px] text-slate-500">还没有打完计入 rating 的比赛</p>
-      <p class="mt-1 text-[11px] text-slate-400">打一场带 rating 的比赛，这里就会出现等级分曲线</p>
+      <p class="text-[13px] text-ink-500">还没有打完计入 rating 的比赛</p>
+      <p class="mt-1 text-[11px] text-ink-400">打一场带 rating 的比赛，这里就会出现等级分曲线</p>
     </div>
 
     <div v-else class="relative">
@@ -155,31 +155,31 @@ function pick(i: number) {
       <!-- 点击后的明细卡 -->
       <div
         v-if="tip"
-        class="absolute z-10 -translate-y-full mb-2 w-56 rounded-lg border border-slate-200 bg-white shadow-lg px-3 py-2 pointer-events-none"
+        class="absolute z-10 -translate-y-full mb-2 w-56 rounded-[4px] border border-ink-200 bg-white shadow-pop px-3 py-2 pointer-events-none"
         :class="tip.align === 'right' ? '-translate-x-full' : tip.align === 'left' ? '' : '-translate-x-1/2'"
         :style="{ left: tip.left + '%', top: tip.top + '%' }"
       >
-        <p class="text-[12px] font-medium text-slate-800 truncate">{{ tip.point ? tip.point.contestTitle : '初始等级分' }}</p>
+        <p class="text-[12px] font-medium text-ink-800 truncate">{{ tip.point ? tip.point.contestTitle : '初始等级分' }}</p>
         <template v-if="tip.point">
-          <p class="mt-1 text-[11px] text-slate-500">
-            <span class="chip !text-[10px] !py-0 mr-1 !bg-slate-100 !text-slate-600">Div.{{ tip.point.div || 3 }}</span>
-            第 <span class="font-semibold text-slate-700">{{ tip.point.rank }}</span> / {{ tip.point.total }} 名
-            <span class="text-slate-300">·</span>
+          <p class="mt-1 text-[11px] text-ink-500">
+            <span class="chip !text-[10px] !py-0 mr-1 !bg-ink-100 !text-ink-600">Div.{{ tip.point.div || 3 }}</span>
+            第 <span class="font-semibold text-ink-700">{{ tip.point.rank }}</span> / {{ tip.point.total }} 名
+            <span class="text-ink-300">·</span>
             表现分 {{ tip.point.performance }}
           </p>
-          <p class="mt-1 text-[11px] text-slate-500">
+          <p class="mt-1 text-[11px] text-ink-500">
             {{ tip.point.oldRating }}
             <span :class="tip.point.delta >= 0 ? 'text-brand-700' : 'text-rose-600'" class="font-semibold">
               {{ tip.point.delta >= 0 ? '+' : '' }}{{ tip.point.delta }}
             </span>
-            → <span class="font-semibold text-slate-800">{{ tip.point.newRating }}</span>
+            → <span class="font-semibold text-ink-800">{{ tip.point.newRating }}</span>
           </p>
-          <p class="mt-0.5 text-[10px] text-slate-400">{{ fmtDate(tip.point.createdAt) }}</p>
+          <p class="mt-0.5 text-[10px] text-ink-400">{{ fmtDate(tip.point.createdAt) }}</p>
         </template>
-        <p v-else class="mt-1 text-[11px] text-slate-500">入场分 {{ tip.value }}</p>
+        <p v-else class="mt-1 text-[11px] text-ink-500">入场分 {{ tip.value }}</p>
       </div>
 
-      <p class="mt-1 text-[11px] text-slate-400 text-center">点曲线上的圆点，看是哪场比赛、加了多少分</p>
+      <p class="mt-1 text-[11px] text-ink-400 text-center">点曲线上的圆点，看是哪场比赛、加了多少分</p>
     </div>
   </div>
 </template>

@@ -47,10 +47,10 @@ watch(() => route.query.q, run)
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4 max-w-[900px] space-y-4">
+  <div class="page-wrap max-w-[900px] space-y-4">
     <div>
-      <h1 class="text-lg font-semibold text-ink-900">全站搜索</h1>
-      <p class="mt-1 text-xs text-ink-400">题目编号或标题、讨论标题与正文、用户名与昵称</p>
+      <h1 class="page-title">全站搜索</h1>
+      <p class="page-subtitle">题目编号或标题、讨论标题与正文、用户名与昵称</p>
     </div>
 
     <div class="flex gap-2">
@@ -71,7 +71,7 @@ watch(() => route.query.q, run)
     <template v-else>
       <section v-if="result.problems.length" class="card overflow-hidden">
         <div class="panel-head">
-          <h2 class="text-sm font-medium text-ink-700">题目</h2>
+          <h2 class="section-title">题目</h2>
           <span class="text-xs text-ink-400">{{ result.problems.length }} 条</span>
         </div>
         <ul class="divide-y divide-ink-100">
@@ -92,7 +92,7 @@ watch(() => route.query.q, run)
 
       <section v-if="result.discussions.length" class="card overflow-hidden">
         <div class="panel-head">
-          <h2 class="text-sm font-medium text-ink-700">讨论</h2>
+          <h2 class="section-title">讨论</h2>
           <span class="text-xs text-ink-400">{{ result.discussions.length }} 条</span>
         </div>
         <ul class="divide-y divide-ink-100">
@@ -102,7 +102,7 @@ watch(() => route.query.q, run)
                 <span class="chip mr-2 !py-0 !px-1.5 !text-[10px]">{{ typeLabel[d.type] || d.type }}</span>
                 {{ d.title }}
               </p>
-              <p class="mt-1 text-[11.5px] text-ink-400">{{ d.authorName }}</p>
+              <p class="mt-1 text-[12px] text-ink-400">{{ d.authorName }}</p>
             </router-link>
           </li>
         </ul>
@@ -110,7 +110,7 @@ watch(() => route.query.q, run)
 
       <section v-if="result.users.length" class="card overflow-hidden">
         <div class="panel-head">
-          <h2 class="text-sm font-medium text-ink-700">用户</h2>
+          <h2 class="section-title">用户</h2>
           <span class="text-xs text-ink-400">{{ result.users.length }} 条</span>
         </div>
         <ul class="divide-y divide-ink-100">
@@ -122,7 +122,7 @@ watch(() => route.query.q, run)
               </span>
               <div class="min-w-0">
                 <p class="text-sm text-ink-800 truncate">{{ u.nickname }}</p>
-                <p class="text-[11.5px] text-ink-400 font-mono">@{{ u.username }}</p>
+                <p class="text-[12px] text-ink-400 font-mono">@{{ u.username }}</p>
               </div>
               <span class="ml-auto text-xs text-ink-400">通过 {{ u.solvedCount }} 题</span>
             </router-link>

@@ -185,7 +185,7 @@ async function removeProblem() {
           <span class="chip !bg-brand-50 !text-brand-700 !text-[11px]">{{ scopeLabel }}</span>
           <span v-if="created" class="chip !bg-ink-100 !text-ink-600 !text-[11px]">{{ created.caseCount }} 个测试点</span>
         </div>
-        <p class="mt-1 text-[12px] text-ink-400">
+        <p class="page-subtitle">
           题面写 Markdown 就行，公式用 $…$；建好以后在题目页点「编辑题目」随时回来改。当前状态：
           <span class="text-ink-600">{{ form.visibility === 'public' ? '公开可见' : form.visibility === 'contest' ? '赛时可见' : inTeam ? '仅团队可见' : '仅自己可见' }}</span>
         </p>
@@ -223,13 +223,13 @@ async function removeProblem() {
       <div class="py-4 border-b border-ink-100">
         <div class="flex items-center gap-2 mb-2">
           <label class="text-[13px] font-medium text-ink-800">输入输出样例</label>
-          <span class="text-[11.5px] text-ink-400">至少一组，可以加多组</span>
+          <span class="text-[12px] text-ink-400">至少一组，可以加多组</span>
           <button class="ml-auto btn btn-ghost btn-sm" type="button" @click="addSample">+ 添加样例</button>
         </div>
         <div v-for="(s, i) in form.samples" :key="i" class="rounded-md border border-ink-200 p-3 mb-2.5">
           <div class="flex items-center justify-between mb-2">
             <span class="text-[12px] font-medium text-ink-600">样例 #{{ i + 1 }}</span>
-            <button class="text-[11.5px] text-rose-500 hover:underline" type="button" @click="removeSample(i)">删除</button>
+            <button class="text-[12px] text-rose-500 hover:underline" type="button" @click="removeSample(i)">删除</button>
           </div>
           <div class="grid lg:grid-cols-2 gap-2">
             <div>
@@ -306,7 +306,7 @@ async function removeProblem() {
             @click="form.visibility = opt.v as any"
           >{{ opt.t }}</button>
         </div>
-        <p class="mt-1.5 text-[11.5px] text-ink-400">
+        <p class="mt-1.5 text-[12px] text-ink-400">
           <template v-if="form.visibility === 'public'">公开：出现在题库，谁都能做。</template>
           <template v-else-if="form.visibility === 'contest'">赛时可见：平时谁都看不到，只有放进比赛、比赛进行中且对方报名才可见。</template>
           <template v-else>仅{{ inTeam ? '本团队' : '自己' }}可见：不进公共题库。比赛只能从个人题库 / 团队题库出题。</template>
@@ -318,7 +318,7 @@ async function removeProblem() {
         <div v-if="tags.length" class="flex flex-wrap gap-1.5">
           <TagChip v-for="t in tags" :key="t.id" :name="t.name" :active="form.tagIds.includes(t.id)" clickable @click="toggleTag(t.id)" />
         </div>
-        <p v-else class="text-[11.5px] text-ink-400">还没有标签，管理员可以在后台「标签管理」里加。</p>
+        <p v-else class="text-[12px] text-ink-400">还没有标签，管理员可以在后台「标签管理」里加。</p>
       </div>
 
       <div class="flex justify-end gap-2 pt-1">
@@ -341,7 +341,7 @@ async function removeProblem() {
           <router-link :to="testdataLink" class="btn btn-primary btn-sm">去管理测试数据</router-link>
           <router-link v-if="viewLink" :to="viewLink" class="btn btn-ghost btn-sm">查看题目</router-link>
         </div>
-        <p v-if="!created?.caseCount" class="text-[11.5px] text-amber-600">
+        <p v-if="!created?.caseCount" class="text-[12px] text-amber-600">
           现在还没有测试点，没传数据前这道题的提交会直接判成「无测试数据」，记得补上。
         </p>
       </template>

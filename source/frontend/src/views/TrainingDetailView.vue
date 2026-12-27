@@ -40,7 +40,7 @@ const statusText: Record<string, string> = { solved: '已通过', attempted: '�
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div class="text-[12px] text-ink-400 flex items-center gap-1.5">
       <router-link to="/training" class="hover:text-brand-700">训练题单</router-link>
       <span>/</span>
@@ -56,18 +56,18 @@ const statusText: Record<string, string> = { solved: '已通过', attempted: '�
     <template v-else>
       <div class="mt-2 flex flex-wrap items-end justify-between gap-2">
         <div class="min-w-0">
-          <h1 class="text-lg font-semibold text-ink-900 flex items-center gap-2">
+          <h1 class="page-title">
             <span class="w-1.5 h-4 rounded-sm" :style="{ backgroundColor: list.accent }"></span>
             {{ list.title }}
             <span
               v-if="list.ownerTeamId"
               class="chip !text-[10.5px]"
-              :class="list.isPublic ? '!bg-sky-50 !text-sky-700' : '!bg-slate-100 !text-slate-600'"
+              :class="list.isPublic ? '!bg-sky-50 !text-sky-700' : '!bg-ink-100 !text-ink-600'"
             >{{ list.isPublic ? '团队公开题单' : '仅团队可见' }}</span>
           </h1>
           <p class="mt-1 text-xs text-ink-500">
             {{ list.intro }}
-            <span v-if="list.ownerTeamId && !list.isPublic" class="text-slate-400">
+            <span v-if="list.ownerTeamId && !list.isPublic" class="text-ink-400">
               · 这个题单只在「{{ list.teamName || '本团队' }}」内部可见
             </span>
           </p>
@@ -108,7 +108,7 @@ const statusText: Record<string, string> = { solved: '已通过', attempted: '�
                   <router-link :to="`/problems/${p.displayId}`" class="text-ink-800 hover:text-brand-700">
                     <span class="text-brand-700 mr-1.5">{{ p.displayId }}</span>{{ p.title }}
                   </router-link>
-                  <p v-if="p.note" class="mt-0.5 text-[11.5px] text-ink-400 leading-5">{{ p.note }}</p>
+                  <p v-if="p.note" class="mt-0.5 text-[12px] text-ink-400 leading-5">{{ p.note }}</p>
                 </td>
                 <td><DifficultyBadge :value="p.difficulty" /></td>
                 <td class="text-center tabular-nums text-ink-500">{{ rate(p) }}</td>

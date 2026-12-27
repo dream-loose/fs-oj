@@ -23,6 +23,6 @@ onBeforeUnmount(() => timer && window.clearInterval(timer))
 
 <template>
   <span class="font-mono tabular-nums">
-    <span v-if="prefix" class="text-slate-400 font-sans mr-1">{{ prefix }}</span>{{ text }}
+    <span v-if="prefix" class="text-ink-400 font-sans mr-1">{{ prefix }}</span>{{ text }}
   </span>
 </template>

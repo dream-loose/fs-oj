@@ -53,9 +53,9 @@ async function submit() {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4 max-w-[980px]">
+  <div class="page-wrap max-w-[980px]">
     <div class="flex items-center justify-between mb-4">
-      <h1 class="text-lg font-semibold text-slate-900">发布帖子</h1>
+      <h1 class="page-title">发布帖子</h1>
       <button class="btn btn-ghost btn-sm" @click="router.back()">取消</button>
     </div>
 
@@ -94,15 +94,15 @@ async function submit() {
           <label class="label !mb-0">正文（支持 Markdown、$LaTeX$、代码块）</label>
           <MdToolbar v-model="form.content" :textarea="contentEl" />
         </div>
-        <div class="grid grid-cols-1 lg:grid-cols-2 rounded border border-slate-200 overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-2 rounded border border-ink-200 overflow-hidden">
           <textarea
             ref="contentEl"
             v-model="form.content"
             class="w-full h-80 p-3 font-mono text-[13px] leading-6 bg-white outline-none resize-none"
           ></textarea>
-          <div class="h-80 overflow-auto border-t lg:border-t-0 lg:border-l border-slate-200 bg-slate-50/40 p-4">
+          <div class="h-80 overflow-auto border-t lg:border-t-0 lg:border-l border-ink-200 bg-ink-50/40 p-4">
             <MarkdownView v-if="form.content.trim()" :content="form.content" />
-            <p v-else class="text-[13px] text-slate-400">预览</p>
+            <p v-else class="text-[13px] text-ink-400">预览</p>
           </div>
         </div>
       </div>
@@ -110,7 +110,7 @@ async function submit() {
       <p v-if="error" class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded px-3 py-2">{{ error }}</p>
 
       <div class="flex items-center justify-between">
-        <p v-if="form.type === 'solution'" class="text-xs text-slate-400">题解需先通过对应题</p>
+        <p v-if="form.type === 'solution'" class="text-xs text-ink-400">题解需先通过对应题</p>
         <span v-else></span>
         <button class="btn btn-primary" :disabled="submitting" @click="submit">
           {{ submitting ? '发布中…' : '发布' }}

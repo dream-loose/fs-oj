@@ -114,7 +114,7 @@ onMounted(load)
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h2 class="text-base font-medium text-ink-900">题解审核</h2>
+        <h2 class="section-title">题解审核</h2>
         <p class="text-xs text-ink-400 mt-1">
           选手提交的题解先在这里排队，通过后才会出现在题目页；驳回会自动把理由发给作者
         </p>
@@ -138,7 +138,7 @@ onMounted(load)
         :class="status === t.value ? 'btn-primary' : 'btn-ghost'"
         @click="switchTab(t.value)"
       >{{ t.label }}</button>
-      <span class="text-[11.5px] text-ink-400 ml-1">共 {{ total }} 篇</span>
+      <span class="text-[12px] text-ink-400 ml-1">共 {{ total }} 篇</span>
     </div>
 
     <div class="grid lg:grid-cols-[340px_minmax(0,1fr)] gap-4 items-start">
@@ -171,7 +171,7 @@ onMounted(load)
         <div class="px-4 py-3 border-b border-ink-100 flex flex-wrap items-center gap-2">
           <div class="min-w-0 flex-1">
             <h3 class="text-[14px] font-medium text-ink-900 truncate">{{ current.title }}</h3>
-            <p class="text-[11.5px] text-ink-400 mt-0.5">
+            <p class="text-[12px] text-ink-400 mt-0.5">
               {{ current.authorName }} · {{ fmtDate(current.createdAt) }}
               <router-link
                 v-if="current.problemDisplayId"

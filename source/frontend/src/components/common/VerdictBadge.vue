@@ -14,8 +14,8 @@ const label = computed(() => (props.verdict === 'AC' ? 'AC' : props.verdict))
 
 <template>
   <span
-    class="inline-flex items-center gap-1.5 rounded-md border font-medium whitespace-nowrap"
-    :class="[meta.text, meta.bg, meta.border, size === 'sm' ? 'h-6 px-1.5 text-[11px]' : 'h-7 px-2 text-xs']"
+    class="inline-flex items-center gap-1.5 rounded-[3px] border font-medium whitespace-nowrap"
+    :class="[meta.text, meta.bg, meta.border, size === 'sm' ? 'h-5 px-1.5 text-[11px]' : 'h-6 px-2 text-[12px]']"
     :title="meta.label"
   >
     <span v-if="showDot" class="w-1.5 h-1.5 rounded-full" :class="meta.dot"></span>

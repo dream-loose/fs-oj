@@ -37,7 +37,7 @@ const reachPass = computed(() => !!ch.value && ch.value.total > 0 && passPct.val
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div class="text-[12px] text-ink-400 flex items-center gap-1.5">
       <router-link to="/train" class="hover:text-brand-700">训练</router-link>
       <span>/</span>
@@ -67,7 +67,7 @@ const reachPass = computed(() => !!ch.value && ch.value.total > 0 && passPct.val
     <template v-else>
       <div class="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
-          <h1 class="text-lg font-semibold text-ink-900 flex items-center gap-2 flex-wrap">
+          <h1 class="page-title">
             <span class="text-[13px] font-normal text-ink-400 tabular-nums">第 {{ ch.ordinal }} 章</span>
             {{ ch.title }}
           </h1>
@@ -122,7 +122,7 @@ const reachPass = computed(() => !!ch.value && ch.value.total > 0 && passPct.val
               <li v-for="(p, i) in problems" :key="p.id">
                 <router-link :to="`/problems/${p.displayId}`" class="block px-3 py-2.5 hover:bg-brand-50/40 transition">
                   <div class="flex items-start gap-2">
-                    <span class="text-[11.5px] text-ink-300 tabular-nums mt-0.5 w-4 shrink-0">{{ i + 1 }}</span>
+                    <span class="text-[12px] text-ink-300 tabular-nums mt-0.5 w-4 shrink-0">{{ i + 1 }}</span>
                     <div class="min-w-0 flex-1">
                       <p class="text-[12.5px] text-ink-800 leading-5 truncate">
                         <span class="text-brand-700 mr-1">{{ p.displayId }}</span>{{ p.title }}
@@ -149,7 +149,7 @@ const reachPass = computed(() => !!ch.value && ch.value.total > 0 && passPct.val
           </div>
 
           <div v-if="problems.length" class="card px-3 py-3">
-            <div class="flex items-center justify-between text-[11.5px] text-ink-500 mb-1.5">
+            <div class="flex items-center justify-between text-[12px] text-ink-500 mb-1.5">
               <span>完成度</span>
               <span class="tabular-nums">{{ passPct }}% / 需 {{ ch.passPercent }}%</span>
             </div>
@@ -160,7 +160,7 @@ const reachPass = computed(() => !!ch.value && ch.value.total > 0 && passPct.val
                 :style="{ width: passPct + '%' }"
               ></div>
             </div>
-            <p class="mt-2 text-[11.5px] leading-5" :class="reachPass ? 'text-brand-700' : 'text-ink-400'">
+            <p class="mt-2 text-[12px] leading-5" :class="reachPass ? 'text-brand-700' : 'text-ink-400'">
               {{ reachPass ? '已达标，下一章已解锁' : `再做对 ${Math.max(0, Math.ceil((ch.passPercent * ch.total) / 100) - ch.solved)} 道就解锁下一章` }}
             </p>
           </div>

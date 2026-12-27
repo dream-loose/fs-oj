@@ -18,13 +18,13 @@ const percent = computed(() => (props.total ? Math.min(100, (props.finished / pr
     <div class="flex items-center justify-between mb-3">
       <div class="flex items-center gap-2">
         <VerdictBadge :verdict="verdict" />
-        <span class="text-sm text-slate-500">
+        <span class="text-sm text-ink-500">
           {{ status === 'finished' ? '评测完成' : status === 'pending' ? '排队中，等判题机接手…' : '评测中，逐点返回结果…' }}
         </span>
       </div>
-      <span class="text-xs text-slate-400 font-mono">{{ finished }} / {{ total }}</span>
+      <span class="text-xs text-ink-400 font-mono">{{ finished }} / {{ total }}</span>
     </div>
-    <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+    <div class="h-2 rounded-full bg-ink-100 overflow-hidden">
       <div
         class="h-full bg-brand-500 transition-all duration-500"
         :class="{ 'animate-pulse': status !== 'finished' }"

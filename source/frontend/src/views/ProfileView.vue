@@ -16,6 +16,8 @@ import { fmtDate, fmtMemory, fmtTime, formatUid, percent } from '@/utils/format'
 import type { Problem, User } from '@/types'
 import UserTag from '@/components/common/UserTag.vue'
 import { assetUrl } from '@/api/social'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppIcon from '@/components/layout/AppIcon.vue'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -72,114 +74,149 @@ watch(
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
-    <div v-if="loading" class="card card-pad text-center py-16 text-sm text-slate-400">加载中…</div>
+  <div class="page-wrap">
+    <div v-if="loading" class="card py-16 text-center text-[13px] text-ink-400">加载中…</div>
 
     <template v-else-if="user">
-      <div class="card card-pad mb-4">
-        <div class="flex flex-wrap items-center gap-5">
-          <span class="w-16 h-16 rounded-full bg-brand-100 text-brand-700 grid place-items-center text-2xl font-semibold overflow-hidden shrink-0">
+      <!-- 资料头 -->
+      <section class="card">
+        <div class="p-5 flex flex-wrap items-start gap-5">
+          <span class="w-16 h-16 shrink-0 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[22px] font-semibold overflow-hidden ring-1 ring-ink-200">
             <img v-if="user.avatarUrl" :src="assetUrl(user.avatarUrl)" alt="" class="w-full h-full object-cover" />
             <template v-else>{{ user.nickname.slice(0, 1) }}</template>
           </span>
+
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-xl font-semibold" :class="(user as any).cheatMark ? 'text-amber-800' : 'text-slate-900'">{{ user.nickname }}</h1>
-              <span class="chip !text-slate-500 font-mono">UID {{ formatUid(user.id) }}</span>
+              <h1 class="text-[18px] font-bold leading-6" :class="(user as any).cheatMark ? 'text-amber-800' : 'text-ink-900'">
+                {{ user.nickname }}
+              </h1>
               <UserTag :role="user.role" :cheat="(user as any).cheatMark" />
-              <span v-if="user.isBanned" class="chip !bg-rose-50 !text-rose-600">已封禁</span>
+              <span v-if="user.isBanned" class="badge badge-red">已封禁</span>
+              <span class="chip chip-outline font-mono">UID {{ formatUid(user.id) }}</span>
             </div>
-            <p class="mt-1 text-sm text-slate-500">{{ user.bio || '这个人很懒，什么都没有写。' }}</p>
-            <p class="mt-1 text-xs text-slate-400">加入于 {{ fmtDate(user.createdAt) }}</p>
+            <p class="mt-1.5 text-[13px] leading-6 text-ink-600">{{ user.bio || '这个人很懒，什么都没有写。' }}</p>
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink-400">
+              <span class="inline-flex items-center gap-1"><AppIcon name="clock" size="w-3.5 h-3.5" />加入于 {{ fmtDate(user.createdAt) }}</span>
+              <span class="inline-flex items-center gap-1 font-mono">@{{ user.username }}</span>
+            </div>
           </div>
-          <router-link v-if="user.username === $route.params.username" to="/settings" class="btn btn-ghost btn-sm">
-            编辑资料
-          </router-link>
+
+          <div class="flex items-center gap-2">
+            <router-link v-if="isMe" to="/settings" class="btn btn-ghost">
+              <AppIcon name="edit" size="w-[15px] h-[15px]" class="shrink-0" />
+              编辑资料
+            </router-link>
+          </div>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-5">
-          <div class="rounded bg-slate-50 px-4 py-3">
-            <p class="text-xs text-slate-400">通过题目</p>
-            <p class="mt-1 text-xl font-semibold text-slate-900">{{ stats?.solvedCount }}</p>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-px bg-ink-100 border-t border-ink-100">
+          <div class="bg-white px-4 py-3">
+            <p class="stat-label">通过题目</p>
+            <p class="mt-0.5 text-[20px] leading-7 font-semibold tabular-nums text-ink-900">{{ stats?.solvedCount ?? '—' }}</p>
           </div>
-          <div class="rounded bg-slate-50 px-4 py-3">
-            <p class="text-xs text-slate-400">总提交</p>
-            <p class="mt-1 text-xl font-semibold text-slate-900">{{ stats?.submitCount }}</p>
+          <div class="bg-white px-4 py-3">
+            <p class="stat-label">总提交</p>
+            <p class="mt-0.5 text-[20px] leading-7 font-semibold tabular-nums text-ink-900">{{ stats?.submitCount ?? '—' }}</p>
           </div>
-          <div class="rounded bg-slate-50 px-4 py-3">
-            <p class="text-xs text-slate-400">通过率</p>
-            <p class="mt-1 text-xl font-semibold text-slate-900">{{ percent(stats?.acceptCount || 0, stats?.submitCount || 1) }}</p>
+          <div class="bg-white px-4 py-3">
+            <p class="stat-label">通过率</p>
+            <p class="mt-0.5 text-[20px] leading-7 font-semibold tabular-nums text-ink-900">{{ percent(stats?.acceptCount || 0, stats?.submitCount || 1) }}</p>
           </div>
-          <router-link to="/rating" class="rounded bg-slate-50 px-4 py-3 hover:bg-brand-50 transition group">
-            <p class="text-xs text-slate-400 group-hover:text-brand-700">等级分</p>
-            <p class="mt-1 text-xl font-semibold text-slate-900 tabular-nums">
+          <router-link to="/rating" class="bg-white px-4 py-3 hover:bg-brand-50/50 transition-colors group">
+            <p class="stat-label group-hover:text-brand-700">等级分</p>
+            <p class="mt-0.5 text-[20px] leading-7 font-semibold tabular-nums text-ink-900">
               {{ rating?.rating ?? '—' }}
-              <span v-if="rating && rating.rating > 0" class="text-[11px] font-normal text-slate-400">#{{ rating.rank }}</span>
-              <span v-else-if="rating" class="text-[11px] font-normal text-slate-400">未上榜</span>
+              <span v-if="rating && rating.rating > 0" class="text-[11px] font-normal text-ink-400">#{{ rating.rank }}</span>
+              <span v-else-if="rating" class="text-[11px] font-normal text-ink-400">未上榜</span>
             </p>
           </router-link>
         </div>
-      </div>
-
-      <section v-if="rating" class="card p-4 mb-4">
-        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-          <h2 class="text-sm font-medium text-ink-800">等级分</h2>
-          <div class="text-[11px] text-ink-400">
-            当前 <span class="font-semibold text-slate-800 tabular-nums">{{ rating.rating }}</span>
-            <span class="mx-1 text-slate-300">·</span>最高 <span class="tabular-nums">{{ rating.maxRating }}</span>
-            <span class="mx-1 text-slate-300">·</span>{{ rating.contests }} 场
-          </div>
-        </div>
-        <RatingChart
-          :points="rating.history"
-          :init-rating="rating.initRating"
-          :current="rating.rating"
-        />
       </section>
 
-      <section class="card p-4 mb-4 overflow-hidden">
-        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
-          <h2 class="text-sm font-medium text-ink-800">提交日历</h2>
-          <span class="text-[11px] text-ink-400">半年内的提交与通过情况，颜色越深提交越多</span>
+      <!-- 等级分 -->
+      <section v-if="rating" class="card mt-3 overflow-hidden">
+        <div class="panel-head">
+          <span class="panel-title">等级分</span>
+          <div class="flex items-center gap-3 text-[12px] text-ink-500">
+            <span>当前 <b class="text-ink-900 tabular-nums font-semibold">{{ rating.rating }}</b></span>
+            <span class="text-ink-200">|</span>
+            <span>最高 <b class="text-ink-700 tabular-nums font-medium">{{ rating.maxRating }}</b></span>
+            <span class="text-ink-200">|</span>
+            <span class="tabular-nums">{{ rating.contests }} 场</span>
+          </div>
         </div>
-        <SubmitCalendar v-if="cal" :days="cal.days" :weeks="26" />
-        <p v-else class="text-[12px] text-ink-400 py-6 text-center">还没有提交记录</p>
+        <div class="p-4">
+          <RatingChart :points="rating.history" :init-rating="rating.initRating" :current="rating.rating" />
+        </div>
       </section>
 
-      <div class="grid lg:grid-cols-[300px_minmax(0,1fr)] gap-4 items-start">
-        <div class="card card-pad">
-          <h2 class="text-sm font-medium text-slate-800 mb-3">难度分布</h2>
-          <div v-for="d in stats?.byDifficulty || []" :key="d.difficulty" class="mb-3">
-            <div class="flex items-center justify-between text-xs mb-1">
-              <span :style="{ color: difficultyMeta(d.difficulty).color }">{{ difficultyMeta(d.difficulty).name }}</span>
-              <span class="text-slate-400 font-mono">{{ d.solved }} / {{ d.total }}</span>
-            </div>
-            <div class="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div
-                class="h-full rounded-full"
-                :style="{ width: (d.total ? (d.solved / d.total) * 100 : 0) + '%', backgroundColor: difficultyMeta(d.difficulty).color }"
-              ></div>
-            </div>
-          </div>
+      <!-- 提交日历 -->
+      <section class="card mt-3 overflow-hidden">
+        <div class="panel-head">
+          <span class="panel-title">提交日历</span>
+          <span class="panel-extra">近半年，颜色越深提交越多</span>
+        </div>
+        <div class="p-4">
+          <SubmitCalendar v-if="cal" :days="cal.days" :weeks="26" />
+          <p v-else class="py-8 text-center text-[12px] text-ink-400">还没有提交记录</p>
+        </div>
+      </section>
 
-          <h2 class="text-sm font-medium text-slate-800 mt-5 mb-2">评测分布</h2>
-          <div class="flex flex-wrap gap-1.5">
-            <span v-for="(count, v) in stats?.verdictCount || {}" :key="v" class="flex items-center gap-1">
-              <VerdictBadge :verdict="String(v)" size="sm" />
-              <span class="text-xs text-slate-400 mr-1">{{ count }}</span>
-            </span>
-          </div>
+      <div class="mt-3 grid lg:grid-cols-[300px_minmax(0,1fr)] gap-3 items-start">
+        <!-- 左侧：分布 -->
+        <div class="space-y-3">
+          <section class="card overflow-hidden">
+            <div class="panel-head">
+              <span class="panel-title">难度分布</span>
+            </div>
+            <div class="p-4 space-y-3">
+              <div v-for="d in stats?.byDifficulty || []" :key="d.difficulty">
+                <div class="flex items-center justify-between text-[12px] mb-1">
+                  <span class="font-medium" :style="{ color: difficultyMeta(d.difficulty).color }">{{ difficultyMeta(d.difficulty).name }}</span>
+                  <span class="text-ink-500 tabular-nums font-mono text-[12px]">{{ d.solved }} / {{ d.total }}</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-ink-100 overflow-hidden">
+                  <div
+                    class="h-full rounded-full"
+                    :style="{ width: (d.total ? (d.solved / d.total) * 100 : 0) + '%', backgroundColor: difficultyMeta(d.difficulty).color }"
+                  ></div>
+                </div>
+              </div>
+              <p v-if="!stats?.byDifficulty?.length" class="py-4 text-center text-[12px] text-ink-400">还没有做题记录</p>
+            </div>
+          </section>
+
+          <section class="card overflow-hidden">
+            <div class="panel-head">
+              <span class="panel-title">评测分布</span>
+            </div>
+            <div class="p-4">
+              <div v-if="stats?.verdictCount && Object.keys(stats.verdictCount).length" class="flex flex-wrap gap-x-3 gap-y-2">
+                <span v-for="(count, v) in stats?.verdictCount || {}" :key="v" class="inline-flex items-center gap-1">
+                  <VerdictBadge :verdict="String(v)" size="sm" />
+                  <span class="text-[12px] text-ink-500 tabular-nums">{{ count }}</span>
+                </span>
+              </div>
+              <p v-else class="py-4 text-center text-[12px] text-ink-400">还没有提交</p>
+            </div>
+          </section>
         </div>
 
-        <div class="card overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-sm font-medium text-slate-800">最近提交</h2>
-            <router-link :to="`/submissions?userId=${user.id}`" class="text-xs text-brand-600 hover:underline">全部 →</router-link>
+        <!-- 右侧：最近提交 -->
+        <section class="card overflow-hidden">
+          <div class="panel-head">
+            <span class="panel-title">最近提交</span>
+            <router-link :to="`/submissions?userId=${user.id}`" class="panel-extra hover:text-brand-700 inline-flex items-center gap-0.5">
+              全部
+              <AppIcon name="chevron" size="w-3 h-3" />
+            </router-link>
           </div>
+
           <table class="table-base">
             <thead>
               <tr>
-                <th class="w-24">状态</th>
+                <th class="w-20">状态</th>
                 <th>题目</th>
                 <th class="w-24 text-right">用时</th>
                 <th class="w-24 text-right">内存</th>
@@ -187,59 +224,57 @@ watch(
               </tr>
             </thead>
             <tbody>
-              <tr v-for="s in stats?.recent || []" :key="s.id">
+              <tr v-for="s2 in stats?.recent || []" :key="s2.id">
                 <td>
-                  <router-link :to="`/submissions/${s.id}`"><VerdictBadge :verdict="s.verdict" size="sm" /></router-link>
+                  <router-link :to="`/submissions/${s2.id}`"><VerdictBadge :verdict="s2.verdict" size="sm" /></router-link>
                 </td>
-                <td>
-                  <router-link :to="`/problems/${s.problemDisplayId}`" class="text-sm text-slate-700 hover:text-brand-700">
-                    <span class="font-mono text-xs text-slate-400 mr-1">{{ s.problemDisplayId }}</span>{{ s.problemTitle }}
+                <td class="max-w-0">
+                  <router-link :to="`/problems/${s2.problemDisplayId}`" class="flex items-center gap-1.5 min-w-0 hover:text-brand-700">
+                    <span class="font-mono text-[12px] text-ink-400 shrink-0">{{ s2.problemDisplayId }}</span>
+                    <span class="text-[13px] text-ink-800 truncate">{{ s2.problemTitle }}</span>
                   </router-link>
                 </td>
-                <td class="text-right text-xs font-mono text-slate-500">{{ fmtTime(s.timeUsedMs) }}</td>
-                <td class="text-right text-xs font-mono text-slate-500">{{ fmtMemory(s.memoryUsedKb) }}</td>
-                <td class="text-right text-xs text-slate-400">{{ fmtDate(s.createdAt) }}</td>
-              </tr>
-              <tr v-if="!stats?.recent?.length">
-                <td colspan="5" class="text-center text-sm text-slate-400 py-10">还没有提交记录</td>
+                <td class="table-num text-[12px] text-ink-500">{{ fmtTime(s2.timeUsedMs) }}</td>
+                <td class="table-num text-[12px] text-ink-500">{{ fmtMemory(s2.memoryUsedKb) }}</td>
+                <td class="table-num text-[12px] text-ink-400">{{ fmtDate(s2.createdAt) }}</td>
               </tr>
             </tbody>
           </table>
-        </div>
+
+          <EmptyState v-if="!stats?.recent?.length" icon="code" title="还没有提交记录" compact />
+        </section>
       </div>
 
-      <section v-if="isMe" class="card overflow-hidden mt-4">
+      <section v-if="isMe" class="card mt-3 overflow-hidden">
         <div class="panel-head">
           <span class="panel-title">我收藏的题目</span>
-          <span class="text-[11px] text-ink-400">{{ favorites.length }} 道 · 在题库列表点 ☆ 也能收藏</span>
+          <span class="panel-extra tabular-nums">{{ favorites.length }} 道</span>
         </div>
-        <table class="table-base">
+        <table v-if="favorites.length" class="table-base">
           <thead>
             <tr>
-              <th class="w-20">编号</th>
+              <th class="w-24">编号</th>
               <th>题目</th>
-              <th class="w-32">难度</th>
-              <th class="w-20 text-right">状态</th>
+              <th class="w-40">难度</th>
+              <th class="w-24 text-right">状态</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="p in favorites" :key="p.id">
-              <td class="font-mono text-xs text-ink-400">{{ p.displayId }}</td>
+              <td class="font-mono text-[12px] text-ink-400">{{ p.displayId }}</td>
               <td>
-                <router-link :to="`/problems/${p.displayId}`" class="text-sm text-ink-800 hover:text-brand-700">{{ p.title }}</router-link>
+                <router-link :to="`/problems/${p.displayId}`" class="text-[13px] text-ink-800 hover:text-brand-700">{{ p.title }}</router-link>
               </td>
-              <td><DifficultyBadge :value="p.difficulty" /></td>
-              <td class="text-right text-[12px]">
-                <span v-if="p.myStatus === 'solved'" class="text-brand-700">已通过</span>
-                <span v-else-if="p.myStatus === 'attempted'" class="text-amber-600">尝试过</span>
-                <span v-else class="text-ink-400">未做</span>
+              <td><DifficultyBadge :value="p.difficulty" compact /></td>
+              <td class="text-right">
+                <span v-if="p.myStatus === 'solved'" class="badge badge-green">已通过</span>
+                <span v-else-if="p.myStatus === 'attempted'" class="badge badge-amber">尝试过</span>
+                <span v-else class="badge badge-gray">未做</span>
               </td>
-            </tr>
-            <tr v-if="!favorites.length">
-              <td colspan="4" class="text-center text-sm text-ink-400 py-8">还没有收藏的题目</td>
             </tr>
           </tbody>
         </table>
+        <EmptyState v-else icon="bookmark" title="还没有收藏的题目" desc="在题库列表点 ☆ 就能收藏" compact />
       </section>
     </template>
   </div>

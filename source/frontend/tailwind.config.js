@@ -34,11 +34,13 @@ export default {
         mono: ['"JetBrains Mono"', 'Menlo', 'Consolas', '"Courier New"', 'monospace']
       },
       boxShadow: {
-        card: '0 1px 2px rgba(16, 24, 40, 0.04)',
-        pop: '0 6px 20px rgba(16, 24, 40, 0.1)'
+        // 外卡：白底细边 + 很轻的一层投影；内嵌面板一律不加投影
+        card: '0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 6px rgba(16, 24, 40, 0.025)',
+        'card-hover': '0 2px 6px rgba(16, 24, 40, 0.06), 0 6px 18px rgba(16, 24, 40, 0.04)',
+        pop: '0 10px 28px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.05)'
       },
       borderRadius: {
-        DEFAULT: '3px'
+        DEFAULT: '4px'
       }
     }
   },

@@ -33,10 +33,10 @@ const aliases = computed(() => props.board.rows[0]?.cells.map((c) => c.alias) ||
                 row.rank === 1
                   ? 'bg-amber-100 text-amber-700'
                   : row.rank === 2
-                  ? 'bg-slate-200 text-slate-600'
+                  ? 'bg-ink-200 text-ink-600'
                   : row.rank === 3
                   ? 'bg-orange-100 text-orange-700'
-                  : 'text-slate-500'
+                  : 'text-ink-500'
               "
             >
               {{ row.rank }}
@@ -44,19 +44,19 @@ const aliases = computed(() => props.board.rows[0]?.cells.map((c) => c.alias) ||
           </td>
           <td>
             <router-link :to="`/u/${row.username}`" class="flex items-center gap-2 hover:text-brand-700">
-              <span class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 grid place-items-center text-[11px] font-semibold">
+              <span class="w-7 h-7 rounded-full bg-ink-100 text-ink-500 grid place-items-center text-[11px] font-semibold">
                 {{ row.nickname.slice(0, 1) }}
               </span>
               <span class="inline-flex items-center text-sm" :class="row.cheatMark ? 'text-amber-800 font-medium' : ''">
                 {{ row.nickname }}<UserTag :role="row.role" :cheat="row.cheatMark" />
               </span>
-              <span class="text-xs text-slate-400">@{{ row.username }}</span>
+              <span class="text-xs text-ink-400">@{{ row.username }}</span>
             </router-link>
           </td>
-          <td class="text-center font-semibold text-slate-800">
+          <td class="text-center font-semibold text-ink-800">
             {{ board.rule === 'ACM' ? row.solved : row.score }}
           </td>
-          <td class="text-center font-mono text-xs text-slate-500">
+          <td class="text-center font-mono text-xs text-ink-500">
             {{ board.rule === 'ACM' ? row.penalty : row.penalty + ' min' }}
           </td>
           <td v-for="cell in row.cells" :key="cell.alias" class="text-center">
@@ -77,13 +77,13 @@ const aliases = computed(() => props.board.rows[0]?.cells.map((c) => c.alias) ||
             </div>
             <div
               v-else-if="cell.verdict === 'FROZEN'"
-              class="inline-flex flex-col items-center leading-tight rounded-md px-2 py-1 bg-slate-100 text-slate-400"
+              class="inline-flex flex-col items-center leading-tight rounded-md px-2 py-1 bg-ink-100 text-ink-400"
               title="封榜期间的提交暂不公开"
             >
               <span class="text-xs font-semibold">{{ cell.alias }}</span>
               <span class="text-[10px]">?</span>
             </div>
-            <span v-else class="text-slate-300">—</span>
+            <span v-else class="text-ink-300">—</span>
           </td>
         </tr>
       </tbody>

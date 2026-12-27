@@ -99,8 +99,8 @@ onMounted(load)
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <h2 class="text-base font-medium text-slate-900">用户管理</h2>
-        <p class="text-xs text-slate-400 mt-1">共 {{ total }} 个账号</p>
+        <h2 class="section-title">用户管理</h2>
+        <p class="text-xs text-ink-400 mt-1">共 {{ total }} 个账号</p>
       </div>
       <div class="flex items-center gap-2">
         <input v-model="keyword" class="input w-56" placeholder="用户名 / 昵称 / UID（如 000002）" @keyup.enter="(page = 1), load()" />
@@ -112,24 +112,24 @@ onMounted(load)
       <table class="table-base">
         <thead>
           <tr>
-            <th class="w-20">UID</th>
-            <th class="w-40">用户名</th>
+            <th class="!w-20">UID</th>
+            <th class="!w-40">用户名</th>
             <th class="whitespace-nowrap">昵称</th>
-            <th class="w-24">角色</th>
-            <th class="w-24 text-center">通过</th>
-            <th class="w-24 text-center">提交</th>
-            <th class="w-32">状态</th>
-            <th class="w-40">注册时间</th>
-            <th class="w-64 text-right">操作</th>
+            <th class="!w-24">角色</th>
+            <th class="!w-24 text-center">通过</th>
+            <th class="!w-24 text-center">提交</th>
+            <th class="!w-32">状态</th>
+            <th class="!w-40">注册时间</th>
+            <th class="!w-64 text-right">操作</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="u in list" :key="u.id">
-            <td class="font-mono text-xs text-slate-400">{{ formatUid(u.id) }}</td>
+            <td class="font-mono text-xs text-ink-400">{{ formatUid(u.id) }}</td>
             <td class="text-sm">
-              <router-link :to="`/u/${u.username}`" class="text-slate-700 hover:text-brand-700 hover:underline">{{ u.username }}</router-link>
+              <router-link :to="`/u/${u.username}`" class="text-ink-700 hover:text-brand-700 hover:underline">{{ u.username }}</router-link>
             </td>
-            <td class="text-sm text-slate-600 whitespace-nowrap">{{ u.nickname }}</td>
+            <td class="text-sm text-ink-600 whitespace-nowrap">{{ u.nickname }}</td>
             <td class="whitespace-nowrap">
               <span class="chip" :class="u.role === 'admin' ? '!bg-violet-50 !text-violet-600' : ''">
                 {{ u.role === 'admin' ? '管理员' : '普通用户' }}
@@ -142,7 +142,7 @@ onMounted(load)
             <td>
               <span class="text-xs" :class="u.isBanned ? 'text-rose-600' : 'text-emerald-600'">{{ u.isBanned ? '已封禁' : '正常' }}</span>
             </td>
-            <td class="text-xs text-slate-400">{{ fmtDate(u.createdAt) }}</td>
+            <td class="text-xs text-ink-400">{{ fmtDate(u.createdAt) }}</td>
             <td class="text-right">
               <div class="inline-flex gap-1 whitespace-nowrap">
                 <!-- 角色变更只有超级账号能做：普通管理员连按钮都不显示 -->
@@ -169,8 +169,8 @@ onMounted(load)
               </div>
             </td>
           </tr>
-          <tr v-if="!loading && !list.length"><td colspan="10" class="text-center text-sm text-slate-400 py-10">没有用户</td></tr>
-          <tr v-if="loading"><td colspan="10" class="text-center text-sm text-slate-400 py-10">加载中…</td></tr>
+          <tr v-if="!loading && !list.length"><td colspan="10" class="text-center text-sm text-ink-400 py-10">没有用户</td></tr>
+          <tr v-if="loading"><td colspan="10" class="text-center text-sm text-ink-400 py-10">加载中…</td></tr>
         </tbody>
       </table>
     </div>
@@ -179,15 +179,15 @@ onMounted(load)
 
     <!-- 重置码弹窗：管理员只经手码，密码由对方自己设置 -->
     <div v-if="resetInfo" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4 py-6 overflow-y-auto" @click.self="resetInfo = null">
-      <div class="w-full max-w-sm rounded-xl bg-white shadow-xl p-5 space-y-4">
+      <div class="w-full max-w-sm rounded-[5px] bg-white shadow-pop p-5 space-y-4">
         <div>
-          <h3 class="text-sm font-medium text-slate-900">给 {{ resetInfo.username }} 的重置码</h3>
-          <p class="mt-1 text-[11.5px] text-slate-400">
+          <h3 class="text-sm font-medium text-ink-900">给 {{ resetInfo.username }} 的重置码</h3>
+          <p class="mt-1 text-[12px] text-ink-400">
             {{ resetInfo.minutes }} 分钟内有效、只能用一次。发给他之后，他自己在「忘记密码 → 用重置码」里设置新密码，你不会看到新密码。
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <code class="flex-1 text-center text-lg font-mono tracking-[0.15em] py-2.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-800">
+          <code class="flex-1 text-center text-lg font-mono tracking-[0.15em] py-2.5 rounded-[4px] bg-ink-50 border border-ink-200 text-ink-800">
             {{ resetInfo.code }}
           </code>
           <button class="btn btn-ghost btn-sm !h-10" @click="copyCode">{{ copied ? '已复制' : '复制' }}</button>

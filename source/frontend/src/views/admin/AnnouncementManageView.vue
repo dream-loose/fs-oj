@@ -69,7 +69,7 @@ onUnmounted(() => window.removeEventListener('focus', onFocus))
   <div>
     <div class="flex items-center justify-between mb-3">
       <div>
-        <h2 class="text-base font-medium text-ink-900">站内公告</h2>
+        <h2 class="section-title">站内公告</h2>
         <p class="text-xs text-ink-400 mt-1">这里的内容会显示在首页右栏，按「置顶 + 时间」倒序排列</p>
       </div>
       <button class="btn btn-primary btn-sm" @click="openEditor()">+ 新建公告</button>
@@ -80,11 +80,11 @@ onUnmounted(() => window.removeEventListener('focus', onFocus))
         <thead>
           <tr>
             <th>标题</th>
-            <th class="w-20">级别</th>
-            <th class="w-20">置顶</th>
-            <th class="w-20">状态</th>
-            <th class="w-40">更新时间</th>
-            <th class="w-44 text-right">操作</th>
+            <th class="!w-20">级别</th>
+            <th class="!w-20">置顶</th>
+            <th class="!w-20">状态</th>
+            <th class="!w-40">更新时间</th>
+            <th class="!w-44 text-right">操作</th>
           </tr>
         </thead>
         <tbody>

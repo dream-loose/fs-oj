@@ -116,56 +116,63 @@ function isActive(item: NavItem) {
     @mouseenter="hoverOpen = true"
     @mouseleave="hoverOpen = false"
   >
-      <aside
-        class="fixed left-0 top-14 bottom-0 z-30 bg-white border-r border-ink-200 shadow-pop flex flex-col overflow-hidden transition-[width] duration-200 ease-out"
-        :style="{ width: expanded ? '196px' : '56px' }"
-      >
-    <nav class="flex-1 overflow-y-auto overflow-x-hidden py-1">
-      <template v-for="g in groups" :key="g.title">
-        <p v-if="g.title && !collapsed" class="side-group">{{ g.title }}</p>
-        <div v-else-if="g.title && collapsed" class="mx-3 my-2 border-t border-ink-100"></div>
+    <aside
+      class="fixed left-0 top-14 bottom-0 z-30 bg-white border-r border-ink-200 shadow-[2px_0_10px_rgba(16,24,40,0.035)] flex flex-col overflow-hidden transition-[width] duration-200 ease-out"
+      :style="{ width: expanded ? '196px' : '56px' }"
+    >
+      <nav class="flex-1 overflow-y-auto overflow-x-hidden py-2">
+        <template v-for="g in groups" :key="g.title">
+          <p v-if="g.title && !collapsed" class="side-group">{{ g.title }}</p>
+          <div v-else-if="g.title && collapsed" class="mx-3 my-2.5 border-t border-ink-100"></div>
 
-        <template v-for="item in g.items" :key="g.title + item.label">
-          <router-link
-            v-if="!item.external"
-            :to="item.to"
-            class="side-item"
-            :class="[isActive(item) ? 'side-item-active' : '', collapsed ? '!justify-center !px-0' : '']"
-            :title="item.label"
-          >
-            <AppIcon :name="item.icon" size="w-[17px] h-[17px]" class="shrink-0" />
-            <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
-          </router-link>
-          <a
-            v-else
-            :href="item.to"
-            target="_blank"
-            rel="noreferrer"
-            class="side-item"
-            :class="collapsed ? '!justify-center !px-0' : ''"
-            :title="item.label"
-          >
-            <AppIcon :name="item.icon" size="w-[17px] h-[17px]" class="shrink-0" />
-            <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
-          </a>
+          <template v-for="item in g.items" :key="g.title + item.label">
+            <router-link
+              v-if="!item.external"
+              :to="item.to"
+              class="side-item"
+              :class="[isActive(item) ? 'side-item-active' : '', collapsed ? '!justify-center !px-0' : '']"
+              :title="item.label"
+            >
+              <AppIcon :name="item.icon" size="w-[17px] h-[17px]" class="shrink-0" />
+              <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
+            </router-link>
+            <a
+              v-else
+              :href="item.to"
+              target="_blank"
+              rel="noreferrer"
+              class="side-item"
+              :class="collapsed ? '!justify-center !px-0' : ''"
+              :title="item.label"
+            >
+              <AppIcon :name="item.icon" size="w-[17px] h-[17px]" class="shrink-0" />
+              <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
+            </a>
+          </template>
         </template>
-      </template>
-    </nav>
+      </nav>
 
-    <div class="border-t border-ink-100 px-3 py-2 text-[11px] text-ink-400" :class="collapsed ? 'text-center' : ''">
-      {{ collapsed ? 'FS' : 'FS OJ · 本地自用' }}
-    </div>
-      </aside>
+      <div class="border-t border-ink-100 px-4 py-2.5 text-[11px] text-ink-400" :class="collapsed ? '!px-0 text-center' : ''">
+        <template v-if="collapsed">FS</template>
+        <template v-else>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0"></span>
+            FS OJ · 本地自用
+          </span>
+        </template>
+      </div>
+    </aside>
   </div>
 
   <!-- 移动端抽屉 -->
   <div v-if="ui.drawerOpen" class="lg:hidden fixed inset-0 z-40">
-    <div class="absolute inset-0 bg-black/30" @click="ui.closeDrawer()"></div>
-    <aside class="absolute left-0 top-0 bottom-0 w-[224px] bg-white border-r border-ink-200 flex flex-col shadow-pop">
-      <div class="h-12 shrink-0 flex items-center px-4 border-b border-ink-100 text-[13px] font-semibold text-brand-700">
-        FS OJ
+    <div class="absolute inset-0 bg-black/35" @click="ui.closeDrawer()"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-[232px] bg-white border-r border-ink-200 flex flex-col shadow-pop">
+      <div class="h-12 shrink-0 flex items-center gap-2 px-4 border-b border-ink-100">
+        <img src="/logo.png" alt="FS OJ" class="w-6 h-6 object-contain" />
+        <span class="text-[14px] font-bold text-brand-700">FS OJ</span>
       </div>
-      <nav class="flex-1 overflow-y-auto py-1" @click="ui.closeDrawer()">
+      <nav class="flex-1 overflow-y-auto py-2" @click="ui.closeDrawer()">
         <template v-for="g in groups" :key="g.title">
           <p v-if="g.title" class="side-group">{{ g.title }}</p>
           <template v-for="item in g.items" :key="'m' + g.title + item.label">

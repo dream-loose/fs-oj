@@ -161,7 +161,7 @@ onMounted(async () => {
         <button class="btn btn-primary btn-sm" :disabled="scanning" @click="scan">
           {{ scanning ? '正在比对…' : '开始查重' }}
         </button>
-        <p class="text-[11.5px] text-ink-400 leading-5 max-w-[420px]">
+        <p class="text-[12px] text-ink-400 leading-5 max-w-[420px]">
           取该题最近的提交，去掉注释、抹平字符串、按 token 6-gram 指纹比两两相似度；
           变量名不同也能认出来。同一个人的多次提交不互相比较。
         </p>
@@ -195,7 +195,7 @@ onMounted(async () => {
       <table class="table-base">
         <thead>
           <tr>
-            <th class="w-20">题目</th>
+            <th class="!w-20">题目</th>
             <th>A 方</th>
             <th>B 方</th>
             <th class="w-[150px]">相似度</th>
@@ -226,10 +226,10 @@ onMounted(async () => {
             <td>
               <span class="text-[11px] px-1.5 py-0.5 rounded-sm border" :class="kindOf(p.kind).cls">{{ kindOf(p.kind).text }}</span>
             </td>
-            <td class="text-right text-[11.5px] text-ink-400">{{ fmtDate(p.createdAt) }}</td>
+            <td class="text-right text-[12px] text-ink-400">{{ fmtDate(p.createdAt) }}</td>
             <td class="text-right whitespace-nowrap">
-              <button class="text-[11.5px] text-brand-700 hover:underline" @click="openDetail(p)">对比</button>
-              <button class="text-[11.5px] text-ink-400 hover:text-rose-600 ml-2" @click="remove(p)">误报</button>
+              <button class="text-[12px] text-brand-700 hover:underline" @click="openDetail(p)">对比</button>
+              <button class="text-[12px] text-ink-400 hover:text-rose-600 ml-2" @click="remove(p)">误报</button>
             </td>
           </tr>
           <tr v-if="loading">
@@ -238,7 +238,7 @@ onMounted(async () => {
           <tr v-else-if="!list.length">
             <td colspan="7" class="text-center py-12">
               <p class="text-[12.5px] text-ink-500">还没有查重结果</p>
-              <p class="text-[11.5px] text-ink-400 mt-1">上面选一道题、点「开始查重」就行，几秒出结果</p>
+              <p class="text-[12px] text-ink-400 mt-1">上面选一道题、点「开始查重」就行，几秒出结果</p>
             </td>
           </tr>
         </tbody>
@@ -250,7 +250,7 @@ onMounted(async () => {
 
     <!-- 对比弹层 -->
     <div v-if="detailId" class="fixed inset-0 z-50 bg-ink-900/40 flex items-start justify-center overflow-auto p-4 lg:p-8" @click.self="closeDetail">
-      <div class="bg-white rounded shadow-xl w-full max-w-[1240px]">
+      <div class="bg-white rounded shadow-pop w-full max-w-[1240px]">
         <div class="flex items-center gap-3 px-4 py-3 border-b border-ink-100">
           <h3 class="text-[14px] font-medium text-ink-900">代码对比</h3>
           <template v-if="detail">
@@ -296,7 +296,7 @@ onMounted(async () => {
               <pre
                 v-for="(seg, i) in detail.sharedCodes"
                 :key="i"
-                class="rounded-sm bg-ink-50 border border-ink-100 px-2.5 py-1.5 text-[11.5px] leading-5 font-mono text-ink-700 whitespace-pre-wrap break-all"
+                class="rounded-sm bg-ink-50 border border-ink-100 px-2.5 py-1.5 text-[12px] leading-5 font-mono text-ink-700 whitespace-pre-wrap break-all"
               >{{ seg }}</pre>
             </div>
           </div>

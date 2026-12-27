@@ -4,11 +4,11 @@ defineProps<{ name: string; active?: boolean; clickable?: boolean }>()
 
 <template>
   <span
-    class="inline-flex items-center h-6 px-2 rounded-md text-xs whitespace-nowrap border transition"
+    class="inline-flex items-center h-5 px-1.5 rounded-[3px] text-[11px] whitespace-nowrap border transition-colors"
     :class="
       active
-        ? 'bg-brand-50 text-brand-700 border-brand-300'
-        : 'bg-slate-50 text-slate-600 border-slate-200'
+        ? 'bg-brand-50 text-brand-700 border-brand-200'
+        : 'bg-ink-50 text-ink-600 border-ink-200'
     "
     :style="clickable ? 'cursor:pointer' : ''"
   >

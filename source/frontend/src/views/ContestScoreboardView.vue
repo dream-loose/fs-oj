@@ -108,30 +108,30 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="px-4 lg:px-6 py-4">
+  <div class="page-wrap">
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
       <div>
-        <div class="flex items-center gap-2 text-xs text-slate-400">
+        <div class="flex items-center gap-2 text-xs text-ink-400">
           <router-link :to="`/contests/${contestId}`" class="hover:text-brand-600">比赛详情</router-link>
           <span>/</span>
           <span>实时榜单</span>
         </div>
-        <h1 class="mt-1 text-lg font-semibold text-slate-900">{{ contest?.title || '榜单' }}</h1>
-        <p class="flex flex-wrap items-center gap-2 text-xs text-slate-400 mt-1">
+        <h1 class="mt-1 text-lg font-semibold text-ink-900">{{ contest?.title || '榜单' }}</h1>
+        <p class="flex flex-wrap items-center gap-2 text-xs text-ink-400 mt-1">
           <span>{{ board?.rule }} 赛制 · 共 {{ board?.total || 0 }} 人</span>
-          <span class="text-slate-300">·</span>
+          <span class="text-ink-300">·</span>
           <span v-if="live" class="flex items-center gap-1 text-emerald-600">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>实时
           </span>
-          <span v-else class="text-slate-400">{{ autoRefresh ? '自动刷新' : '已暂停' }}</span>
-          <span class="text-slate-300">·</span>
+          <span v-else class="text-ink-400">{{ autoRefresh ? '自动刷新' : '已暂停' }}</span>
+          <span class="text-ink-300">·</span>
           <span>更新于 {{ updatedAt || '—' }}</span>
-          <span v-if="contest?.status === 'running'" class="text-slate-300">·</span>
+          <span v-if="contest?.status === 'running'" class="text-ink-300">·</span>
           <span v-if="contest?.status === 'running'">距结束 {{ countdown }}</span>
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <label class="flex items-center gap-1.5 text-xs text-slate-500">
+        <label class="flex items-center gap-1.5 text-xs text-ink-500">
           <input v-model="autoRefresh" type="checkbox" class="accent-brand-600" />
           自动更新
         </label>
@@ -155,14 +155,14 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-if="loading" class="card card-pad text-center py-16 text-sm text-slate-400">加载中…</div>
+    <div v-if="loading" class="card card-pad text-center py-16 text-sm text-ink-400">加载中…</div>
 
     <template v-else-if="board">
       <ScoreboardTable :board="board" :highlight-user-id="auth.user?.id" />
-      <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-400">
+      <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink-400">
         <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-50 border border-emerald-200"></span>通过</span>
         <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-50 border border-rose-200"></span>失败次数</span>
-        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-slate-100 border border-slate-200"></span>封榜隐藏</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-ink-100 border border-ink-200"></span>封榜隐藏</span>
         <span class="ml-auto">当前账号在榜上的行已高亮</span>
       </div>
     </template>

@@ -50,26 +50,28 @@ async function logout() {
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 h-14 bg-white border-b border-ink-200">
-    <div class="h-full px-3 lg:px-4 flex items-center gap-3">
+  <header class="sticky top-0 z-30 h-14 bg-white border-b border-ink-200 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+    <div class="h-full px-3 lg:px-5 flex items-center gap-2.5">
       <!-- 侧栏开关：宽屏收起成图标条，窄屏拉出抽屉 -->
       <button
-        class="w-8 h-8 grid place-items-center rounded text-ink-500 hover:bg-ink-50 hover:text-brand-700"
+        class="w-8 h-8 grid place-items-center rounded-[4px] border border-transparent text-ink-500 hover:bg-ink-100 hover:text-ink-900 transition-colors"
         :title="ui.sidebarPinned ? '取消钉住侧栏（恢复鼠标移入才显示）' : '钉住侧栏'"
         @click="ui.toggleSidebar()"
       >
         <AppIcon name="menu" size="w-[18px] h-[18px]" />
       </button>
 
-      <router-link to="/" class="flex items-center gap-2 shrink-0">
+      <router-link to="/" class="flex items-center gap-2 shrink-0 rounded-[4px] py-1 pl-1 pr-2 hover:bg-ink-50 transition-colors">
         <img src="/logo.png" alt="FS OJ" class="w-8 h-8 object-contain" />
-        <span class="font-semibold text-[15px] text-brand-700 tracking-tight">FS OJ</span>
+        <span class="hidden sm:flex flex-col leading-none">
+          <span class="text-[16px] font-bold tracking-[-0.01em] text-brand-700">FS OJ</span>
+          <span class="mt-1 text-[9.5px] font-medium tracking-[0.14em] text-ink-400">LOCAL JUDGE</span>
+        </span>
       </router-link>
-
 
       <span
         v-if="USE_MOCK"
-        class="hidden md:inline-flex items-center h-5 px-1.5 rounded-sm text-[10px] bg-amber-50 text-amber-600 border border-amber-200"
+        class="hidden md:inline-flex items-center h-5 px-1.5 rounded-[3px] text-[10px] font-medium bg-amber-50 text-amber-700 border border-amber-200"
         title="当前使用内置 mock 数据，未连接后端"
       >
         MOCK
@@ -79,37 +81,51 @@ async function logout() {
 
       <!-- 搜索：窄屏收成图标 -->
       <div class="hidden md:block relative">
-        <AppIcon name="search" size="w-3.5 h-3.5" class="absolute left-2 top-1/2 -translate-y-1/2 text-ink-400" />
+        <AppIcon name="search" size="w-3.5 h-3.5" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" />
         <input
           v-model="keyword"
-          class="input w-56 !h-8 !pl-7 text-xs"
+          class="input w-60 !h-8 !pl-8 !pr-3 !text-[12.5px] !bg-ink-50 !border-transparent hover:!border-ink-200 focus:!bg-white"
           placeholder="搜索题目 / 讨论 / 用户"
           @keyup.enter="search"
         />
       </div>
-      <button class="md:hidden w-8 h-8 grid place-items-center rounded text-ink-500 hover:bg-ink-50" @click="searchOpen = !searchOpen">
+      <button
+        class="md:hidden w-8 h-8 grid place-items-center rounded-[4px] border border-transparent text-ink-500 hover:bg-ink-100 hover:text-ink-900 transition-colors"
+        title="搜索"
+        @click="searchOpen = !searchOpen"
+      >
         <AppIcon name="search" size="w-[17px] h-[17px]" />
       </button>
 
       <template v-if="auth.isLoggedIn">
         <NotificationBell />
 
+        <div class="hidden sm:block h-5 w-px bg-ink-200"></div>
+
         <div class="relative" @mouseleave="closeMenuSoon" @mouseenter="cancelMenuClose">
-          <button class="flex items-center gap-1.5 pl-1 pr-1.5 py-1 rounded hover:bg-ink-50" @click="menuOpen = !menuOpen">
-            <span class="w-7 h-7 rounded-full bg-brand-600 text-white grid place-items-center text-xs font-semibold overflow-hidden">
+          <button
+            class="flex items-center gap-1.5 h-9 pl-1 pr-2 rounded-[4px] border border-transparent hover:bg-ink-50 hover:border-ink-200 transition-colors"
+            @click="menuOpen = !menuOpen"
+          >
+            <span class="w-7 h-7 rounded-full bg-brand-600 text-white grid place-items-center text-[12px] font-semibold overflow-hidden ring-1 ring-ink-200 shrink-0">
               <img v-if="auth.user?.avatarUrl" :src="assetUrl(auth.user.avatarUrl)" alt="" class="w-full h-full object-cover" />
               <template v-else>{{ (auth.user?.nickname || 'U').slice(0, 1) }}</template>
             </span>
-            <span class="text-[13px] hidden sm:inline max-w-[88px] truncate" :class="auth.user?.cheatMark ? 'text-amber-800 font-medium' : 'text-ink-700'">{{ auth.user?.nickname }}</span>
+            <span class="text-[13px] font-medium hidden sm:inline max-w-[96px] truncate" :class="auth.user?.cheatMark ? 'text-amber-800' : 'text-ink-800'">{{ auth.user?.nickname }}</span>
             <UserTag :role="auth.user?.role" :cheat="auth.user?.cheatMark" />
+            <AppIcon name="chevron-down" size="w-3 h-3" class="hidden sm:block text-ink-400" />
           </button>
-          <div v-if="menuOpen" class="absolute right-0 top-full pt-1 z-40" @mouseenter="cancelMenuClose" @mouseleave="closeMenuSoon">
-            <div class="w-44 card py-1 shadow-pop">
-            <router-link :to="`/u/${auth.user?.username}`" class="block px-3 py-2 text-[13px] hover:bg-ink-50">个人主页</router-link>
-            <router-link to="/settings" class="block px-3 py-2 text-[13px] hover:bg-ink-50">账号设置</router-link>
-            <router-link v-if="auth.isAdmin" to="/admin" class="block px-3 py-2 text-[13px] hover:bg-ink-50">管理后台</router-link>
-            <div class="h-px bg-ink-100 my-1"></div>
-            <button class="w-full text-left px-3 py-2 text-[13px] text-rose-600 hover:bg-rose-50" @click="logout">退出登录</button>
+          <div v-if="menuOpen" class="absolute right-0 top-full pt-1.5 z-40" @mouseenter="cancelMenuClose" @mouseleave="closeMenuSoon">
+            <div class="w-48 card py-1.5 shadow-pop">
+              <div class="px-3 py-2 mb-1 border-b border-ink-100">
+                <p class="text-[12.5px] font-medium text-ink-800 truncate">{{ auth.user?.nickname }}</p>
+                <p class="mt-0.5 text-[11px] text-ink-400 font-mono truncate">@{{ auth.user?.username }}</p>
+              </div>
+              <router-link :to="`/u/${auth.user?.username}`" class="flex items-center gap-2 mx-1 px-2.5 h-8 rounded-[3px] text-[13px] text-ink-700 hover:bg-ink-50">个人主页</router-link>
+              <router-link to="/settings" class="flex items-center gap-2 mx-1 px-2.5 h-8 rounded-[3px] text-[13px] text-ink-700 hover:bg-ink-50">账号设置</router-link>
+              <router-link v-if="auth.isAdmin" to="/admin" class="flex items-center gap-2 mx-1 px-2.5 h-8 rounded-[3px] text-[13px] text-ink-700 hover:bg-ink-50">管理后台</router-link>
+              <div class="h-px bg-ink-100 my-1.5"></div>
+              <button class="flex items-center gap-2 w-[calc(100%_-_8px)] mx-1 px-2.5 h-8 rounded-[3px] text-left text-[13px] text-rose-600 hover:bg-rose-50" @click="logout">退出登录</button>
             </div>
           </div>
         </div>
@@ -120,7 +136,7 @@ async function logout() {
       </template>
     </div>
 
-    <div v-if="searchOpen" class="md:hidden px-3 pb-2 bg-white border-b border-ink-100">
+    <div v-if="searchOpen" class="md:hidden px-3 py-2 bg-white border-t border-ink-100">
       <input
         v-model="keyword"
         class="input w-full"
