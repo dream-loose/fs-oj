@@ -2,6 +2,10 @@
 import { onMounted, ref } from 'vue'
 import { adminApi } from '@/api/admin'
 import Pagination from '@/components/common/Pagination.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppModal from '@/components/common/AppModal.vue'
 import { fmtDate, formatUid } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
@@ -97,105 +101,107 @@ onMounted(load)
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h2 class="section-title">用户管理</h2>
-        <p class="text-xs text-ink-400 mt-1">共 {{ total }} 个账号</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <input v-model="keyword" class="input w-56" placeholder="用户名 / 昵称 / UID（如 000002）" @keyup.enter="(page = 1), load()" />
+    <PageHeader title="用户管理">
+      <template #title-extra>
+        <span class="chip chip-outline num">{{ total }} 个账号</span>
+      </template>
+      <template #actions>
+        <input
+          v-model="keyword"
+          class="input !h-8 w-64"
+          placeholder="用户名 / 昵称 / UID（如 000002）"
+          @keyup.enter="(page = 1), load()"
+        />
         <button class="btn btn-ghost btn-sm" @click="(page = 1), load()">搜索</button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <div class="card overflow-hidden">
-      <table class="table-base">
-        <thead>
-          <tr>
-            <th class="!w-20">UID</th>
-            <th class="!w-40">用户名</th>
-            <th class="whitespace-nowrap">昵称</th>
-            <th class="!w-24">角色</th>
-            <th class="!w-24 text-center">通过</th>
-            <th class="!w-24 text-center">提交</th>
-            <th class="!w-32">状态</th>
-            <th class="!w-40">注册时间</th>
-            <th class="!w-64 text-right">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="u in list" :key="u.id">
-            <td class="font-mono text-xs text-ink-400">{{ formatUid(u.id) }}</td>
-            <td class="text-sm">
-              <router-link :to="`/u/${u.username}`" class="text-ink-700 hover:text-brand-700 hover:underline">{{ u.username }}</router-link>
-            </td>
-            <td class="text-sm text-ink-600 whitespace-nowrap">{{ u.nickname }}</td>
-            <td class="whitespace-nowrap">
-              <span class="chip" :class="u.role === 'admin' ? '!bg-violet-50 !text-violet-600' : ''">
-                {{ u.role === 'admin' ? '管理员' : '普通用户' }}
-              </span>
-              <span v-if="u.isSuper" class="chip !bg-amber-50 !text-amber-700 !text-[10px] ml-1">超级</span>
-              <span v-if="(u as any).cheatMark" class="chip !bg-amber-800 !text-white !text-[10px] ml-1">作弊者</span>
-            </td>
-            <td class="text-center text-xs font-mono">{{ u.solvedCount }}</td>
-            <td class="text-center text-xs font-mono">{{ u.submitCount }}</td>
-            <td>
-              <span class="text-xs" :class="u.isBanned ? 'text-rose-600' : 'text-emerald-600'">{{ u.isBanned ? '已封禁' : '正常' }}</span>
-            </td>
-            <td class="text-xs text-ink-400">{{ fmtDate(u.createdAt) }}</td>
-            <td class="text-right">
-              <div class="inline-flex gap-1 whitespace-nowrap">
-                <!-- 角色变更只有超级账号能做：普通管理员连按钮都不显示 -->
-                <template v-if="auth.user?.isSuper">
-                  <span v-if="u.isSuper" class="btn btn-ghost btn-sm !h-7 !px-2 opacity-40 cursor-not-allowed" title="超级账号不能改">
-                    超级账号
-                  </span>
-                  <button v-else class="btn btn-ghost btn-sm !h-7 !px-2" @click="changeRole(u)">
-                    {{ u.role === 'admin' ? '降为普通' : '设为管理' }}
-                  </button>
-                </template>
-                <button class="btn btn-ghost btn-sm !h-7 !px-2" @click="makeResetCode(u)">生成重置码</button>
-                <button
-                  v-if="(u as any).cheatMark"
-                  class="btn btn-ghost btn-sm !h-7 !px-2"
-                  @click="toggleCheat(u)"
-                >撤销棕名</button>
-                <button
-                  v-else
-                  class="btn btn-ghost btn-sm !h-7 !px-2 text-amber-700"
-                  @click="toggleCheat(u)"
-                >标记作弊</button>
-                <button class="btn btn-danger btn-sm !h-7 !px-2" @click="toggleBan(u)">{{ u.isBanned ? '解封' : '封禁' }}</button>
-              </div>
-            </td>
-          </tr>
-          <tr v-if="!loading && !list.length"><td colspan="10" class="text-center text-sm text-ink-400 py-10">没有用户</td></tr>
-          <tr v-if="loading"><td colspan="10" class="text-center text-sm text-ink-400 py-10">加载中…</td></tr>
-        </tbody>
-      </table>
+      <DataTable
+        :columns="[
+          { key: 'id', label: 'UID', width: '96px', mono: true },
+          { key: 'username', label: '用户名', width: '160px' },
+          { key: 'nickname', label: '昵称' },
+          { key: 'role', label: '角色', width: '184px' },
+          { key: 'solvedCount', label: '通过', width: '80px', align: 'center', mono: true },
+          { key: 'submitCount', label: '提交', width: '80px', align: 'center', mono: true },
+          { key: 'status', label: '状态', width: '96px' },
+          { key: 'createdAt', label: '注册时间', width: '176px' },
+          { key: 'actions', label: '操作', width: '352px', align: 'right' }
+        ]"
+        :rows="list"
+      >
+        <template #cell-id="{ row }">
+          <span class="font-mono text-[12px] text-ink-400">{{ formatUid(row.id) }}</span>
+        </template>
+        <template #cell-username="{ row }">
+          <router-link :to="`/u/${row.username}`" class="item-title hover:text-brand-700">{{ row.username }}</router-link>
+        </template>
+        <template #cell-nickname="{ row }">
+          <span class="text-[13px] text-ink-600 whitespace-nowrap">{{ row.nickname }}</span>
+        </template>
+        <template #cell-role="{ row }">
+          <span class="badge" :class="row.role === 'admin' ? 'badge-violet' : 'badge-gray'">
+            {{ row.role === 'admin' ? '管理员' : '普通用户' }}
+          </span>
+          <span v-if="row.isSuper" class="badge badge-amber ml-1">超级</span>
+          <span v-if="(row as any).cheatMark" class="badge badge-red ml-1">作弊者</span>
+        </template>
+        <template #cell-solvedCount="{ row }">
+          <span class="text-[12px] text-ink-700 num">{{ row.solvedCount }}</span>
+        </template>
+        <template #cell-submitCount="{ row }">
+          <span class="text-[12px] text-ink-700 num">{{ row.submitCount }}</span>
+        </template>
+        <template #cell-status="{ row }">
+          <span class="badge" :class="row.isBanned ? 'badge-red' : 'badge-green'">{{ row.isBanned ? '已封禁' : '正常' }}</span>
+        </template>
+        <template #cell-createdAt="{ row }">
+          <span class="table-time">{{ fmtDate(row.createdAt) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="action-group justify-end">
+            <template v-if="auth.user?.isSuper">
+              <span v-if="row.isSuper" class="action-btn opacity-40 cursor-not-allowed" title="超级账号不能改">超级账号</span>
+              <button v-else class="action-btn" @click="changeRole(row)">
+                {{ row.role === 'admin' ? '降为普通' : '设为管理' }}
+              </button>
+            </template>
+            <button class="action-btn" @click="makeResetCode(row)">生成重置码</button>
+            <button v-if="(row as any).cheatMark" class="action-btn" @click="toggleCheat(row)">撤销棕名</button>
+            <button v-else class="action-btn !text-amber-700" @click="toggleCheat(row)">标记作弊</button>
+            <button class="action-btn action-btn-danger" @click="toggleBan(row)">{{ row.isBanned ? '解封' : '封禁' }}</button>
+          </div>
+        </template>
+        <template #empty>
+          <p v-if="loading" class="py-10 text-center text-[13px] text-ink-400">加载中…</p>
+          <EmptyState v-else icon="user" title="没有用户" compact />
+        </template>
+      </DataTable>
     </div>
 
     <Pagination :page="page" :page-size="pageSize" :total="total" @update:page="(p) => ((page = p), load())" />
 
     <!-- 重置码弹窗：管理员只经手码，密码由对方自己设置 -->
-    <div v-if="resetInfo" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4 py-6 overflow-y-auto" @click.self="resetInfo = null">
-      <div class="w-full max-w-sm rounded-[5px] bg-white shadow-pop p-5 space-y-4">
+    <AppModal :open="!!resetInfo" title="重置码" width="420px" @update:open="resetInfo = null">
+      <div v-if="resetInfo" class="space-y-4">
         <div>
-          <h3 class="text-sm font-medium text-ink-900">给 {{ resetInfo.username }} 的重置码</h3>
-          <p class="mt-1 text-[12px] text-ink-400">
+          <h3 class="text-[14px] font-semibold text-ink-900">给 {{ resetInfo.username }} 的重置码</h3>
+          <p class="mt-1 text-[12px] text-ink-500">
             {{ resetInfo.minutes }} 分钟内有效、只能用一次。发给他之后，他自己在「忘记密码 → 用重置码」里设置新密码，你不会看到新密码。
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <code class="flex-1 text-center text-lg font-mono tracking-[0.15em] py-2.5 rounded-[4px] bg-ink-50 border border-ink-200 text-ink-800">
+          <code class="flex-1 text-center text-[18px] font-mono tracking-[0.15em] py-2.5 rounded-xl bg-ink-50 border border-ink-200 text-ink-800">
             {{ resetInfo.code }}
           </code>
           <button class="btn btn-ghost btn-sm !h-10" @click="copyCode">{{ copied ? '已复制' : '复制' }}</button>
         </div>
-        <div class="flex justify-end">
-          <button class="btn btn-primary btn-sm" @click="resetInfo = null">知道了</button>
-        </div>
       </div>
-    </div>
+      <template #footer>
+        <button class="btn btn-primary btn-sm" @click="resetInfo = null">知道了</button>
+      </template>
+    </AppModal>
   </div>
 </template>
+

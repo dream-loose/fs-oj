@@ -2,16 +2,14 @@
 const PRIMARY_KEY = 'fs_oj_theme_primary'
 const BG_KEY = 'fs_oj_theme_bg'
 
-export const DEFAULT_PRIMARY = '#0f8a58'
+export const DEFAULT_PRIMARY = '#1e6fd9'
 
 export const PRESET_COLORS: { name: string; hex: string }[] = [
-  { name: '洛谷绿', hex: '#0f8a58' },
+  { name: '科技蓝', hex: '#1e6fd9' },
+  { name: '深海蓝', hex: '#0f4c9a' },
   { name: '天空蓝', hex: '#2563eb' },
-  { name: '紫罗兰', hex: '#7c3aed' },
   { name: '青碧', hex: '#0d9488' },
-  { name: '珊瑚红', hex: '#e11d48' },
-  { name: '琥珀', hex: '#d97706' },
-  { name: '玫粉', hex: '#db2777' },
+  { name: '紫罗兰', hex: '#7c3aed' },
   { name: '石墨', hex: '#334155' }
 ]
 

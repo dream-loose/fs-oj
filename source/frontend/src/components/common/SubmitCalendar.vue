@@ -118,7 +118,7 @@ const activeDays = computed(() => props.days.filter((d) => d.count > 0).length)
         <span
           v-for="(w, i) in WEEK_LABEL"
           :key="w"
-          class="h-[12px] leading-[12px] text-[10px] text-ink-400 w-[13px] shrink-0"
+          class="h-[12px] leading-[12px] text-[12px] text-ink-400 w-[14px] shrink-0"
         >{{ i % 2 === 0 ? w : '' }}</span>
       </div>
 
@@ -128,7 +128,7 @@ const activeDays = computed(() => props.days.filter((d) => d.count > 0).length)
           <span
             v-for="c in columns"
             :key="'m' + c.key"
-            class="w-[12px] shrink-0 text-[10px] text-ink-400 whitespace-nowrap overflow-visible"
+            class="w-[12px] shrink-0 text-[12px] text-ink-400 whitespace-nowrap overflow-visible"
           >{{ c.monthLabel }}</span>
         </div>
 
@@ -137,12 +137,12 @@ const activeDays = computed(() => props.days.filter((d) => d.count > 0).length)
             <div
               v-for="cell in c.cells"
               :key="cell.date"
-              class="group relative w-[12px] h-[12px] rounded-[2px]"
+              class="group relative w-[12px] h-[12px] rounded-lg"
               :class="[cell.future ? 'bg-transparent' : LEVEL_CLASS[level(cell.count)], !cell.future && cell.count ? 'hover:ring-1 hover:ring-ink-900/30' : '']"
             >
               <template v-if="!cell.future">
                 <span
-                  class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-20 hidden group-hover:block whitespace-nowrap rounded-sm bg-ink-900/90 px-2 py-1 text-[11px] leading-4 text-white shadow-pop"
+                  class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1 z-20 hidden group-hover:block whitespace-nowrap rounded-lg bg-ink-900/90 px-2.5 py-1.5 text-[12px] leading-4 text-white shadow-pop"
                 >
                   {{ cell.date }} · <template v-if="cell.count">{{ cell.count }} 次提交，通过 {{ cell.ac }} 次</template><template v-else>没有提交</template>
                 </span>
@@ -166,19 +166,19 @@ const activeDays = computed(() => props.days.filter((d) => d.count > 0).length)
     <!-- 右侧：汇总数字 -->
     <div class="flex flex-wrap gap-x-8 gap-y-3 lg:ml-auto lg:pt-1">
       <div>
-        <p class="text-[11px] text-ink-400">近 {{ weeks }} 周提交</p>
+        <p class="text-[12px] text-ink-400">近 {{ weeks }} 周提交</p>
         <p class="mt-0.5 text-[20px] leading-6 font-semibold text-ink-900 tabular-nums">{{ total }}</p>
       </div>
       <div>
-        <p class="text-[11px] text-ink-400">通过</p>
+        <p class="text-[12px] text-ink-400">通过</p>
         <p class="mt-0.5 text-[20px] leading-6 font-semibold text-brand-700 tabular-nums">{{ acTotal }}</p>
       </div>
       <div>
-        <p class="text-[11px] text-ink-400">有提交的天数</p>
+        <p class="text-[12px] text-ink-400">有提交的天数</p>
         <p class="mt-0.5 text-[20px] leading-6 font-semibold text-ink-900 tabular-nums">{{ activeDays }}</p>
       </div>
       <div>
-        <p class="text-[11px] text-ink-400">最长连续</p>
+        <p class="text-[12px] text-ink-400">最长连续</p>
         <p class="mt-0.5 text-[20px] leading-6 font-semibold text-ink-900 tabular-nums">{{ streak }}<span class="text-[12px] font-normal text-ink-400 ml-0.5">天</span></p>
       </div>
     </div>

@@ -5,6 +5,9 @@ import { useUiStore } from '@/stores/ui'
 import type { Ticket } from '@/types'
 import { fmtDate } from '@/utils/format'
 import EmptyState from '@/components/common/EmptyState.vue'
+import AppModal from '@/components/common/AppModal.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import CardGrid from '@/components/common/CardGrid.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
 
 const ui = useUiStore()
@@ -161,25 +164,23 @@ const actionText: Record<string, string> = {
 
 <template>
   <div class="page-wrap">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">我的工单</h1>
-        <p class="page-subtitle">举报违规、申诉、提建议都在这里，管理员处理后会发站内通知</p>
-      </div>
-      <button class="btn btn-primary" @click="openDialog('report')">
-        <AppIcon name="plus" size="w-[15px] h-[15px]" class="shrink-0" />
-        提交工单
-      </button>
-    </div>
+    <PageHeader title="我的工单">
+      <template #actions>
+        <button class="btn btn-primary" @click="openDialog('report')">
+          <AppIcon name="plus" size="w-[15px] h-[15px]" class="shrink-0" />
+          提交工单
+        </button>
+      </template>
+    </PageHeader>
 
-    <div class="mt-4 grid sm:grid-cols-3 gap-2.5">
+    <CardGrid :min="260" gap="12px">
       <button
         v-for="k in KINDS"
         :key="k.key"
-        class="card card-hover p-3.5 text-left flex items-start gap-3"
+        class="card card-hover p-4 text-left flex items-start gap-3"
         @click="openDialog(k.key)"
       >
-        <span class="w-8 h-8 shrink-0 rounded-[5px] grid place-items-center ring-1" :class="k.tone">
+        <span class="w-8 h-8 shrink-0 rounded-xl grid place-items-center ring-1" :class="k.tone">
           <AppIcon :name="k.icon" size="w-4 h-4" />
         </span>
         <span class="min-w-0 flex-1">
@@ -190,18 +191,18 @@ const actionText: Record<string, string> = {
           <span class="mt-0.5 block text-[12px] leading-5 text-ink-500 truncate">{{ k.desc }}</span>
         </span>
       </button>
-    </div>
+    </CardGrid>
 
-    <div class="card mt-3 overflow-hidden">
+    <div class="card mt-4 overflow-hidden">
       <div class="flex items-center gap-1 px-2 border-b border-ink-100">
         <button class="tab" :class="{ 'tab-active': tab === 'all' }" @click="tab = 'all'">
-          全部 <span class="ml-1 text-[11px] text-ink-400 tabular-nums">{{ list.length }}</span>
+          全部 <span class="ml-1 num text-[12px] text-ink-400">{{ list.length }}</span>
         </button>
         <button class="tab" :class="{ 'tab-active': tab === 'open' }" @click="tab = 'open'">
-          进行中 <span class="ml-1 text-[11px] text-ink-400 tabular-nums">{{ openCount }}</span>
+          进行中 <span class="ml-1 num text-[12px] text-ink-400">{{ openCount }}</span>
         </button>
         <button class="tab" :class="{ 'tab-active': tab === 'done' }" @click="tab = 'done'">
-          已结案 <span class="ml-1 text-[11px] text-ink-400 tabular-nums">{{ list.length - openCount }}</span>
+          已结案 <span class="ml-1 num text-[12px] text-ink-400">{{ list.length - openCount }}</span>
         </button>
       </div>
 
@@ -211,22 +212,21 @@ const actionText: Record<string, string> = {
         v-else-if="!filtered.length"
         icon="mail"
         :title="list.length ? '这个状态下没有工单' : '还没有工单'"
-        :desc="list.length ? '' : '看到别人抄代码、骂人，或者有建议，都可以在上面提一单'"
       >
         <button v-if="!list.length" class="btn btn-ghost btn-sm" @click="openDialog('report')">提交第一张工单</button>
       </EmptyState>
 
       <ul v-else class="divide-y divide-ink-100">
-        <li v-for="t in filtered" :key="t.id" class="px-4 py-3.5 hover:bg-ink-50/50 transition-colors">
+        <li v-for="t in filtered" :key="t.id" class="px-4 py-3.5 hover:bg-brand-50/40 transition-colors duration-150">
           <div class="flex items-start gap-3">
             <div class="min-w-0 flex-1 cursor-pointer" @click="expanded = expanded === t.id ? null : t.id">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="badge badge-gray">{{ kindName[t.kind] }}</span>
                 <span class="badge badge-gray">{{ catName[t.category] || t.category }}</span>
                 <span class="badge" :class="statusCls(t.status)">{{ statusName[t.status] }}</span>
-                <span class="text-[12px] text-ink-400 tabular-nums">#{{ t.id }}</span>
+                <span class="num text-[12px] text-ink-400">#{{ t.id }}</span>
                 <span class="text-[12px] text-ink-400">发起人 {{ t.reporterName || '我' }}</span>
-                <span class="text-[12px] text-ink-400 tabular-nums">{{ fmtDate(t.createdAt) }}</span>
+                <span class="num text-[12px] text-ink-400">{{ fmtDate(t.createdAt) }}</span>
                 <span v-if="t.handlerName" class="text-[12px] text-brand-700">负责人 {{ t.handlerName }}</span>
               </div>
 
@@ -249,32 +249,43 @@ const actionText: Record<string, string> = {
             <p class="text-[13px] leading-6 text-ink-700 whitespace-pre-wrap">{{ t.content }}</p>
 
             <div class="inner-panel grid grid-cols-2 sm:grid-cols-3 gap-2.5 px-3 py-2.5">
-              <div><span class="stat-label">主题</span><div class="text-[12.5px] text-ink-700 mt-0.5 truncate">{{ t.title }}</div></div>
-              <div><span class="stat-label">发起人</span><div class="text-[12.5px] text-ink-700 mt-0.5">{{ t.reporterName || '我' }}</div></div>
-              <div><span class="stat-label">负责人</span><div class="text-[12.5px] mt-0.5" :class="t.handlerName ? 'text-brand-700' : 'text-ink-400'">{{ t.handlerName || '还没人承接' }}</div></div>
-              <div><span class="stat-label">关联对象</span><div class="text-[12.5px] text-ink-700 mt-0.5">{{ targetText(t) || '未指定' }}</div></div>
-              <div><span class="stat-label">提交时间</span><div class="text-[12.5px] text-ink-700 mt-0.5 tabular-nums">{{ fmtDate(t.createdAt) }}</div></div>
+              <div><span class="stat-label">主题</span><div class="mt-0.5 truncate text-[12.5px] text-ink-700">{{ t.title }}</div></div>
+              <div><span class="stat-label">发起人</span><div class="mt-0.5 text-[12.5px] text-ink-700">{{ t.reporterName || '我' }}</div></div>
+              <div>
+                <span class="stat-label">负责人</span>
+                <div class="mt-0.5 text-[12.5px]" :class="t.handlerName ? 'text-brand-700' : 'text-ink-400'">
+                  {{ t.handlerName || '还没人承接' }}
+                </div>
+              </div>
+              <div>
+                <span class="stat-label">关联对象</span>
+                <div class="mt-0.5 text-[12.5px] text-ink-700">{{ targetText(t) || '未指定' }}</div>
+              </div>
+              <div>
+                <span class="stat-label">提交时间</span>
+                <div class="num mt-0.5 text-[12.5px] text-ink-700">{{ fmtDate(t.createdAt) }}</div>
+              </div>
             </div>
 
             <div
               v-if="t.status === 'withdrawn'"
-              class="rounded-[4px] border border-ink-200 bg-ink-50 px-3 py-2.5 text-[12.5px] text-ink-500"
+              class="rounded-xl border border-ink-200 bg-ink-50 px-3 py-2.5 text-[12.5px] text-ink-500"
             >
               这张工单已撤回，管理员不会看到。
             </div>
 
             <div
               v-else-if="t.status === 'resolved' || t.status === 'rejected'"
-              class="rounded-[4px] border px-3 py-2.5"
+              class="rounded-xl border px-3 py-2.5"
               :class="t.status === 'resolved' ? 'bg-brand-50/60 border-brand-200' : 'bg-rose-50/60 border-rose-200'"
             >
-              <div class="flex items-center gap-2 text-[12px] mb-1">
+              <div class="mb-1 flex items-center gap-2 text-[12px]">
                 <span class="badge" :class="statusCls(t.status)">{{ statusName[t.status] }}</span>
                 <span class="text-ink-500">{{ t.handlerName || '管理员' }}</span>
-                <span class="text-ink-400 tabular-nums">{{ fmtDate(t.handledAt) }}</span>
+                <span class="num text-ink-400">{{ fmtDate(t.handledAt) }}</span>
               </div>
               <p class="text-[13px] leading-6 text-ink-700 whitespace-pre-wrap">{{ t.reply || '无补充说明' }}</p>
-              <p v-if="t.creditAction" class="text-[12px] text-ink-500 mt-1">处理方式：{{ actionText[t.creditAction] }}</p>
+              <p v-if="t.creditAction" class="mt-1 text-[12px] text-ink-500">处理方式：{{ actionText[t.creditAction] }}</p>
             </div>
 
             <p v-else class="text-[12.5px] text-ink-500">
@@ -285,77 +296,68 @@ const actionText: Record<string, string> = {
       </ul>
     </div>
 
-    <div v-if="show" class="fixed inset-0 z-50 bg-black/30 flex items-start justify-center p-4 overflow-y-auto" @click.self="show = false">
-      <div class="card shadow-pop w-full max-w-lg my-8">
-        <div class="panel-head">
-          <span class="panel-title">提交工单</span>
-          <button class="w-7 h-7 grid place-items-center rounded-[4px] text-ink-400 hover:bg-ink-100 hover:text-ink-700" @click="show = false">
-            <AppIcon name="close" size="w-4 h-4" />
-          </button>
+    <AppModal v-model:open="show" title="提交工单" width="560px">
+      <div class="space-y-3.5">
+        <div>
+          <label class="label">类型</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button
+              v-for="k in KINDS"
+              :key="k.key"
+              class="h-9 rounded-xl border text-[13px] transition-colors duration-150"
+              :class="form.kind === k.key ? 'border-brand-500 bg-brand-50 text-brand-700 font-medium' : 'border-ink-200 text-ink-600 hover:bg-ink-50'"
+              @click="pickKind(k.key)"
+            >
+              {{ k.name }}
+            </button>
+          </div>
         </div>
 
-        <div class="p-4 space-y-3.5">
-          <div>
-            <label class="label">类型</label>
-            <div class="grid grid-cols-3 gap-2">
-              <button
-                v-for="k in KINDS"
-                :key="k.key"
-                class="h-8 rounded-[4px] border text-[13px] transition-colors"
-                :class="form.kind === k.key ? 'border-brand-500 bg-brand-50 text-brand-700 font-medium' : 'border-ink-200 text-ink-600 hover:bg-ink-50'"
-                @click="pickKind(k.key)"
-              >
-                {{ k.name }}
-              </button>
-            </div>
-          </div>
+        <div>
+          <label class="label">分类</label>
+          <select v-model="form.category" class="select w-full">
+            <option v-for="c in (CATS[form.kind] || CATS.report)" :key="c.key" :value="c.key">{{ c.label }}</option>
+          </select>
+        </div>
 
+        <div>
+          <label class="label">标题</label>
+          <input v-model="form.title" class="input w-full" maxlength="60" />
+        </div>
+
+        <div>
+          <label class="label">情况说明</label>
+          <textarea v-model="form.content" class="textarea h-28 resize-none" maxlength="2000"></textarea>
+          <p class="num mt-1 text-right text-[12px] text-ink-400">{{ form.content.length }} / 2000</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="label">分类</label>
-            <select v-model="form.category" class="select w-full">
-              <option v-for="c in (CATS[form.kind] || CATS.report)" :key="c.key" :value="c.key">{{ c.label }}</option>
+            <label class="label">关联对象</label>
+            <select v-model="form.targetType" class="select w-full">
+              <option value="">不指定</option>
+              <option value="user">用户</option>
+              <option value="problem">题目</option>
+              <option value="submission">提交</option>
+              <option value="contest">比赛</option>
             </select>
           </div>
-
-          <div>
-            <label class="label">标题</label>
-            <input v-model="form.title" class="input w-full" maxlength="60" />
+          <div class="col-span-2">
+            <label class="label">对象标识</label>
+            <input
+              v-model="form.targetLabel"
+              class="input w-full"
+              :disabled="!form.targetType"
+              :placeholder="form.targetType ? targetPlaceholder : '先选关联对象'"
+            />
           </div>
-
-          <div>
-            <label class="label">情况说明</label>
-            <textarea v-model="form.content" class="textarea h-28 resize-none" maxlength="2000"></textarea>
-            <p class="mt-1 text-[11px] text-ink-400 text-right tabular-nums">{{ form.content.length }} / 2000</p>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label class="label">关联对象</label>
-              <select v-model="form.targetType" class="select w-full">
-                <option value="">不指定</option>
-                <option value="user">用户</option>
-                <option value="problem">题目</option>
-                <option value="submission">提交</option>
-                <option value="contest">比赛</option>
-              </select>
-            </div>
-            <div class="col-span-2">
-              <label class="label">对象标识</label>
-              <input
-                v-model="form.targetLabel"
-                class="input w-full"
-                :disabled="!form.targetType"
-                :placeholder="form.targetType ? targetPlaceholder : '先选关联对象'"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="px-4 py-3 border-t border-ink-100 flex justify-end gap-2">
-          <button class="btn btn-ghost" @click="show = false">取消</button>
-          <button class="btn btn-primary" :disabled="saving" @click="submit">{{ saving ? '提交中…' : '提交' }}</button>
         </div>
       </div>
-    </div>
+
+      <template #footer>
+        <button class="btn btn-ghost" @click="show = false">取消</button>
+        <button class="btn btn-primary" :disabled="saving" @click="submit">{{ saving ? '提交中…' : '提交' }}</button>
+      </template>
+    </AppModal>
   </div>
 </template>

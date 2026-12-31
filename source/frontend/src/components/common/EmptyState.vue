@@ -1,24 +1,26 @@
 <script setup lang="ts">
+/**
+ * 全站统一空状态：极简线性图标 + 一行主文案 + 必要时一个主按钮。
+ * 不再放第二行解释性小字。
+ */
 import AppIcon from '@/components/layout/AppIcon.vue'
 
 withDefaults(
   defineProps<{
     icon?: string
     title?: string
-    desc?: string
     compact?: boolean
   }>(),
-  { icon: 'inbox', title: '暂无内容', desc: '', compact: false }
+  { icon: 'inbox', title: '暂无内容', compact: false }
 )
 </script>
 
 <template>
-  <div class="flex flex-col items-center justify-center text-center px-6" :class="compact ? 'py-8' : 'py-12'">
-    <span class="w-10 h-10 rounded-[6px] bg-ink-100 text-ink-400 grid place-items-center mb-3">
-      <AppIcon :name="icon" size="w-[20px] h-[20px]" />
+  <div class="empty" :class="compact ? 'py-8' : 'py-12'">
+    <span class="empty-icon">
+      <AppIcon :name="icon" size="w-5 h-5" />
     </span>
-    <p class="text-[13px] font-medium text-ink-600">{{ title }}</p>
-    <p v-if="desc" class="mt-1 max-w-md text-[12px] leading-5 text-ink-400">{{ desc }}</p>
+    <p class="empty-title">{{ title }}</p>
     <div v-if="$slots.default" class="mt-3 flex flex-wrap items-center justify-center gap-2">
       <slot />
     </div>

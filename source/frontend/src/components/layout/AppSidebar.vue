@@ -88,7 +88,7 @@ const groups = computed<NavGroup[]>(() => {
   ]
 })
 
-// 桌面侧栏：平时是 56px 图标条（一直看得见），鼠标移入或钉住就展开成 196px，
+// 桌面侧栏：平时是 64px 图标条（一直看得见），鼠标移入或钉住就展开成 244px，
 // 展开时外层跟着变宽把正文推开，不会压住内容
 const hoverOpen = ref(false)
 const expanded = computed(() => ui.sidebarPinned || hoverOpen.value)
@@ -109,16 +109,16 @@ function isActive(item: NavItem) {
 </script>
 
 <template>
-  <!-- 桌面端：56px 图标条常驻，鼠标移入或钉住时展开为 196px 并把正文推开；顶栏按钮可钉住常显 -->
+  <!-- 桌面端：64px 图标条常驻，鼠标移入或钉住时展开为 244px 并把正文推开 -->
   <div
     class="hidden lg:block shrink-0 relative z-30 transition-[width] duration-200 ease-out"
-    :style="{ width: expanded ? '196px' : '56px' }"
+    :style="{ width: expanded ? '244px' : '64px' }"
     @mouseenter="hoverOpen = true"
     @mouseleave="hoverOpen = false"
   >
     <aside
-      class="fixed left-0 top-14 bottom-0 z-30 bg-white border-r border-ink-200 shadow-[2px_0_10px_rgba(16,24,40,0.035)] flex flex-col overflow-hidden transition-[width] duration-200 ease-out"
-      :style="{ width: expanded ? '196px' : '56px' }"
+      class="fixed left-0 bottom-0 z-30 bg-white/80 backdrop-blur-[12px] border-r border-ink-200 flex flex-col overflow-hidden transition-[width] duration-200 ease-out"
+      :style="{ top: 'var(--header-h)', width: expanded ? '244px' : '64px' }"
     >
       <nav class="flex-1 overflow-y-auto overflow-x-hidden py-2">
         <template v-for="g in groups" :key="g.title">
@@ -129,30 +129,32 @@ function isActive(item: NavItem) {
             <router-link
               v-if="!item.external"
               :to="item.to"
-              class="side-item"
+              class="side-item group"
               :class="[isActive(item) ? 'side-item-active' : '', collapsed ? '!justify-center !px-0' : '']"
               :title="item.label"
             >
               <AppIcon :name="item.icon" size="w-[17px] h-[17px]" class="shrink-0" />
               <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
+              <span v-else class="side-tip">{{ item.label }}</span>
             </router-link>
             <a
               v-else
               :href="item.to"
               target="_blank"
               rel="noreferrer"
-              class="side-item"
+              class="side-item group"
               :class="collapsed ? '!justify-center !px-0' : ''"
               :title="item.label"
             >
               <AppIcon :name="item.icon" size="w-[17px] h-[17px]" class="shrink-0" />
               <span v-if="!collapsed" class="truncate">{{ item.label }}</span>
+              <span v-else class="side-tip">{{ item.label }}</span>
             </a>
           </template>
         </template>
       </nav>
 
-      <div class="border-t border-ink-100 px-4 py-2.5 text-[11px] text-ink-400" :class="collapsed ? '!px-0 text-center' : ''">
+      <div class="border-t border-ink-100 px-4 py-3 text-[12px] text-ink-400" :class="collapsed ? '!px-0 text-center' : ''">
         <template v-if="collapsed">FS</template>
         <template v-else>
           <span class="inline-flex items-center gap-1.5">
@@ -166,11 +168,11 @@ function isActive(item: NavItem) {
 
   <!-- 移动端抽屉 -->
   <div v-if="ui.drawerOpen" class="lg:hidden fixed inset-0 z-40">
-    <div class="absolute inset-0 bg-black/35" @click="ui.closeDrawer()"></div>
-    <aside class="absolute left-0 top-0 bottom-0 w-[232px] bg-white border-r border-ink-200 flex flex-col shadow-pop">
-      <div class="h-12 shrink-0 flex items-center gap-2 px-4 border-b border-ink-100">
-        <img src="/logo.png" alt="FS OJ" class="w-6 h-6 object-contain" />
-        <span class="text-[14px] font-bold text-brand-700">FS OJ</span>
+    <div class="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]" @click="ui.closeDrawer()"></div>
+    <aside class="absolute left-0 top-0 bottom-0 w-[244px] bg-white border-r border-ink-200 flex flex-col shadow-pop">
+      <div class="h-[var(--header-h)] shrink-0 flex items-center gap-2 px-4 border-b border-ink-100">
+        <img src="/logo.png" alt="FS OJ" class="w-7 h-7 object-contain" />
+        <span class="text-[15px] font-bold bg-gradient-to-br from-brand-600 to-brand-800 bg-clip-text text-transparent">FS OJ</span>
       </div>
       <nav class="flex-1 overflow-y-auto py-2" @click="ui.closeDrawer()">
         <template v-for="g in groups" :key="g.title">
@@ -195,3 +197,29 @@ function isActive(item: NavItem) {
     </aside>
   </div>
 </template>
+
+<style scoped>
+/* 折叠态 tooltip：hover 时在图标右侧浮出 */
+.side-tip {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #16202e;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
+  z-index: 50;
+  box-shadow: 0 8px 20px -8px rgba(16, 24, 40, 0.4);
+}
+.side-item:hover .side-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+</style>

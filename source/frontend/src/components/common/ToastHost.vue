@@ -3,9 +3,9 @@ import { useUiStore } from '@/stores/ui'
 
 const ui = useUiStore()
 const styles: Record<string, string> = {
-  success: 'bg-emerald-600',
-  error: 'bg-rose-600',
-  info: 'bg-ink-800'
+  success: 'bg-ok-600',
+  error: 'bg-err-600',
+  info: 'bg-brand-600'
 }
 </script>
 
@@ -15,11 +15,11 @@ const styles: Record<string, string> = {
       <div
         v-for="t in ui.toasts"
         :key="t.id"
-        class="px-4 py-2.5 rounded text-sm text-white shadow-pop pointer-events-auto"
-        :class="styles[t.type]"
+        class="relative overflow-hidden px-4 py-2.5 rounded-xl text-[13px] text-ink-800 shadow-pop bg-white/80 backdrop-blur-[12px] border border-ink-200 pointer-events-auto cursor-pointer"
         @click="ui.dismiss(t.id)"
       >
-        {{ t.message }}
+        <span class="absolute left-0 top-0 bottom-0 w-1" :class="styles[t.type]"></span>
+        <span class="pl-2">{{ t.message }}</span>
       </div>
     </transition-group>
   </div>
@@ -28,11 +28,11 @@ const styles: Record<string, string> = {
 <style scoped>
 .toast-enter-active,
 .toast-leave-active {
-  transition: all 0.2s ease;
+  transition: all 0.2s cubic-bezier(0.2, 0, 0, 1);
 }
 .toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(6px) scale(0.98);
 }
 </style>

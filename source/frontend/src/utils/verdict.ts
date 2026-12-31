@@ -9,18 +9,18 @@ export interface VerdictMeta {
 }
 
 const META: Record<string, VerdictMeta> = {
-  AC: { label: 'Accepted', text: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200', dot: 'bg-emerald-500' },
-  WA: { label: 'Wrong Answer', text: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200', dot: 'bg-rose-500' },
-  TLE: { label: 'Time Limit Exceeded', text: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200', dot: 'bg-amber-500' },
-  MLE: { label: 'Memory Limit Exceeded', text: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-200', dot: 'bg-violet-500' },
-  RE: { label: 'Runtime Error', text: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200', dot: 'bg-orange-500' },
-  CE: { label: 'Compile Error', text: 'text-slate-600', bg: 'bg-slate-100', border: 'border-slate-200', dot: 'bg-slate-500' },
-  OLE: { label: 'Output Limit Exceeded', text: 'text-cyan-600', bg: 'bg-cyan-50', border: 'border-cyan-200', dot: 'bg-cyan-500' },
-  PE: { label: 'Presentation Error', text: 'text-yellow-600', bg: 'bg-yellow-50', border: 'border-yellow-200', dot: 'bg-yellow-500' },
-  SE: { label: 'System Error', text: 'text-fuchsia-600', bg: 'bg-fuchsia-50', border: 'border-fuchsia-200', dot: 'bg-fuchsia-500' },
-  HIDDEN: { label: '已封榜', text: 'text-slate-500', bg: 'bg-slate-100', border: 'border-slate-200', dot: 'bg-slate-400' },
-  PENDING: { label: 'Waiting', text: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-200', dot: 'bg-sky-400' },
-  JUDGING: { label: 'Judging', text: 'text-brand-600', bg: 'bg-brand-50', border: 'border-brand-200', dot: 'bg-brand-500' }
+  AC: { label: 'Accepted', text: 'text-ok-700', bg: 'bg-ok-50', border: 'border-ok-100', dot: 'bg-ok-600' },
+  WA: { label: 'Wrong Answer', text: 'text-err-700', bg: 'bg-err-50', border: 'border-err-100', dot: 'bg-err-600' },
+  TLE: { label: 'Time Limit Exceeded', text: 'text-accent-700', bg: 'bg-accent-50', border: 'border-accent-200', dot: 'bg-accent-500' },
+  MLE: { label: 'Memory Limit Exceeded', text: 'text-orange-700', bg: 'bg-orange-50', border: 'border-orange-200', dot: 'bg-orange-500' },
+  RE: { label: 'Runtime Error', text: 'text-rose-700', bg: 'bg-rose-50', border: 'border-rose-200', dot: 'bg-rose-500' },
+  CE: { label: 'Compile Error', text: 'text-ink-600', bg: 'bg-ink-50', border: 'border-ink-200', dot: 'bg-ink-400' },
+  OLE: { label: 'Output Limit Exceeded', text: 'text-cyan-700', bg: 'bg-cyan-50', border: 'border-cyan-200', dot: 'bg-cyan-500' },
+  PE: { label: 'Presentation Error', text: 'text-yellow-700', bg: 'bg-yellow-50', border: 'border-yellow-200', dot: 'bg-yellow-400' },
+  SE: { label: 'System Error', text: 'text-violet-700', bg: 'bg-violet-50', border: 'border-violet-200', dot: 'bg-violet-500' },
+  HIDDEN: { label: '已封榜', text: 'text-ink-500', bg: 'bg-ink-50', border: 'border-ink-200', dot: 'bg-ink-300' },
+  PENDING: { label: 'Waiting', text: 'text-brand-700', bg: 'bg-brand-50', border: 'border-brand-200', dot: 'bg-brand-400' },
+  JUDGING: { label: 'Judging', text: 'text-accent-700', bg: 'bg-accent-50', border: 'border-accent-200', dot: 'bg-accent-500' }
 }
 
 export function verdictMeta(v?: Verdict | string): VerdictMeta {

@@ -9,6 +9,12 @@ import DifficultyBadge from '@/components/common/DifficultyBadge.vue'
 import TagChip from '@/components/common/TagChip.vue'
 import VerdictBadge from '@/components/common/VerdictBadge.vue'
 import MarkdownView from '@/components/common/MarkdownView.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import CardList from '@/components/common/CardList.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppIcon from '@/components/layout/AppIcon.vue'
 import CodeEditor from '@/components/editor/CodeEditor.vue'
 import { LANGUAGES } from '@/utils/verdict'
 import { fmtDate, fmtMemory, fmtTime, fromNow, percent } from '@/utils/format'
@@ -210,45 +216,39 @@ function focusEditor() {
     document.querySelector('.monaco-editor, .code-editor')?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   })
 }
+
+// 提交记录表格列（仅展示用）
+const recordColumns = [
+  { key: 'verdict', label: '状态', width: '96px' },
+  { key: 'language', label: '语言', width: '104px' },
+  { key: 'timeUsedMs', label: '用时', width: '104px', align: 'right', mono: true },
+  { key: 'memoryUsedKb', label: '内存', width: '112px', align: 'right', mono: true },
+  { key: 'nickname', label: '提交者', width: '160px' },
+  { key: 'createdAt', label: '提交时间', width: '168px', align: 'right', nowrap: true }
+] as const
 </script>
 
 <template>
   <div class="page-wrap">
-    <div v-if="notFound" class="card card-pad text-center py-16">
-      <template v-if="lockMsg">
-        <span class="chip !bg-amber-50 !text-amber-700 mb-3">赛事题目</span>
-        <p class="text-ink-600 text-sm">{{ lockMsg }}</p>
-        <p class="text-ink-400 text-xs mt-1.5">比赛结束后这道题会回到题库，谁都能做。</p>
-        <div class="flex items-center justify-center gap-2 mt-4">
-          <router-link to="/contests" class="btn btn-primary btn-sm">去比赛页报名</router-link>
-          <router-link to="/problems" class="btn btn-ghost btn-sm">返回题库</router-link>
-        </div>
-      </template>
-      <template v-else>
-        <p class="text-ink-500 text-sm">题目不存在或暂不可见</p>
-        <router-link to="/problems" class="btn btn-ghost btn-sm mt-4">返回题库</router-link>
-      </template>
+    <!-- 题目不存在 / 比赛未开放 -->
+    <div v-if="notFound" class="card">
+      <EmptyState v-if="lockMsg" icon="lock" :title="lockMsg">
+        <router-link to="/contests" class="btn btn-primary btn-sm">去比赛页报名</router-link>
+        <router-link to="/problems" class="btn btn-ghost btn-sm">返回题库</router-link>
+      </EmptyState>
+      <EmptyState v-else icon="search" title="题目不存在或暂不可见">
+        <router-link to="/problems" class="btn btn-ghost btn-sm">返回题库</router-link>
+      </EmptyState>
     </div>
 
     <template v-else-if="problem">
-      <!-- 头部 -->
-      <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="chip-outline font-mono">{{ problem.displayId }}</span>
-            <h1 class="page-title">{{ problem.title }}</h1>
-            <DifficultyBadge :value="problem.difficulty" />
-            <span v-if="problem.judgeMode === 'spj'" class="badge badge-violet">SPJ</span>
-            <span v-if="problem.myStatus === 'solved'" class="badge badge-green">已通过</span>
-          </div>
-          <div class="mt-2 flex items-center gap-2.5 meta-muted flex-wrap">
-            <span>时间限制 {{ problem.timeLimitMs }} ms</span>
-            <span>内存限制 {{ problem.memoryLimitMb }} MB</span>
-            <span>通过率 {{ acceptRate }}</span>
-            <span>{{ problem.caseCount }} 个测试点</span>
-          </div>
-        </div>
-        <div class="flex gap-2">
+      <PageHeader :title="problem.title" :tag="problem.displayId">
+        <template #title-extra>
+          <DifficultyBadge :value="problem.difficulty" />
+          <span v-if="problem.judgeMode === 'spj'" class="badge badge-violet">SPJ</span>
+          <span v-if="problem.myStatus === 'solved'" class="badge badge-green">已通过</span>
+        </template>
+        <template #actions>
           <button
             class="btn btn-ghost btn-sm"
             :class="problem.myFavorite ? '!text-amber-600 !border-amber-300' : ''"
@@ -257,22 +257,33 @@ function focusEditor() {
           >
             {{ problem.myFavorite ? '★ 已收藏' : '☆ 收藏' }}
           </button>
-          <router-link v-if="canEdit" :to="editLink" class="btn btn-ghost btn-sm">
-            编辑题目
-          </router-link>
+          <router-link v-if="canEdit" :to="editLink" class="btn btn-ghost btn-sm">编辑题目</router-link>
           <button v-if="!problem.inContest" class="btn btn-ghost btn-sm" @click="tab = 'solutions'">查看题解</button>
           <button class="btn btn-primary btn-sm" @click="goSubmit">提交代码</button>
-        </div>
+        </template>
+      </PageHeader>
+
+      <!-- 顶部指标：等宽数字 -->
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1 mb-4 meta">
+        <span>时间限制 <b class="num text-ink-800">{{ problem.timeLimitMs }}</b> ms</span>
+        <span>内存限制 <b class="num text-ink-800">{{ problem.memoryLimitMb }}</b> MB</span>
+        <span>通过率 <b class="num text-ink-800">{{ acceptRate }}</b></span>
+        <span><b class="num text-ink-800">{{ problem.caseCount }}</b> 个测试点</span>
       </div>
 
-      <div class="grid lg:grid-cols-[minmax(0,1fr)_280px] gap-5 items-start">
-        <div class="card overflow-hidden">
-          <!-- tabs -->
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
+        <!-- 左：题面 / 提交 / 题解 / 记录 -->
+        <div class="card overflow-hidden min-w-0">
           <div class="flex items-center gap-1 px-3 border-b border-ink-100 overflow-x-auto">
             <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'statement' }" @click="tab = 'statement'">题目描述</button>
             <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'submit' }" @click="goSubmit">提交代码</button>
-            <button v-if="!problem.inContest" class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'solutions' }" @click="tab = 'solutions'">
-              题解 <span class="text-xs text-ink-400">{{ solutions.length }}</span>
+            <button
+              v-if="!problem.inContest"
+              class="tab whitespace-nowrap"
+              :class="{ 'tab-active': tab === 'solutions' }"
+              @click="tab = 'solutions'"
+            >
+              题解 <span class="num text-ink-400">{{ solutions.length }}</span>
             </button>
             <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'records' }" @click="tab = 'records'">提交记录</button>
           </div>
@@ -298,19 +309,19 @@ function focusEditor() {
             <div v-if="problem.samples.length" class="mt-6">
               <h3 class="section-title mb-2">样例</h3>
               <div v-for="(s, i) in problem.samples" :key="i" class="grid md:grid-cols-2 gap-3 mb-3">
-                <div class="rounded-[4px] border border-ink-200 overflow-hidden">
-                  <div class="flex items-center justify-between px-3 py-1.5 bg-ink-50 text-xs text-ink-500">
-                    <span>输入 #{{ i + 1 }}</span>
-                    <button class="hover:text-brand-600" @click="copy(s.input)">复制</button>
+                <div class="rounded-xl border border-ink-200 overflow-hidden">
+                  <div class="flex items-center justify-between px-3 py-1.5 bg-ink-50 text-[12px] text-ink-500">
+                    <span class="num">输入 #{{ i + 1 }}</span>
+                    <button class="hover:text-brand-600 transition-colors duration-150" @click="copy(s.input)">复制</button>
                   </div>
-                  <pre class="p-3 text-xs font-mono text-ink-700 whitespace-pre-wrap leading-6">{{ s.input }}</pre>
+                  <pre class="p-3 text-[12px] font-mono text-ink-700 whitespace-pre-wrap leading-6">{{ s.input }}</pre>
                 </div>
-                <div class="rounded-[4px] border border-ink-200 overflow-hidden">
-                  <div class="flex items-center justify-between px-3 py-1.5 bg-ink-50 text-xs text-ink-500">
-                    <span>输出 #{{ i + 1 }}</span>
-                    <button class="hover:text-brand-600" @click="copy(s.output)">复制</button>
+                <div class="rounded-xl border border-ink-200 overflow-hidden">
+                  <div class="flex items-center justify-between px-3 py-1.5 bg-ink-50 text-[12px] text-ink-500">
+                    <span class="num">输出 #{{ i + 1 }}</span>
+                    <button class="hover:text-brand-600 transition-colors duration-150" @click="copy(s.output)">复制</button>
                   </div>
-                  <pre class="p-3 text-xs font-mono text-ink-700 whitespace-pre-wrap leading-6">{{ s.output }}</pre>
+                  <pre class="p-3 text-[12px] font-mono text-ink-700 whitespace-pre-wrap leading-6">{{ s.output }}</pre>
                 </div>
                 <MarkdownView
                   v-if="s.explanation"
@@ -320,15 +331,15 @@ function focusEditor() {
               </div>
             </div>
 
-            <div v-if="problem.hint" class="mt-6 rounded-[4px] bg-amber-50 border border-amber-200 p-4">
-              <h3 class="text-sm font-semibold text-amber-800 mb-1">提示</h3>
+            <div v-if="problem.hint" class="mt-6 rounded-xl bg-accent-50 border border-accent-200 p-4">
+              <h3 class="text-[13px] font-semibold text-accent-700 mb-1">提示</h3>
               <MarkdownView :content="problem.hint" />
             </div>
           </div>
 
           <!-- 提交 -->
           <div v-else-if="tab === 'submit'" id="submit-panel" class="p-5 scroll-mt-16">
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center justify-between gap-2 mb-3">
               <select v-model="language" class="select">
                 <option v-for="l in LANGUAGES" :key="l.value" :value="l.value">{{ l.label }}</option>
               </select>
@@ -344,96 +355,94 @@ function focusEditor() {
           </div>
 
           <!-- 题解 -->
-        <div v-else-if="tab === 'solutions' && !problem.inContest" class="p-2">
-            <ul class="divide-y divide-ink-100">
-              <li v-for="s in solutions" :key="s.id" class="p-4 hover:bg-ink-50/70">
-                <router-link :to="`/discuss/${s.id}`" class="item-title hover:text-brand-700">
-                  {{ s.title }}
-                </router-link>
-                <div class="mt-1 flex items-center gap-3 text-xs text-ink-400">
-                  <span v-if="s.status && s.status !== 'approved'" class="chip !bg-amber-50 !text-amber-700 !text-[10px]">
-                    {{ s.status === 'pending' ? '审核中' : '未通过' }}
-                  </span>
-                  <span>{{ s.authorName }}</span>
-                  <span>👍 {{ s.likeCount }}</span>
-                  <span>{{ fromNow(s.createdAt) }}</span>
-                </div>
-              </li>
-              <li v-if="!solutions.length" class="py-8 text-center text-[13px] text-ink-400">还没有题解，来写第一篇</li>
-            </ul>
-            <div class="p-4">
-              <router-link :to="{ path: '/discuss/new', query: { problemId: problem.id, type: 'solution' } }" class="btn btn-ghost btn-sm">
+          <div v-else-if="tab === 'solutions' && !problem.inContest">
+            <CardList
+              :items="solutions"
+              :to="(s) => '/discuss/' + s.id"
+              empty-icon="chat"
+              empty-title="还没有题解，来写第一篇"
+            >
+              <template #title="{ item }">
+                <span class="item-title truncate hover:text-brand-700">{{ item.title }}</span>
+              </template>
+              <template #meta="{ item }">
+                <span>{{ item.authorName }}</span>
+                <span class="inline-flex items-center gap-1"><AppIcon name="like" size="w-3 h-3" />{{ item.likeCount }}</span>
+                <span>{{ fromNow(item.createdAt) }}</span>
+                <span v-if="item.status && item.status !== 'approved'" class="chip !bg-accent-50 !text-accent-700">
+                  {{ item.status === 'pending' ? '审核中' : '未通过' }}
+                </span>
+              </template>
+            </CardList>
+            <div class="px-4 py-3 border-t border-ink-100">
+              <router-link
+                :to="{ path: '/discuss/new', query: { problemId: problem.id, type: 'solution' } }"
+                class="btn btn-ghost btn-sm"
+              >
                 写题解
               </router-link>
             </div>
           </div>
 
           <!-- 提交记录 -->
-          <div v-else class="p-2">
-            <table class="table-base">
-              <thead>
-                <tr>
-                  <th class="!w-[88px]">状态</th>
-                  <th class="!w-[104px]">语言</th>
-                  <th class="!w-20 text-right">用时</th>
-                  <th class="!w-20 text-right">内存</th>
-                  <th class="!w-32">提交者</th>
-                  <th class="!w-[132px] text-right">提交时间</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="s in mySubmissions" :key="s.id">
-                  <td><router-link :to="`/submissions/${s.id}`"><VerdictBadge :verdict="s.verdict" size="sm" /></router-link></td>
-                  <td class="text-[12px] text-ink-600">{{ s.language }}</td>
-                  <td class="table-num text-[12px] text-ink-500">{{ fmtTime(s.timeUsedMs) }}</td>
-                  <td class="table-num text-[12px] text-ink-500">{{ fmtMemory(s.memoryUsedKb) }}</td>
-                  <td class="text-[12px] text-ink-600">{{ s.nickname }}</td>
-                  <td class="table-num text-[12px] text-ink-400">{{ fmtDate(s.createdAt) }}</td>
-                </tr>
-                <tr v-if="!mySubmissions.length">
-                  <td colspan="6" class="py-8 text-center text-[13px] text-ink-400">暂无提交记录</td>
-                </tr>
-              </tbody>
-            </table>
+          <div v-else>
+            <DataTable :columns="recordColumns" :rows="mySubmissions">
+              <template #cell-verdict="{ row }">
+                <router-link :to="'/submissions/' + row.id"><VerdictBadge :verdict="row.verdict" size="sm" /></router-link>
+              </template>
+              <template #cell-timeUsedMs="{ row }">
+                <span class="num text-ink-500">{{ fmtTime(row.timeUsedMs) }}</span>
+              </template>
+              <template #cell-memoryUsedKb="{ row }">
+                <span class="num text-ink-500">{{ fmtMemory(row.memoryUsedKb) }}</span>
+              </template>
+              <template #cell-createdAt="{ row }">
+                <span class="table-time">{{ fmtDate(row.createdAt) }}</span>
+              </template>
+              <template #empty>
+                <EmptyState icon="inbox" title="暂无提交记录" compact />
+              </template>
+            </DataTable>
           </div>
         </div>
 
-        <!-- 侧栏 -->
+        <!-- 右：信息栏 -->
         <aside class="space-y-3 lg:sticky lg:top-[76px]">
-          <div class="card">
-            <div class="panel-head"><span class="panel-title">提交</span></div>
-            <div class="p-3">
-              <button class="btn btn-primary w-full" @click="goSubmit">提交代码</button>
-              <div class="mt-3 space-y-1.5 meta">
-                <div class="flex justify-between"><span>通过率</span><span class="font-mono tabular-nums text-ink-700">{{ acceptRate }}</span></div>
-                <div class="flex justify-between"><span>提交 / 通过</span><span class="font-mono tabular-nums text-ink-700">{{ stats?.submitCount }} / {{ stats?.acceptCount }}</span></div>
-                <div class="flex justify-between"><span>平均用时</span><span class="font-mono tabular-nums text-ink-700">{{ stats?.avgTimeMs }} ms</span></div>
-              </div>
+          <SectionCard title="提交">
+            <button class="btn btn-primary btn-block" @click="goSubmit">提交代码</button>
+            <div class="mt-3 space-y-1.5 meta">
+              <div class="flex justify-between gap-2"><span>通过率</span><span class="num text-ink-700">{{ acceptRate }}</span></div>
+              <div class="flex justify-between gap-2"><span>提交 / 通过</span><span class="num text-ink-700">{{ stats?.submitCount }} / {{ stats?.acceptCount }}</span></div>
+              <div class="flex justify-between gap-2"><span>平均用时</span><span class="num text-ink-700">{{ stats?.avgTimeMs }} ms</span></div>
             </div>
-          </div>
+          </SectionCard>
 
-          <div class="card">
-            <div class="panel-head"><span class="panel-title">标签</span></div>
-            <div class="p-3 flex flex-wrap gap-1.5">
+          <SectionCard title="标签">
+            <div class="flex flex-wrap gap-1.5">
               <TagChip v-for="t in problem.tags" :key="t.id" :name="t.name" />
               <span v-if="!(problem.tags || []).length" class="text-[12px] text-ink-400">还没有标签</span>
             </div>
-          </div>
+          </SectionCard>
 
-          <div class="card">
-            <div class="panel-head"><span class="panel-title">评测状态</span></div>
-            <div class="p-3">
-              <div v-for="(count, v) in stats?.verdictCount || {}" :key="v" class="flex items-center justify-between py-1">
+          <SectionCard title="评测状态">
+            <div class="space-y-1">
+              <div
+                v-for="(count, v) in stats?.verdictCount || {}"
+                :key="v"
+                class="flex items-center justify-between py-1"
+              >
                 <VerdictBadge :verdict="String(v)" size="sm" />
-                <span class="font-mono tabular-nums text-[12px] text-ink-500">{{ count }}</span>
+                <span class="num text-[12px] text-ink-500">{{ count }}</span>
               </div>
               <p v-if="!stats?.verdictCount || !Object.keys(stats.verdictCount).length" class="text-[12px] text-ink-400">暂无数据</p>
             </div>
-          </div>
+          </SectionCard>
         </aside>
       </div>
     </template>
 
-    <div v-else class="card card-pad text-center py-16 text-sm text-ink-400">加载中…</div>
+    <div v-else class="card">
+      <EmptyState icon="inbox" title="加载中…" />
+    </div>
   </div>
 </template>

@@ -6,6 +6,8 @@ import { discussionApi } from '@/api/discussion'
 import { useUiStore } from '@/stores/ui'
 import type { Discussion } from '@/types'
 import { fmtDate, fromNow } from '@/utils/format'
+import PageHeader from '@/components/common/PageHeader.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const ui = useUiStore()
 
@@ -112,71 +114,67 @@ onMounted(load)
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h2 class="section-title">题解审核</h2>
-        <p class="text-xs text-ink-400 mt-1">
-          选手提交的题解先在这里排队，通过后才会出现在题目页；驳回会自动把理由发给作者
-        </p>
-      </div>
-      <div class="flex items-center gap-2">
+    <PageHeader title="题解审核">
+      <template #title-extra>
+        <span class="chip chip-outline num">共 {{ total }} 篇</span>
+      </template>
+      <template #actions>
         <input
           v-model="keyword"
-          class="input w-56"
+          class="input !h-8 w-64"
           placeholder="搜标题或正文"
           @keyup.enter="page = 1; load()"
         />
         <button class="btn btn-ghost btn-sm" @click="page = 1; load()">搜索</button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
-    <div class="flex items-center gap-1.5">
+    <div class="seg">
       <button
         v-for="t in tabs"
         :key="t.value"
-        class="btn btn-sm"
-        :class="status === t.value ? 'btn-primary' : 'btn-ghost'"
+        class="seg-item"
+        :class="status === t.value ? 'seg-item-active' : ''"
         @click="switchTab(t.value)"
       >{{ t.label }}</button>
-      <span class="text-[12px] text-ink-400 ml-1">共 {{ total }} 篇</span>
     </div>
 
     <div class="grid lg:grid-cols-[340px_minmax(0,1fr)] gap-4 items-start">
       <div class="card overflow-hidden">
         <div v-if="loading" class="p-8 text-center text-[13px] text-ink-400">加载中…</div>
-        <ul v-else-if="list.length" class="divide-y divide-ink-50 max-h-[640px] overflow-y-auto">
+        <ul v-else-if="list.length" class="divide-y divide-ink-100 max-h-[640px] overflow-y-auto">
           <li v-for="d in list" :key="d.id">
             <button
-              class="w-full text-left px-3.5 py-3 hover:bg-ink-50/70 transition-colors"
-              :class="current?.id === d.id ? 'bg-brand-50/60' : ''"
+              class="w-full text-left px-3.5 py-3 hover:bg-brand-50/50 transition-colors"
+              :class="current?.id === d.id ? 'bg-brand-50/70' : ''"
               @click="pick(d)"
             >
               <div class="flex items-center gap-1.5">
-                <span v-if="d.problemDisplayId" class="font-mono text-[11px] text-ink-400">{{ d.problemDisplayId }}</span>
+                <span v-if="d.problemDisplayId" class="font-mono text-[12px] text-ink-400">{{ d.problemDisplayId }}</span>
                 <span
                   v-if="d.status && d.status !== 'approved'"
-                  class="chip !text-[10px] !py-0 !px-1.5"
+                  class="chip"
                   :class="d.status === 'pending' ? '!bg-amber-50 !text-amber-700' : '!bg-rose-50 !text-rose-600'"
                 >{{ d.status === 'pending' ? '待审' : '驳回' }}</span>
               </div>
-              <p class="text-[12.5px] text-ink-800 mt-0.5 line-clamp-2">{{ d.title }}</p>
-              <p class="text-[11px] text-ink-400 mt-1">{{ d.authorName }} · {{ fromNow(d.createdAt) }}</p>
+              <p class="text-[13px] font-semibold text-ink-800 mt-1 line-clamp-2">{{ d.title }}</p>
+              <p class="text-[12px] text-ink-400 mt-1">{{ d.authorName }} · {{ fromNow(d.createdAt) }}</p>
             </button>
           </li>
         </ul>
-        <p v-else class="p-10 text-center text-[13px] text-ink-400">{{ emptyText }}</p>
+        <EmptyState v-else icon="chat" :title="emptyText" compact />
       </div>
 
       <div v-if="current" class="card overflow-hidden">
         <div class="px-4 py-3 border-b border-ink-100 flex flex-wrap items-center gap-2">
           <div class="min-w-0 flex-1">
-            <h3 class="text-[14px] font-medium text-ink-900 truncate">{{ current.title }}</h3>
+            <h3 class="item-title truncate">{{ current.title }}</h3>
             <p class="text-[12px] text-ink-400 mt-0.5">
               {{ current.authorName }} · {{ fmtDate(current.createdAt) }}
               <router-link
                 v-if="current.problemDisplayId"
                 :to="`/problems/${current.problemDisplayId}`"
-                class="ml-1 text-brand-700 hover:underline"
+                class="ml-1 link"
               >{{ current.problemDisplayId }}</router-link>
             </p>
           </div>
@@ -190,7 +188,7 @@ onMounted(load)
         <div class="px-4 py-3 border-t border-ink-100 space-y-2">
           <input v-model="note" class="input w-full" placeholder="驳回理由（驳回时必填，会随通知发给作者）" />
           <div class="flex items-center justify-end gap-2">
-            <span class="text-[11px] text-ink-400 mr-auto">通过后这篇题解立刻对所有人可见</span>
+            <span class="text-[12px] text-ink-400 mr-auto">通过后这篇题解立刻对所有人可见</span>
             <button class="btn btn-ghost btn-sm text-rose-600 hover:bg-rose-50" :disabled="acting" @click="removeCurrent">删除</button>
             <button class="btn btn-ghost btn-sm" :disabled="acting" @click="review('reject')">驳回</button>
             <button class="btn btn-primary btn-sm" :disabled="acting" @click="review('approve')">通过</button>
@@ -198,9 +196,10 @@ onMounted(load)
         </div>
       </div>
 
-      <div v-else class="card p-12 text-center text-[13px] text-ink-400">
-        左边选一篇题解，这里显示正文和审核按钮
+      <div v-else class="card">
+        <EmptyState icon="chat" title="左边选一篇题解，这里显示正文和审核按钮" compact />
       </div>
     </div>
   </div>
 </template>
+

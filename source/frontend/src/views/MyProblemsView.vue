@@ -6,7 +6,20 @@ import { useUiStore } from '@/stores/ui'
 import type { Problem } from '@/types'
 import DifficultyBadge from '@/components/common/DifficultyBadge.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import StatTile from '@/components/common/StatTile.vue'
+import DataTable from '@/components/common/DataTable.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
+
+type Column = {
+  key: string
+  label: string
+  width?: string
+  align?: 'left' | 'right' | 'center'
+  mono?: boolean
+  nowrap?: boolean
+}
 
 const ui = useUiStore()
 
@@ -16,6 +29,15 @@ const showCopy = ref(false)
 const keyword = ref('')
 const pool = ref<Problem[]>([])
 const searching = ref(false)
+
+const problemColumns: Column[] = [
+  { key: 'displayId', label: '编号', width: '110px', mono: true },
+  { key: 'title', label: '标题' },
+  { key: 'difficulty', label: '难度', width: '110px' },
+  { key: 'visibility', label: '可见性', width: '110px' },
+  { key: 'caseCount', label: '测试点', width: '100px', align: 'right', mono: true },
+  { key: 'ops', label: '操作', width: '220px', align: 'right' }
+]
 
 const counts = computed(() => ({
   all: list.value.length,
@@ -78,12 +100,8 @@ onMounted(load)
 
 <template>
   <div class="page-wrap">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">我的题库</h1>
-        <p class="page-subtitle">自己出的题可以公开、设成赛时题，或者只留给自己</p>
-      </div>
-      <div class="flex items-center gap-2">
+    <PageHeader title="我的题库">
+      <template #actions>
         <button class="btn btn-ghost" @click="showCopy = !showCopy; if (showCopy && !pool.length) search()">
           <AppIcon name="download" size="w-[15px] h-[15px]" class="shrink-0" />
           {{ showCopy ? '收起复制面板' : '从公共题库复制' }}
@@ -92,105 +110,78 @@ onMounted(load)
           <AppIcon name="plus" size="w-[15px] h-[15px]" class="shrink-0" />
           新建题目
         </router-link>
-      </div>
+      </template>
+    </PageHeader>
+
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <StatTile label="全部" :value="counts.all" unit="题" icon="book" />
+      <StatTile label="公开" :value="counts.pub" unit="题" tone="brand" icon="eye" />
+      <StatTile label="仅自己" :value="counts.priv" unit="题" icon="lock" />
+      <StatTile label="赛时" :value="counts.ct" unit="题" tone="accent" icon="trophy" />
     </div>
 
-    <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-      <div class="stat-tile">
-        <p class="stat-label">全部</p>
-        <p class="stat-value !text-[18px]">{{ counts.all }}</p>
-      </div>
-      <div class="stat-tile">
-        <p class="stat-label">公开</p>
-        <p class="stat-value !text-[18px] text-brand-700">{{ counts.pub }}</p>
-      </div>
-      <div class="stat-tile">
-        <p class="stat-label">仅自己</p>
-        <p class="stat-value !text-[18px]">{{ counts.priv }}</p>
-      </div>
-      <div class="stat-tile">
-        <p class="stat-label">赛时</p>
-        <p class="stat-value !text-[18px] text-amber-700">{{ counts.ct }}</p>
-      </div>
-    </div>
-
-    <div v-if="showCopy" class="card card-pad mt-3 space-y-2">
+    <SectionCard v-if="showCopy" title="从公共题库复制" icon="download" class="mt-4">
       <div class="flex gap-2">
         <div class="relative flex-1">
           <AppIcon name="search" size="w-3.5 h-3.5" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-400" />
           <input
             v-model="keyword"
-            class="input !pl-8 w-full"
+            class="input w-full !pl-9"
             placeholder="搜一道公共题，题面、标签、测试点会一起复制过来"
             @keyup.enter="search"
           />
         </div>
         <button class="btn btn-ghost" :disabled="searching" @click="search">{{ searching ? '搜索中…' : '搜索' }}</button>
       </div>
-      <div v-if="pool.length" class="max-h-60 overflow-y-auto inner-panel divide-y divide-ink-100">
-        <div v-for="p in pool" :key="p.id" class="px-2.5 py-2 flex items-center gap-2">
-          <span class="font-mono text-[12px] text-ink-400 w-16 shrink-0">{{ p.displayId }}</span>
-          <span class="text-[13px] text-ink-800 truncate">{{ p.title }}</span>
+
+      <div v-if="pool.length" class="inner-panel mt-3 max-h-60 divide-y divide-ink-100 overflow-y-auto">
+        <div v-for="p in pool" :key="p.id" class="flex items-center gap-2 px-3 py-2.5">
+          <span class="num w-16 shrink-0 text-[12px] text-ink-400">{{ p.displayId }}</span>
+          <span class="truncate text-[13px] text-ink-800">{{ p.title }}</span>
           <DifficultyBadge :value="p.difficulty" compact class="shrink-0" />
-          <span class="text-[12px] text-ink-400 tabular-nums shrink-0">{{ p.caseCount }} 点</span>
+          <span class="num shrink-0 text-[12px] text-ink-400">{{ p.caseCount }} 点</span>
           <button class="btn btn-ghost btn-xs ml-auto shrink-0" @click="copy(p.id)">复制</button>
         </div>
       </div>
-      <p v-else class="text-[12px] text-ink-400">回车搜一下，比如「A+B」</p>
-    </div>
+      <EmptyState v-else icon="search" title="搜索公共题库" compact />
+    </SectionCard>
 
-    <div class="card mt-3 overflow-hidden">
-      <div class="panel-head">
-        <span class="panel-title">题目列表</span>
-        <span class="panel-extra tabular-nums">共 {{ list.length }} 题</span>
-      </div>
+    <SectionCard title="题目列表" icon="book" class="mt-4" flush>
+      <template #extra>
+        <span class="num text-[12px] text-ink-400">{{ list.length }} 题</span>
+      </template>
 
-      <table v-if="list.length" class="table-base">
-        <thead>
-          <tr>
-            <th class="w-24">编号</th>
-            <th>标题</th>
-            <th class="w-40">难度</th>
-            <th class="w-28">可见性</th>
-            <th class="w-24 text-center">测试点</th>
-            <th class="w-52 text-right">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in list" :key="p.id">
-            <td>
-              <router-link :to="`/problems/${p.displayId}`" class="font-mono text-[12px] text-ink-500 hover:text-brand-700">{{ p.displayId }}</router-link>
-            </td>
-            <td>
-              <router-link :to="`/problems/${p.displayId}`" class="text-[13px] text-ink-800 hover:text-brand-700">{{ p.title }}</router-link>
-            </td>
-            <td><DifficultyBadge :value="p.difficulty" compact /></td>
-            <td><span class="badge" :class="visMeta(p.visibility).cls">{{ visMeta(p.visibility).text }}</span></td>
-            <td class="table-num text-[12px]" :class="p.caseCount ? 'text-ink-600' : 'text-rose-500'">
-              {{ p.caseCount || '未上传' }}
-            </td>
-            <td>
-              <div class="action-group justify-end">
-                <router-link :to="`/my/problem/${p.id}/edit`" class="action-btn">编辑</router-link>
-                <router-link :to="`/my/problem/${p.id}/testdata`" class="action-btn">测试点</router-link>
-                <button class="action-btn action-btn-danger" @click="remove(p)">删除</button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <DataTable v-if="list.length" :columns="problemColumns" :rows="list">
+        <template #cell-displayId="{ row }">
+          <router-link :to="`/problems/${row.displayId}`" class="num text-ink-500 hover:text-brand-700">{{ row.displayId }}</router-link>
+        </template>
+        <template #cell-title="{ row }">
+          <router-link :to="`/problems/${row.displayId}`" class="text-[13px] text-ink-800 hover:text-brand-700">{{ row.title }}</router-link>
+        </template>
+        <template #cell-difficulty="{ row }">
+          <DifficultyBadge :value="row.difficulty" compact />
+        </template>
+        <template #cell-visibility="{ row }">
+          <span class="badge" :class="visMeta(row.visibility).cls">{{ visMeta(row.visibility).text }}</span>
+        </template>
+        <template #cell-caseCount="{ row }">
+          <span :class="row.caseCount ? 'text-ink-600' : 'text-rose-500'">{{ row.caseCount || '未上传' }}</span>
+        </template>
+        <template #cell-ops="{ row }">
+          <div class="action-group justify-end">
+            <router-link :to="`/my/problem/${row.id}/edit`" class="action-btn">编辑</router-link>
+            <router-link :to="`/my/problem/${row.id}/testdata`" class="action-btn">测试点</router-link>
+            <button class="action-btn action-btn-danger" @click="remove(row)">删除</button>
+          </div>
+        </template>
+      </DataTable>
 
-      <EmptyState
-        v-else-if="!loading"
-        icon="book"
-        title="还没有自己的题"
-        desc="新建一道，或者从公共题库复制一道来改"
-      >
+      <EmptyState v-else-if="!loading" icon="book" title="还没有自己的题">
         <router-link to="/my/problem/new" class="btn btn-primary btn-sm">新建题目</router-link>
         <button class="btn btn-ghost btn-sm" @click="showCopy = true; if (!pool.length) search()">从公共题库复制</button>
       </EmptyState>
 
       <p v-else class="py-12 text-center text-[13px] text-ink-400">加载中…</p>
-    </div>
+    </SectionCard>
   </div>
 </template>

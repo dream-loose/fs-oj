@@ -41,7 +41,7 @@ const chars = computed(() => (props.modelValue || '').length)
       </div>
     </div>
 
-    <div class="grid gap-0 rounded-md border border-ink-200 overflow-hidden lg:grid-cols-2">
+    <div class="grid gap-0 rounded-xl border border-ink-200 overflow-hidden lg:grid-cols-2">
       <textarea
         ref="taEl"
         v-model="text"
@@ -58,6 +58,6 @@ const chars = computed(() => (props.modelValue || '').length)
         <p v-else class="text-[12.5px] text-ink-400">预览</p>
       </div>
     </div>
-    <div class="mt-1 text-[11px] text-ink-400 text-right">{{ chars }} 字符</div>
+    <div class="mt-1.5 text-[12px] text-ink-400 text-right num">{{ chars }} 字符</div>
   </div>
 </template>

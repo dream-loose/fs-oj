@@ -12,6 +12,9 @@ import UserTag from '@/components/common/UserTag.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { assetUrl } from '@/api/social'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import StatTile from '@/components/common/StatTile.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -151,12 +154,16 @@ watch(
   () => route.params.id,
   (id) => id && load(String(id))
 )
+
 </script>
 
 <template>
-  <div class="page-wrap !max-w-[980px]">
-    <p v-if="loading" class="card py-16 text-center text-[13px] text-ink-400">加载中…</p>
+  <div class="page-wrap">
+    <div v-if="loading" class="card">
+      <EmptyState icon="inbox" title="加载中…" />
+    </div>
 
+    <!-- 题解被驳回 -->
     <div v-else-if="rejected" class="card">
       <div class="p-5">
         <span class="badge badge-red">已驳回</span>
@@ -172,121 +179,142 @@ watch(
     </div>
 
     <div v-else-if="loadError" class="card">
-      <EmptyState icon="alert" :title="loadError" desc="这篇内容可能已被删除，或者你还无权查看">
+      <EmptyState icon="alert" :title="loadError">
         <router-link to="/discuss" class="btn btn-primary btn-sm">去讨论区</router-link>
       </EmptyState>
     </div>
 
     <template v-else-if="post">
-      <div class="card">
-        <div class="px-5 py-4 border-b border-ink-100">
-          <div class="flex items-center gap-2">
-            <span class="badge" :class="post.type === 'solution' ? 'badge-blue' : 'badge-gray'">
-              {{ post.type === 'solution' ? '题解' : '讨论' }}
-            </span>
-            <router-link
-              v-if="post.problemDisplayId"
-              :to="`/problems/${post.problemDisplayId}`"
-              class="chip-outline font-mono hover:text-brand-700"
-            >{{ post.problemDisplayId }}</router-link>
-          </div>
-          <h1 class="mt-2 text-[18px] font-bold text-ink-900 leading-7">{{ post.title }}</h1>
-
-          <div
-            v-if="post.status && post.status !== 'approved'"
-            class="mt-3 rounded-[4px] px-3 py-2 text-[12px] border"
-            :class="post.status === 'pending' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-rose-50 border-rose-200 text-rose-700'"
-          >
-            <template v-if="post.status === 'pending'">这篇题解正在等管理员审核，目前只有你自己能看到。</template>
-            <template v-else>
-              <b>这篇题解没有通过审核，只有你自己能看到。</b>
-              <div class="mt-1">{{ post.reviewNote || '可以补充思路和代码后再提交一次。' }}</div>
-            </template>
-          </div>
-
-          <div class="mt-2.5 flex items-center gap-2 text-[12px] text-ink-400">
-            <span class="w-6 h-6 rounded-full bg-ink-100 text-ink-500 grid place-items-center text-[11px] font-semibold overflow-hidden shrink-0">
-              <img v-if="post.authorAvatar" :src="assetUrl(post.authorAvatar)" alt="" class="w-full h-full object-cover" />
-              <template v-else>{{ post.authorName.slice(0, 1) }}</template>
-            </span>
-            <span class="inline-flex items-center" :class="(post as any).authorCheat ? 'text-amber-800 font-medium' : 'text-ink-600'">
-              {{ post.authorName }}<UserTag :role="(post as any).authorRole" :cheat="(post as any).authorCheat" />
-            </span>
-            <span>{{ fromNow(post.createdAt) }}</span>
-            <span class="inline-flex items-center gap-1"><AppIcon name="eye" size="w-3.5 h-3.5" />{{ post.viewCount }}</span>
-            <span class="inline-flex items-center gap-1"><AppIcon name="chat" size="w-3.5 h-3.5" />{{ post.commentCount }}</span>
-          </div>
-        </div>
-
-        <div class="px-5 py-4">
-          <MarkdownView :content="post.content" />
-        </div>
-
-        <div class="px-5 py-3 border-t border-ink-100 flex items-center gap-2">
-          <button
-            class="btn btn-sm"
-            :class="post.liked ? 'btn-primary' : 'btn-ghost'"
-            @click="toggleLike"
-          >
+      <PageHeader :title="post.title" :tag="post.problemDisplayId || ''">
+        <template #title-extra>
+          <span class="badge" :class="post.type === 'solution' ? 'badge-blue' : 'badge-gray'">
+            {{ post.type === 'solution' ? '题解' : '讨论' }}
+          </span>
+        </template>
+        <template #actions>
+          <button class="btn btn-sm" :class="post.liked ? 'btn-primary' : 'btn-ghost'" @click="toggleLike">
             <AppIcon name="like" size="w-3.5 h-3.5" />
             {{ post.liked ? '已赞' : '点赞' }}
-            <span class="tabular-nums">{{ post.likeCount }}</span>
+            <span class="num">{{ post.likeCount }}</span>
           </button>
-          <button v-if="canDelete" class="btn btn-ghost btn-sm text-rose-600 hover:bg-rose-50" @click="removePost">
+          <button v-if="canDelete" class="btn btn-danger btn-sm" @click="removePost">
             <AppIcon name="trash" size="w-3.5 h-3.5" />
             删除{{ post.type === 'solution' ? '题解' : '帖子' }}
           </button>
-        </div>
-      </div>
+        </template>
+      </PageHeader>
 
-      <div class="card mt-3">
-        <div class="panel-head">
-          <span class="panel-title">评论</span>
-          <span class="meta-muted tabular-nums">{{ comments.length }}</span>
-        </div>
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
+        <!-- 左：正文 + 评论 -->
+        <div class="min-w-0 space-y-3">
+          <article class="card overflow-hidden">
+            <div
+              v-if="post.status && post.status !== 'approved'"
+              class="mx-4 mt-4 rounded-xl px-3 py-2 text-[12px] border"
+              :class="post.status === 'pending' ? 'bg-accent-50 border-accent-200 text-accent-700' : 'bg-err-50 border-err-100 text-err-700'"
+            >
+              <template v-if="post.status === 'pending'">这篇题解正在等管理员审核，目前只有你自己能看到。</template>
+              <template v-else>
+                <b>这篇题解没有通过审核，只有你自己能看到。</b>
+                <div class="mt-1">{{ post.reviewNote || '可以补充思路和代码后再提交一次。' }}</div>
+              </template>
+            </div>
 
-        <div class="px-5 py-1 divide-y divide-ink-100">
-          <div v-for="(c, i) in comments" :key="c.id" class="flex gap-2.5 py-3">
-            <span class="w-7 h-7 rounded-full bg-ink-100 text-ink-500 grid place-items-center text-[11px] font-semibold shrink-0 overflow-hidden">
-              <img v-if="c.authorAvatar" :src="assetUrl(c.authorAvatar)" alt="" class="w-full h-full object-cover" />
-              <template v-else>{{ c.authorName.slice(0, 1) }}</template>
-            </span>
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 text-[12px] text-ink-400">
-                <span class="text-ink-700 font-medium">{{ c.authorName }}</span>
-                <span>{{ fromNow(c.createdAt) }}</span>
-              </div>
-              <MarkdownView :content="c.content" class="text-[13px] leading-6 !my-0" />
-              <div class="mt-1 flex items-center gap-3 text-[12px] text-ink-400">
-                <button class="inline-flex items-center gap-1 hover:text-brand-700" @click="toggleCommentLike(c.id, i)">
-                  <AppIcon name="like" size="w-3.5 h-3.5" />
-                  <span class="tabular-nums">{{ c.likeCount }}</span>
-                </button>
-                <button class="hover:text-brand-700" @click="setReply(c.id, c.authorName)">回复</button>
+            <div class="px-5 py-4">
+              <MarkdownView :content="post.content" />
+            </div>
+          </article>
+
+          <!-- 评论 -->
+          <section class="card overflow-hidden">
+            <div class="panel-head">
+              <span class="panel-title">评论</span>
+              <span class="num text-[12px] text-ink-400">{{ comments.length }}</span>
+            </div>
+
+            <div v-if="comments.length" class="px-5 divide-y divide-ink-100">
+              <div v-for="(c, i) in comments" :key="c.id" class="flex gap-2.5 py-3">
+                <span class="w-8 h-8 rounded-full bg-ink-100 text-ink-500 grid place-items-center text-[12px] font-semibold shrink-0 overflow-hidden">
+                  <img v-if="c.authorAvatar" :src="assetUrl(c.authorAvatar)" alt="" class="w-full h-full object-cover" />
+                  <template v-else>{{ c.authorName.slice(0, 1) }}</template>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 text-[12px] text-ink-400">
+                    <span class="text-ink-800 font-medium">{{ c.authorName }}</span>
+                    <span class="num">{{ fromNow(c.createdAt) }}</span>
+                  </div>
+                  <MarkdownView :content="c.content" class="text-[13px] leading-6 !my-0" />
+                  <div class="mt-1 flex items-center gap-3 text-[12px] text-ink-400">
+                    <button class="inline-flex items-center gap-1 hover:text-brand-700 transition-colors duration-150" @click="toggleCommentLike(c.id, i)">
+                      <AppIcon name="like" size="w-3.5 h-3.5" />
+                      <span class="num">{{ c.likeCount }}</span>
+                    </button>
+                    <button class="hover:text-brand-700 transition-colors duration-150" @click="setReply(c.id, c.authorName)">回复</button>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-          <p v-if="!comments.length" class="py-6 text-center text-[13px] text-ink-400">还没有评论，来说点什么</p>
+            <EmptyState v-else icon="chat" title="还没有评论，来说点什么" compact />
+
+            <div v-if="!post.status || post.status === 'approved'" class="px-5 py-4 border-t border-ink-100">
+              <div
+                v-if="replyTo"
+                class="mb-2 inline-flex items-center gap-2 text-[12px] text-ink-500 bg-ink-50 px-2.5 py-1 rounded-full"
+              >
+                正在回复 {{ replyTo.name }}
+                <button class="text-brand-700 hover:underline" @click="replyTo = null">取消</button>
+              </div>
+              <textarea
+                ref="commentEl"
+                v-model="commentText"
+                class="textarea h-28"
+                :placeholder="auth.isLoggedIn ? '写下你的评论，支持 Markdown' : '登录后即可评论'"
+              ></textarea>
+              <div class="mt-2 flex items-center justify-between gap-2">
+                <MdToolbar v-model="commentText" :textarea="commentEl" :image="false" />
+                <button class="btn btn-primary btn-sm" :disabled="submitting" @click="submitComment">
+                  {{ submitting ? '发布中…' : '发布评论' }}
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
 
-        <div v-if="!post.status || post.status === 'approved'" class="px-5 py-4 border-t border-ink-100">
-          <div v-if="replyTo" class="mb-2 inline-flex items-center gap-2 text-[12px] text-ink-500 bg-ink-50 px-2 py-1 rounded-[3px]">
-            正在回复 {{ replyTo.name }}
-            <button class="text-brand-700 hover:underline" @click="replyTo = null">取消</button>
+        <!-- 右：信息栏 -->
+        <aside class="space-y-3 lg:sticky lg:top-[76px]">
+          <SectionCard title="作者">
+            <div class="flex items-center gap-2.5">
+              <span class="w-10 h-10 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[14px] font-semibold overflow-hidden shrink-0">
+                <img v-if="post.authorAvatar" :src="assetUrl(post.authorAvatar)" alt="" class="w-full h-full object-cover" />
+                <template v-else>{{ post.authorName.slice(0, 1) }}</template>
+              </span>
+              <div class="min-w-0">
+                <span
+                  class="inline-flex items-center text-[14px] font-semibold"
+                  :class="(post as any).authorCheat ? 'text-amber-800' : 'text-ink-900'"
+                >
+                  {{ post.authorName }}<UserTag :role="(post as any).authorRole" :cheat="(post as any).authorCheat" />
+                </span>
+                <span class="block num text-[12px] text-ink-400">{{ fromNow(post.createdAt) }}</span>
+              </div>
+            </div>
+          </SectionCard>
+
+          <div class="grid grid-cols-3 gap-2">
+            <StatTile label="浏览" :value="post.viewCount" icon="eye" />
+            <StatTile label="评论" :value="post.commentCount" icon="chat" />
+            <StatTile label="点赞" :value="post.likeCount" icon="like" tone="brand" />
           </div>
-          <textarea
-            ref="commentEl"
-            v-model="commentText"
-            class="textarea h-28"
-            :placeholder="auth.isLoggedIn ? '写下你的评论，支持 Markdown' : '登录后即可评论'"
-          ></textarea>
-          <div class="mt-2 flex items-center justify-between">
-            <MdToolbar v-model="commentText" :textarea="commentEl" :image="false" />
-            <button class="btn btn-primary btn-sm" :disabled="submitting" @click="submitComment">
-              {{ submitting ? '发布中…' : '发布评论' }}
-            </button>
-          </div>
-        </div>
+
+          <SectionCard title="关联题目">
+            <router-link
+              v-if="post.problemDisplayId"
+              :to="'/problems/' + post.problemDisplayId"
+              class="chip chip-outline num hover:!text-brand-700"
+            >{{ post.problemDisplayId }}</router-link>
+            <p v-else class="text-[12px] text-ink-400">没有关联题目</p>
+          </SectionCard>
+        </aside>
       </div>
     </template>
   </div>

@@ -8,6 +8,7 @@ import { teamApi } from '@/api/team'
 import MdField from '@/components/admin/MdField.vue'
 import TagChip from '@/components/common/TagChip.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import { DIFFICULTIES } from '@/utils/difficulty'
 import { useUiStore } from '@/stores/ui'
 import type { Problem, Tag } from '@/types'
@@ -177,27 +178,23 @@ async function removeProblem() {
 
 <template>
   <div class="space-y-4" :class="inAdminArea ? '' : 'px-4 lg:px-6 py-4'">
-    <!-- 头部：标题 + 右上操作（对齐洛谷编辑题目页） -->
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div class="min-w-0">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h1 class="text-[17px] font-semibold text-ink-900 truncate">{{ pageTitle }}</h1>
-          <span class="chip !bg-brand-50 !text-brand-700 !text-[11px]">{{ scopeLabel }}</span>
-          <span v-if="created" class="chip !bg-ink-100 !text-ink-600 !text-[11px]">{{ created.caseCount }} 个测试点</span>
-        </div>
-        <p class="page-subtitle">
-          题面写 Markdown 就行，公式用 $…$；建好以后在题目页点「编辑题目」随时回来改。当前状态：
-          <span class="text-ink-600">{{ form.visibility === 'public' ? '公开可见' : form.visibility === 'contest' ? '赛时可见' : inTeam ? '仅团队可见' : '仅自己可见' }}</span>
-        </p>
-      </div>
-      <div class="flex items-center gap-2">
+    <!-- 头部：标题 + 右上操作 -->
+    <PageHeader :title="pageTitle">
+      <template #title-extra>
+        <span class="chip chip-brand">{{ scopeLabel }}</span>
+        <span class="chip chip-outline">
+          {{ form.visibility === 'public' ? '公开可见' : form.visibility === 'contest' ? '赛时可见' : inTeam ? '仅团队可见' : '仅自己可见' }}
+        </span>
+        <span v-if="created" class="chip chip-outline num">{{ created.caseCount }} 个测试点</span>
+      </template>
+      <template #actions>
         <router-link v-if="viewLink" :to="viewLink" class="btn btn-ghost btn-sm">
           <AppIcon name="external" size="w-3.5 h-3.5 mr-1" />查看题目
         </router-link>
         <button v-if="editId || created" class="btn btn-ghost btn-sm !text-rose-600" :disabled="deleting" @click="removeProblem">删除题目</button>
         <button class="btn btn-primary btn-sm" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存' }}</button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <!-- tabs -->
     <div class="flex items-center gap-1 border-b border-ink-200">
@@ -226,22 +223,22 @@ async function removeProblem() {
           <span class="text-[12px] text-ink-400">至少一组，可以加多组</span>
           <button class="ml-auto btn btn-ghost btn-sm" type="button" @click="addSample">+ 添加样例</button>
         </div>
-        <div v-for="(s, i) in form.samples" :key="i" class="rounded-md border border-ink-200 p-3 mb-2.5">
+        <div v-for="(s, i) in form.samples" :key="i" class="rounded-xl border border-ink-200 p-3 mb-2.5">
           <div class="flex items-center justify-between mb-2">
             <span class="text-[12px] font-medium text-ink-600">样例 #{{ i + 1 }}</span>
             <button class="text-[12px] text-rose-500 hover:underline" type="button" @click="removeSample(i)">删除</button>
           </div>
           <div class="grid lg:grid-cols-2 gap-2">
             <div>
-              <p class="text-[11px] text-ink-400 mb-1">输入</p>
-              <textarea v-model="s.input" class="textarea w-full h-24 font-mono text-[12.5px] leading-6" placeholder="1&#10;3 5" spellcheck="false"></textarea>
+              <p class="label">输入</p>
+              <textarea v-model="s.input" class="textarea w-full h-24 font-mono text-[12px] leading-6" placeholder="1&#10;3 5" spellcheck="false"></textarea>
             </div>
             <div>
-              <p class="text-[11px] text-ink-400 mb-1">输出</p>
-              <textarea v-model="s.output" class="textarea w-full h-24 font-mono text-[12.5px] leading-6" placeholder="4 3" spellcheck="false"></textarea>
+              <p class="label">输出</p>
+              <textarea v-model="s.output" class="textarea w-full h-24 font-mono text-[12px] leading-6" placeholder="4 3" spellcheck="false"></textarea>
             </div>
           </div>
-          <input v-model="s.explanation" class="input w-full mt-2 text-[12.5px]" placeholder="样例说明（可选），例如：取 $n=2,m=2$ 时最优方案为…" />
+          <input v-model="s.explanation" class="input w-full mt-2 text-[12px]" placeholder="样例说明（可选），例如：取 $n=2,m=2$ 时最优方案为…" />
         </div>
       </div>
 
@@ -306,7 +303,7 @@ async function removeProblem() {
             @click="form.visibility = opt.v as any"
           >{{ opt.t }}</button>
         </div>
-        <p class="mt-1.5 text-[12px] text-ink-400">
+        <p class="mt-1.5 text-[12px] text-ink-500">
           <template v-if="form.visibility === 'public'">公开：出现在题库，谁都能做。</template>
           <template v-else-if="form.visibility === 'contest'">赛时可见：平时谁都看不到，只有放进比赛、比赛进行中且对方报名才可见。</template>
           <template v-else>仅{{ inTeam ? '本团队' : '自己' }}可见：不进公共题库。比赛只能从个人题库 / 团队题库出题。</template>
@@ -318,7 +315,7 @@ async function removeProblem() {
         <div v-if="tags.length" class="flex flex-wrap gap-1.5">
           <TagChip v-for="t in tags" :key="t.id" :name="t.name" :active="form.tagIds.includes(t.id)" clickable @click="toggleTag(t.id)" />
         </div>
-        <p v-else class="text-[12px] text-ink-400">还没有标签，管理员可以在后台「标签管理」里加。</p>
+        <p v-else class="text-[12px] text-ink-500">还没有标签，管理员可以在后台「标签管理」里加。</p>
       </div>
 
       <div class="flex justify-end gap-2 pt-1">
@@ -330,11 +327,11 @@ async function removeProblem() {
     <!-- 数据设置 -->
     <div v-else class="card card-pad space-y-3">
       <div class="flex items-center gap-2">
-        <h3 class="text-sm font-medium text-ink-800">测试数据</h3>
-        <span class="chip !bg-ink-100 !text-ink-600 !text-[11px]">{{ created?.caseCount ?? 0 }} 个测试点</span>
+        <h3 class="section-title">测试数据</h3>
+        <span class="chip chip-outline num">{{ created?.caseCount ?? 0 }} 个测试点</span>
       </div>
       <template v-if="testdataLink">
-        <p class="text-[12.5px] text-ink-500">
+        <p class="text-[12px] text-ink-500">
           测试点单独一页管理：上传 .in/.out、设每个点的时限与分值、配 SPJ 校验器、版本回滚，都在里面。
         </p>
         <div class="flex gap-2">
@@ -346,9 +343,10 @@ async function removeProblem() {
         </p>
       </template>
       <template v-else>
-        <p class="text-[12.5px] text-ink-500">先把上面的题面保存，题目建出来后再传测试数据。</p>
+        <p class="text-[12px] text-ink-500">先把上面的题面保存，题目建出来后再传测试数据。</p>
         <button class="btn btn-primary btn-sm" :disabled="saving" @click="save">{{ saving ? '保存中…' : '保存并去传数据' }}</button>
       </template>
     </div>
   </div>
 </template>
+

@@ -5,6 +5,9 @@ import { useAuthStore } from '@/stores/auth'
 import type { RatingEntry } from '@/types'
 import UserTag from '@/components/common/UserTag.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import Pagination from '@/components/common/Pagination.vue'
 
 const auth = useAuthStore()
 const list = ref<RatingEntry[]>([])
@@ -13,6 +16,15 @@ const page = ref(1)
 const pageSize = 50
 const me = ref<{ rank: number; rating: number; maxRating: number } | null>(null)
 const loading = ref(true)
+
+const columns = [
+  { key: 'rank', label: '排名', width: '72px', align: 'right' as const, mono: true },
+  { key: 'user', label: '用户' },
+  { key: 'rating', label: 'rating', width: '104px', align: 'right' as const, mono: true },
+  { key: 'maxRating', label: '最高', width: '88px', align: 'right' as const, mono: true },
+  { key: 'contests', label: '场次', width: '72px', align: 'right' as const, mono: true },
+  { key: 'solvedCount', label: '通过题目', width: '96px', align: 'right' as const, mono: true }
+]
 
 async function load() {
   loading.value = true
@@ -36,85 +48,73 @@ function go(p: number) {
 
 /** rating 分段配色：这里是「从 0 攒起来」的尺度，不是 1500 起的老 Elo 尺度 */
 function ratingColor(r: number) {
-  if (r >= 1600) return 'text-rose-600'
-  if (r >= 1200) return 'text-amber-600'
+  if (r >= 1600) return 'text-err-600'
+  if (r >= 1200) return 'text-accent-600'
   if (r >= 800) return 'text-violet-600'
-  if (r >= 400) return 'text-sky-600'
+  if (r >= 400) return 'text-brand-600'
   return 'text-ink-500'
 }
 </script>
 
 <template>
-  <div class="page-wrap space-y-3">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">等级分排行</h1>
-        <p class="page-subtitle">新账号从 0 分起步，只有 Rated 比赛结束后才结算</p>
-      </div>
-      <div v-if="me" class="meta">
-        我的排名
-        <span class="font-semibold text-brand-700 tabular-nums">{{ me.rating > 0 ? '#' + me.rank : '未上榜' }}</span>
-        <span class="text-ink-300 mx-1">·</span>
-        rating <span class="font-semibold text-ink-800 tabular-nums">{{ me.rating }}</span>
-        <span class="text-ink-300 mx-1">·</span>
-        最高 <span class="tabular-nums">{{ me.maxRating }}</span>
-      </div>
-    </div>
+  <div class="page-wrap">
+    <PageHeader title="等级分排行">
+      <template #title-extra>
+        <span class="chip chip-outline num">{{ total }} 人</span>
+      </template>
+      <template #actions>
+        <div v-if="me" class="flex items-center gap-2 text-[12px] text-ink-500">
+          <span class="chip chip-brand num">#{{ me.rating > 0 ? me.rank : '未上榜' }}</span>
+          <span class="num">rating {{ me.rating }}</span>
+          <span class="num text-ink-400">最高 {{ me.maxRating }}</span>
+        </div>
+      </template>
+    </PageHeader>
 
     <div class="card overflow-hidden">
-      <table class="table-base">
-        <thead>
-          <tr>
-            <th class="!w-16">排名</th>
-            <th>用户</th>
-            <th class="!w-24 text-right">rating</th>
-            <th class="!w-20 text-right">最高</th>
-            <th class="!w-16 text-right">场次</th>
-            <th class="!w-24 text-right">通过题目</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="u in list" :key="u.userId">
-            <td class="table-num text-ink-400">{{ u.rank }}</td>
-            <td>
-              <router-link :to="`/u/${u.username}`" class="inline-flex items-center gap-2 hover:text-brand-700">
-                <img
-                  v-if="u.avatarUrl"
-                  :src="u.avatarUrl"
-                  class="w-6 h-6 rounded-full object-cover shrink-0"
-                  alt=""
-                />
-                <span
-                  v-else
-                  class="w-6 h-6 rounded-full bg-ink-100 text-[11px] text-ink-500 grid place-items-center shrink-0"
-                >{{ (u.nickname || u.username).slice(0, 1) }}</span>
-                <span class="text-[13px] font-medium" :class="u.cheatMark ? 'text-amber-800' : 'text-ink-800'">{{ u.nickname || u.username }}</span>
-                <UserTag :role="u.role" :cheat="u.cheatMark" />
-                <span class="text-[12px] text-ink-400">{{ u.username }}</span>
-                <span v-if="u.isMe" class="badge badge-green">我</span>
-              </router-link>
-            </td>
-            <td class="table-num font-semibold" :class="ratingColor(u.rating)">{{ u.rating }}</td>
-            <td class="table-num text-ink-500">{{ u.maxRating }}</td>
-            <td class="table-num text-ink-500">{{ u.contests }}</td>
-            <td class="table-num text-ink-500">{{ u.solvedCount }}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <EmptyState
-        v-if="!loading && !list.length"
-        icon="trending"
-        title="还没有人拿到等级分"
-        desc="等第一场 Rated 比赛结束，这里就会有名次"
-        compact
-      />
+      <DataTable :columns="columns" :rows="list">
+        <template #cell-rank="{ row }">
+          <span class="text-ink-400">{{ row.rank }}</span>
+        </template>
+        <template #cell-user="{ row }">
+          <router-link :to="`/u/${row.username}`" class="inline-flex items-center gap-2 hover:text-brand-700">
+            <img
+              v-if="row.avatarUrl"
+              :src="row.avatarUrl"
+              class="w-7 h-7 rounded-full object-cover shrink-0"
+              alt=""
+            />
+            <span
+              v-else
+              class="w-7 h-7 rounded-full bg-ink-100 text-ink-500 grid place-items-center shrink-0 text-[12px] font-semibold"
+            >{{ (row.nickname || row.username).slice(0, 1) }}</span>
+            <span class="text-[13px] font-medium" :class="row.cheatMark ? 'text-accent-700' : 'text-ink-800'">{{ row.nickname || row.username }}</span>
+            <UserTag :role="row.role" :cheat="row.cheatMark" />
+            <span class="text-[12px] text-ink-400 num">{{ row.username }}</span>
+            <span v-if="row.isMe" class="badge badge-blue">我</span>
+          </router-link>
+        </template>
+        <template #cell-rating="{ row }">
+          <span class="font-semibold" :class="ratingColor(row.rating)">{{ row.rating }}</span>
+        </template>
+        <template #cell-maxRating="{ row }">
+          <span class="text-ink-500">{{ row.maxRating }}</span>
+        </template>
+        <template #cell-contests="{ row }">
+          <span class="text-ink-500">{{ row.contests }}</span>
+        </template>
+        <template #cell-solvedCount="{ row }">
+          <span class="text-ink-500">{{ row.solvedCount }}</span>
+        </template>
+        <template #empty>
+          <EmptyState v-if="!loading && !list.length" icon="trending" title="还没有人拿到等级分" compact />
+          <p v-else-if="loading" class="py-12 text-center text-[13px] text-ink-400">加载中…</p>
+        </template>
+      </DataTable>
     </div>
 
-    <div v-if="pages() > 1" class="flex items-center justify-center gap-2 text-[12px]">
-      <button class="btn btn-ghost btn-sm" :disabled="page <= 1" @click="go(page - 1)">上一页</button>
-      <span class="text-ink-500 tabular-nums">{{ page }} / {{ pages() }}</span>
-      <button class="btn btn-ghost btn-sm" :disabled="page >= pages()" @click="go(page + 1)">下一页</button>
+    <div v-if="pages() > 1" class="mt-3">
+      <Pagination :page="page" :page-size="pageSize" :total="total" @update:page="(p) => go(p)" />
     </div>
   </div>
 </template>

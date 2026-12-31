@@ -16,6 +16,8 @@ import {
   saveBackground,
   savePrimary
 } from '@/utils/theme'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -169,155 +171,180 @@ async function savePassword() {
 </script>
 
 <template>
-  <div class="page-wrap !max-w-[860px] space-y-3">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">账号设置</h1>
-        <p class="page-subtitle">外观、头像和个人资料</p>
-      </div>
-    </div>
+  <div class="page-wrap">
+    <PageHeader title="账号设置" />
 
-    <div class="card card-pad space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="section-title">外观 · 主色调</h2>
-        <button class="text-[12px] text-brand-700 hover:underline" @click="resetPrimary">恢复默认</button>
-      </div>
+    <div class="bento">
+      <!-- 主色调 -->
+      <SectionCard title="外观 · 主色调" icon="trending" span="col-span-12 lg:col-span-4">
+        <template #extra>
+          <button class="link text-[12px]" @click="resetPrimary">恢复默认</button>
+        </template>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            v-for="c in PRESET_COLORS"
+            :key="c.hex"
+            class="relative h-9 w-9 rounded-full border transition-all duration-200 ease-swift hover:-translate-y-0.5 hover:shadow-card"
+            :class="
+              primary.toLowerCase() === c.hex.toLowerCase()
+                ? 'border-transparent ring-2 ring-offset-2 ring-brand-400'
+                : 'border-ink-200 hover:scale-105'
+            "
+            :style="{ backgroundColor: c.hex }"
+            :title="c.name"
+            @click="pickPrimary(c.hex)"
+          >
+            <span class="sr-only">{{ c.name }}</span>
+          </button>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          v-for="c in PRESET_COLORS"
-          :key="c.hex"
-          class="group relative w-9 h-9 rounded border transition"
-          :class="primary.toLowerCase() === c.hex.toLowerCase() ? 'ring-2 ring-offset-2 ring-ink-300 border-transparent' : 'border-ink-200 hover:scale-105'"
-          :style="{ backgroundColor: c.hex }"
-          :title="c.name"
-          @click="pickPrimary(c.hex)"
-        >
-          <span class="sr-only">{{ c.name }}</span>
-        </button>
-
-        <label class="flex items-center gap-2 pl-2 text-[12px] text-ink-500 cursor-pointer">
-          <input type="color" :value="primary" class="w-8 h-8 p-0 border border-ink-200 rounded cursor-pointer bg-white" @input="pickPrimary(($event.target as HTMLInputElement).value)" />
-          自定义
-        </label>
-        <span class="ml-auto text-[12px] text-ink-400 tabular-nums">{{ primary }}</span>
-      </div>
-      <p class="meta-muted">主色立刻生效，刷新后保持。</p>
-    </div>
-
-    <div class="card card-pad space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="section-title">外观 · 背景图</h2>
-        <button v-if="background" class="text-[12px] text-rose-600 hover:underline" @click="commitBackground(null)">清除背景</button>
-      </div>
-
-      <div v-if="background" class="h-28 rounded border border-ink-200 bg-cover bg-center" :style="{ backgroundImage: `url(${background})` }"></div>
-      <div v-else class="h-28 rounded-[4px] border border-dashed border-ink-200 grid place-items-center text-[12px] text-ink-400">
-        还没有背景图
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <input v-model="bgUrl" class="input flex-1 min-w-[220px]" placeholder="粘贴图片地址，例如 https://.../bg.jpg" />
-        <button class="btn btn-ghost btn-sm" @click="applyBgUrl">使用该地址</button>
-        <label class="btn btn-primary btn-sm cursor-pointer">
-          {{ bgBusy ? '处理中…' : '上传本地图片' }}
-          <input type="file" accept="image/*" class="hidden" @change="onBgFile" />
-        </label>
-      </div>
-      <p class="meta-muted">图片只存在本机浏览器，自动压到 1920px 宽。</p>
-    </div>
-
-    <div class="card card-pad space-y-4">
-      <h2 class="section-title">头像</h2>
-      <div class="flex items-center gap-4">
-        <span class="w-16 h-16 rounded-full bg-brand-600 text-white grid place-items-center text-xl overflow-hidden">
-          <img v-if="auth.user?.avatarUrl" :src="assetUrl(auth.user.avatarUrl)" alt="头像" class="w-full h-full object-cover" />
-          <template v-else>{{ (auth.user?.nickname || 'U').slice(0, 1) }}</template>
-        </span>
-        <div class="space-y-1">
-          <label class="btn btn-ghost btn-sm cursor-pointer">
-            {{ avatarBusy ? '上传中…' : '选择图片' }}
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" :disabled="avatarBusy" @change="onAvatar" />
+          <label class="flex cursor-pointer items-center gap-2 pl-1 text-[12px] text-ink-500">
+            <input
+              type="color"
+              :value="primary"
+              class="h-9 w-9 cursor-pointer rounded-full border border-ink-200 bg-white p-0"
+              @input="pickPrimary(($event.target as HTMLInputElement).value)"
+            />
+            自定义
           </label>
-          <p class="meta-muted">jpg / png / webp / gif，≤ 2 MB</p>
         </div>
-      </div>
-    </div>
+        <p class="num mt-3 text-[12px] text-ink-400">{{ primary }}</p>
+      </SectionCard>
 
-    <div class="card card-pad space-y-4">
-      <h2 class="section-title">个人资料</h2>
-      <div>
-        <label class="label">用户名</label>
-        <input v-model="profile.nickname" class="input w-full" placeholder="别人看到的名字，随时可以改" />
-        <p class="mt-1 text-[12px] text-ink-400">
-          登录账号 <span class="font-mono text-ink-500">{{ auth.user?.username }}</span> 不可改。
-        </p>
-      </div>
-      <div>
-        <label class="label">邮箱 / 备注</label>
-        <input v-model="profile.email" class="input w-full" placeholder="仅本地使用" />
-      </div>
-      <div>
-        <label class="label">个人简介</label>
-        <textarea v-model="profile.bio" class="textarea h-24" placeholder="写点什么，会显示在个人主页"></textarea>
-      </div>
-      <div class="flex justify-end">
-        <button class="btn btn-primary btn-sm" :disabled="savingProfile" @click="saveProfile">
-          {{ savingProfile ? '保存中…' : '保存资料' }}
-        </button>
-      </div>
-    </div>
+      <!-- 背景图 -->
+      <SectionCard title="外观 · 背景图" icon="image" span="col-span-12 lg:col-span-8">
+        <template #extra>
+          <button v-if="background" class="text-[12px] text-rose-600 hover:underline" @click="commitBackground(null)">
+            清除背景
+          </button>
+        </template>
+        <div
+          v-if="background"
+          class="h-28 rounded-2xl border border-ink-200 bg-cover bg-center"
+          :style="{ backgroundImage: `url(${background})` }"
+        ></div>
+        <div
+          v-else
+          class="grid h-28 place-items-center rounded-2xl border border-dashed border-ink-200 text-[12px] text-ink-400"
+        >
+          还没有背景图
+        </div>
 
-    <div class="card card-pad space-y-4">
-      <h2 class="section-title">修改密码</h2>
-      <div>
-        <label class="label">当前密码</label>
-        <input v-model="password.oldPassword" type="password" class="input w-full" />
-      </div>
-      <div class="grid sm:grid-cols-2 gap-3">
-        <div>
-          <label class="label">新密码</label>
-          <input v-model="password.newPassword" type="password" class="input w-full" />
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <input v-model="bgUrl" class="input min-w-[220px] flex-1" placeholder="粘贴图片地址，例如 https://.../bg.jpg" />
+          <button class="btn btn-ghost btn-sm" @click="applyBgUrl">使用该地址</button>
+          <label class="btn btn-primary btn-sm cursor-pointer">
+            {{ bgBusy ? '处理中…' : '上传本地图片' }}
+            <input type="file" accept="image/*" class="hidden" @change="onBgFile" />
+          </label>
         </div>
-        <div>
-          <label class="label">确认新密码</label>
-          <input v-model="password.confirm" type="password" class="input w-full" />
-        </div>
-      </div>
-      <div class="flex justify-end">
-        <button class="btn btn-ghost btn-sm" :disabled="savingPassword" @click="savePassword">
-          {{ savingPassword ? '提交中…' : '修改密码' }}
-        </button>
-      </div>
-    </div>
+      </SectionCard>
 
-    <div class="card card-pad space-y-4">
-      <div class="flex items-start justify-between">
-        <div>
-          <h2 class="section-title">安全问题（找回密码用）</h2>
-          <p class="mt-1 text-[12px] text-ink-400">
-            设好之后，忘记密码可以在「忘记密码」页答对问题，自己设置新密码，不用找管理员。
-          </p>
+      <!-- 头像 -->
+      <SectionCard title="头像" icon="user" span="col-span-12 lg:col-span-4">
+        <div class="flex items-center gap-4">
+          <span class="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-brand-600 text-white grid place-items-center text-xl">
+            <img v-if="auth.user?.avatarUrl" :src="assetUrl(auth.user.avatarUrl)" alt="头像" class="h-full w-full object-cover" />
+            <template v-else>{{ (auth.user?.nickname || 'U').slice(0, 1) }}</template>
+          </span>
+          <div class="space-y-1.5">
+            <label class="btn btn-ghost btn-sm cursor-pointer">
+              {{ avatarBusy ? '上传中…' : '选择图片' }}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="hidden"
+                :disabled="avatarBusy"
+                @change="onAvatar"
+              />
+            </label>
+            <p class="text-[12px] text-ink-400">jpg / png / webp / gif，≤ 2 MB</p>
+          </div>
         </div>
-        <span v-if="security.hasAnswer" class="chip !bg-emerald-50 !text-emerald-600 shrink-0">已设置</span>
-        <span v-else class="chip !bg-amber-50 !text-amber-600 shrink-0">未设置</span>
-      </div>
-      <div>
-        <label class="label">问题</label>
-        <input v-model="security.question" class="input w-full" list="security-presets" placeholder="例如：我小学同桌叫什么名字？" />
-        <datalist id="security-presets">
-          <option v-for="q in QUESTION_PRESETS" :key="q" :value="q" />
-        </datalist>
-      </div>
-      <div>
-        <label class="label">答案（不区分大小写，别写太容易被猜到）</label>
-        <input v-model="security.answer" class="input w-full" :placeholder="security.hasAnswer ? '重新填一次答案才能覆盖旧答案' : '2-60 个字'" />
-      </div>
-      <div class="flex justify-end">
-        <button class="btn btn-ghost btn-sm" :disabled="savingSecurity" @click="saveSecurity">
-          {{ savingSecurity ? '保存中…' : security.hasAnswer ? '更新安全问题' : '保存安全问题' }}
-        </button>
-      </div>
+      </SectionCard>
+
+      <!-- 个人资料 -->
+      <SectionCard title="个人资料" icon="edit" span="col-span-12 lg:col-span-8">
+        <div class="space-y-3">
+          <div>
+            <label class="label">用户名</label>
+            <input v-model="profile.nickname" class="input w-full" placeholder="别人看到的名字，随时可以改" />
+            <p class="mt-1.5 text-[12px] text-ink-400">
+              登录账号 <span class="num text-ink-500">{{ auth.user?.username }}</span> 不可改。
+            </p>
+          </div>
+          <div>
+            <label class="label">邮箱 / 备注</label>
+            <input v-model="profile.email" class="input w-full" placeholder="仅本地使用" />
+          </div>
+          <div>
+            <label class="label">个人简介</label>
+            <textarea v-model="profile.bio" class="textarea h-24" placeholder="写点什么，会显示在个人主页"></textarea>
+          </div>
+          <div class="flex justify-end">
+            <button class="btn btn-primary btn-sm" :disabled="savingProfile" @click="saveProfile">
+              {{ savingProfile ? '保存中…' : '保存资料' }}
+            </button>
+          </div>
+        </div>
+      </SectionCard>
+
+      <!-- 修改密码 -->
+      <SectionCard title="修改密码" icon="key" span="col-span-12 lg:col-span-4">
+        <div class="space-y-3">
+          <div>
+            <label class="label">当前密码</label>
+            <input v-model="password.oldPassword" type="password" class="input w-full" />
+          </div>
+          <div>
+            <label class="label">新密码</label>
+            <input v-model="password.newPassword" type="password" class="input w-full" />
+          </div>
+          <div>
+            <label class="label">确认新密码</label>
+            <input v-model="password.confirm" type="password" class="input w-full" />
+          </div>
+          <div class="flex justify-end">
+            <button class="btn btn-ghost btn-sm" :disabled="savingPassword" @click="savePassword">
+              {{ savingPassword ? '提交中…' : '修改密码' }}
+            </button>
+          </div>
+        </div>
+      </SectionCard>
+
+      <!-- 安全问题 -->
+      <SectionCard title="安全问题（找回密码用）" icon="shield" span="col-span-12 lg:col-span-8">
+        <template #extra>
+          <span v-if="security.hasAnswer" class="badge badge-green">已设置</span>
+          <span v-else class="badge badge-amber">未设置</span>
+        </template>
+        <div class="space-y-3">
+          <div>
+            <label class="label">问题</label>
+            <input
+              v-model="security.question"
+              class="input w-full"
+              list="security-presets"
+              placeholder="例如：我小学同桌叫什么名字？"
+            />
+            <datalist id="security-presets">
+              <option v-for="q in QUESTION_PRESETS" :key="q" :value="q" />
+            </datalist>
+          </div>
+          <div>
+            <label class="label">答案（不区分大小写，别写太容易被猜到）</label>
+            <input
+              v-model="security.answer"
+              class="input w-full"
+              :placeholder="security.hasAnswer ? '重新填一次答案才能覆盖旧答案' : '2-60 个字'"
+            />
+          </div>
+          <div class="flex justify-end">
+            <button class="btn btn-ghost btn-sm" :disabled="savingSecurity" @click="saveSecurity">
+              {{ savingSecurity ? '保存中…' : security.hasAnswer ? '更新安全问题' : '保存安全问题' }}
+            </button>
+          </div>
+        </div>
+      </SectionCard>
     </div>
   </div>
 </template>

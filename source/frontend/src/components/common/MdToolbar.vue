@@ -179,7 +179,7 @@ async function onImageFile(e: Event) {
     <div v-if="panel" class="fixed inset-0 z-40" @click="panel = ''"></div>
 
     <!-- 链接面板 -->
-    <div v-if="panel === 'link'" class="fixed left-1/2 -translate-x-1/2 top-[22vh] z-50 w-[min(360px,calc(100vw-2.5rem))] card card-pad shadow-pop space-y-2">
+    <div v-if="panel === 'link'" class="fixed left-1/2 -translate-x-1/2 top-[22vh] z-50 w-[min(360px,calc(100vw-2.5rem))] card card-pad space-y-2">
       <p class="text-[12px] font-medium text-ink-800">插入超链接</p>
       <input v-model="linkText" class="input w-full !text-[12px] !h-8" placeholder="显示文字（可留空）" />
       <input v-model="linkUrl" class="input w-full !text-[12px] !h-8" placeholder="https://…" @keyup.enter="applyLink" />
@@ -190,16 +190,16 @@ async function onImageFile(e: Event) {
     </div>
 
     <!-- 视频面板 -->
-    <div v-if="panel === 'video'" class="fixed left-1/2 -translate-x-1/2 top-[22vh] z-50 w-[min(380px,calc(100vw-2.5rem))] card card-pad shadow-pop space-y-2">
+    <div v-if="panel === 'video'" class="fixed left-1/2 -translate-x-1/2 top-[22vh] z-50 w-[min(380px,calc(100vw-2.5rem))] card card-pad space-y-2">
       <p class="text-[12px] font-medium text-ink-800">插入视频</p>
       <input v-model="videoUrl" class="input w-full !text-[12px] !h-8" placeholder="B 站 / YouTube / 腾讯 / 优酷链接，或 mp4 地址" @keyup.enter="applyVideo" />
-      <p class="text-[11px] text-ink-400">B 站会直接用播放器嵌入，其它地址按视频文件播。</p>
+      
       <div class="flex items-center gap-2 pt-1">
         <label class="btn btn-ghost btn-sm cursor-pointer" :class="uploading ? 'opacity-60' : ''">
           {{ uploading ? '上传中…' : '上传本地视频' }}
           <input type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" :disabled="uploading" @change="onVideoFile" />
         </label>
-        <span class="text-[11px] text-ink-400">mp4 / webm，≤100 MB</span>
+        <span class="text-[12px] text-ink-400">mp4 / webm，≤100 MB</span>
         <button class="btn btn-primary btn-sm ml-auto" @click="applyVideo">插入</button>
       </div>
     </div>

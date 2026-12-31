@@ -4,6 +4,10 @@ import { useRoute } from 'vue-router'
 import { trainingApi } from '@/api/training'
 import type { TrainingDetail, TrainingItem } from '@/types'
 import DifficultyBadge from '@/components/common/DifficultyBadge.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
 const slug = computed(() => String(route.params.slug || ''))
@@ -37,99 +41,136 @@ function rate(p: TrainingItem) {
 }
 
 const statusText: Record<string, string> = { solved: '已通过', attempted: '尝试过', none: '未做' }
+
+// 题单表格列（仅展示用）
+const itemColumns = [
+  { key: 'index', label: '#', width: '56px', align: 'center', mono: true },
+  { key: 'title', label: '题目' },
+  { key: 'difficulty', label: '难度', width: '112px' },
+  { key: 'rate', label: '通过率', width: '112px', align: 'right', mono: true },
+  { key: 'status', label: '状态', width: '112px', align: 'center' }
+] as const
 </script>
 
 <template>
   <div class="page-wrap">
-    <div class="text-[12px] text-ink-400 flex items-center gap-1.5">
+    <div class="flex items-center gap-1.5 text-[12px] text-ink-400 mb-3">
       <router-link to="/training" class="hover:text-brand-700">训练题单</router-link>
       <span>/</span>
       <span class="text-ink-600">{{ list?.title || slug }}</span>
     </div>
 
-    <div v-if="loading" class="card p-10 mt-3 text-center text-[13px] text-ink-400">加载中…</div>
+    <div v-if="loading" class="card">
+      <EmptyState icon="inbox" title="加载中…" />
+    </div>
 
-    <div v-else-if="error || !list" class="card p-10 mt-3 text-center text-[13px] text-ink-400">
-      {{ error || '这个题单不存在' }}，回<router-link to="/training" class="text-brand-700 hover:underline">题单广场</router-link>看看。
+    <div v-else-if="error || !list" class="card">
+      <EmptyState icon="alert" :title="error || '这个题单不存在'">
+        <router-link to="/training" class="btn btn-ghost btn-sm">回题单广场</router-link>
+      </EmptyState>
     </div>
 
     <template v-else>
-      <div class="mt-2 flex flex-wrap items-end justify-between gap-2">
-        <div class="min-w-0">
-          <h1 class="page-title">
-            <span class="w-1.5 h-4 rounded-sm" :style="{ backgroundColor: list.accent }"></span>
-            {{ list.title }}
-            <span
-              v-if="list.ownerTeamId"
-              class="chip !text-[10.5px]"
-              :class="list.isPublic ? '!bg-sky-50 !text-sky-700' : '!bg-ink-100 !text-ink-600'"
-            >{{ list.isPublic ? '团队公开题单' : '仅团队可见' }}</span>
-          </h1>
-          <p class="mt-1 text-xs text-ink-500">
+      <PageHeader :title="list.title">
+        <template #title-extra>
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" :style="{ backgroundColor: list.accent }"></span>
+          <span
+            v-if="list.ownerTeamId"
+            class="chip"
+            :class="list.isPublic ? 'chip-brand' : ''"
+          >{{ list.isPublic ? '团队公开题单' : '仅团队可见' }}</span>
+          <span class="chip chip-outline num">{{ items.length }} 题</span>
+          <span class="chip chip-brand num">已过 {{ solvedCount }}</span>
+        </template>
+        <template #actions>
+          <router-link
+            v-if="nextIndex >= 0"
+            :to="'/problems/' + items[nextIndex].displayId"
+            class="btn btn-primary btn-sm"
+          >继续做第 {{ nextIndex + 1 }} 题</router-link>
+          <router-link to="/problems" class="btn btn-ghost btn-sm">在题库中查看</router-link>
+        </template>
+      </PageHeader>
+
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
+        <!-- 题目列表 -->
+        <div class="card overflow-hidden min-w-0">
+          <div v-if="list.intro" class="px-4 py-3 border-b border-ink-100 text-[13px] leading-6 text-ink-600">
             {{ list.intro }}
             <span v-if="list.ownerTeamId && !list.isPublic" class="text-ink-400">
               · 这个题单只在「{{ list.teamName || '本团队' }}」内部可见
             </span>
-          </p>
+          </div>
+          <DataTable :columns="itemColumns" :rows="items" row-key="id">
+            <template #cell-index="{ index }">
+              <span class="text-ink-400">{{ index + 1 }}</span>
+            </template>
+            <template #cell-title="{ row }">
+              <router-link :to="'/problems/' + row.displayId" class="text-[13px] text-ink-800 hover:text-brand-700">
+                <span class="text-brand-700 mr-1.5 num">{{ row.displayId }}</span>{{ row.title }}
+              </router-link>
+              <p v-if="row.note" class="mt-0.5 text-[12px] text-ink-400 leading-5">{{ row.note }}</p>
+            </template>
+            <template #cell-difficulty="{ row }">
+              <DifficultyBadge :value="row.difficulty" />
+            </template>
+            <template #cell-rate="{ row }">
+              <span class="text-ink-500">{{ rate(row) }}</span>
+            </template>
+            <template #cell-status="{ row }">
+              <span
+                class="chip"
+                :class="row.myStatus === 'solved' ? 'chip-brand' : row.myStatus === 'attempted' ? '!bg-accent-50 !text-accent-700' : ''"
+              >
+                {{ statusText[row.myStatus] || '未做' }}
+              </span>
+            </template>
+            <template #empty>
+              <EmptyState icon="book" title="这个题单还没有题目" compact />
+            </template>
+          </DataTable>
         </div>
-        <div class="flex items-center gap-2 text-[12px] text-ink-500">
-          <span class="chip">{{ items.length }} 题</span>
-          <span class="chip !bg-brand-50 !text-brand-700">已过 {{ solvedCount }}</span>
+
+        <!-- 右：题单信息 -->
+        <aside class="space-y-3 lg:sticky lg:top-[76px]">
+          <SectionCard title="题单信息">
+            <dl class="text-[12px] space-y-2">
+              <div class="flex justify-between gap-2">
+                <dt class="text-ink-400">题单标识</dt>
+                <dd class="num text-ink-700">{{ list.slug }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-ink-400">题目数</dt>
+                <dd class="num text-ink-700">{{ items.length }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-ink-400">已通过</dt>
+                <dd class="num text-ink-700">{{ solvedCount }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-ink-400">可见性</dt>
+                <dd>
+                  <span class="chip" :class="list.isPublic ? 'chip-brand' : '!bg-accent-50 !text-accent-700'">
+                    {{ list.isPublic ? '公开' : '未公开' }}
+                  </span>
+                </dd>
+              </div>
+              <div v-if="list.ownerTeamId" class="flex justify-between gap-2">
+                <dt class="text-ink-400">所属团队</dt>
+                <dd class="text-ink-700 truncate">{{ list.teamName || '本团队' }}</dd>
+              </div>
+            </dl>
+          </SectionCard>
+
           <router-link
             v-if="nextIndex >= 0"
-            :to="`/problems/${items[nextIndex].displayId}`"
-            class="btn btn-sm"
-          >继续做第 {{ nextIndex + 1 }} 题</router-link>
-          <router-link to="/problems" class="btn btn-ghost btn-sm">在题库中查看</router-link>
-        </div>
-      </div>
-
-      <div class="card mt-3 overflow-hidden">
-        <table class="table-base">
-          <thead>
-            <tr>
-              <th class="w-12 text-center">#</th>
-              <th>题目</th>
-              <th class="w-28">难度</th>
-              <th class="w-24 text-center">通过率</th>
-              <th class="w-24 text-center">状态</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-if="!items.length">
-              <td colspan="5" class="text-center text-ink-400 py-8">
-                这个题单还没有题目
-              </td>
-            </tr>
-            <template v-else>
-              <tr v-for="(p, i) in items" :key="p.id" :class="i === nextIndex ? 'bg-brand-50/40' : ''">
-                <td class="text-center text-ink-400 tabular-nums">{{ i + 1 }}</td>
-                <td>
-                  <router-link :to="`/problems/${p.displayId}`" class="text-ink-800 hover:text-brand-700">
-                    <span class="text-brand-700 mr-1.5">{{ p.displayId }}</span>{{ p.title }}
-                  </router-link>
-                  <p v-if="p.note" class="mt-0.5 text-[12px] text-ink-400 leading-5">{{ p.note }}</p>
-                </td>
-                <td><DifficultyBadge :value="p.difficulty" /></td>
-                <td class="text-center tabular-nums text-ink-500">{{ rate(p) }}</td>
-                <td class="text-center">
-                  <span
-                    class="text-[12px]"
-                    :class="p.myStatus === 'solved' ? 'text-brand-700' : p.myStatus === 'attempted' ? 'text-amber-600' : 'text-ink-400'"
-                  >
-                    {{ statusText[p.myStatus] || '未做' }}
-                  </span>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="mt-3 flex items-center gap-2 text-[11px] text-ink-400">
-        <span>题单标识 <code class="bg-ink-100 px-1 rounded-sm">{{ list.slug }}</code></span>
-        <span v-if="!list.isPublic" class="chip !bg-amber-50 !text-amber-700">未公开</span>
-        <span v-if="nextIndex >= 0">· 高亮的是你下一道该做的题</span>
+            :to="'/problems/' + items[nextIndex].displayId"
+            class="btn btn-primary btn-block justify-center"
+          >
+            继续做第 {{ nextIndex + 1 }} 题
+          </router-link>
+          <router-link to="/problems" class="btn btn-ghost btn-block justify-center">在题库中查看</router-link>
+        </aside>
       </div>
     </template>
   </div>

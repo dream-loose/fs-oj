@@ -12,6 +12,9 @@ import { fmtDate, fmtMemory, fmtTime } from '@/utils/format'
 import type { Problem, Submission } from '@/types'
 import UserTag from '@/components/common/UserTag.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import FilterBar from '@/components/common/FilterBar.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
 
 const route = useRoute()
@@ -26,6 +29,21 @@ const problems = ref<Problem[]>([])
 
 const filters = reactive({ verdict: '', language: '', problemId: '', page: 1, pageSize: 20 })
 const rejudgingId = ref<number | null>(null)
+
+const columns = computed(() => {
+  const cols: any[] = [
+    { key: 'id', label: '编号', width: '80px', mono: true },
+    { key: 'verdict', label: '状态', width: '96px' },
+    { key: 'problem', label: '题目' },
+    { key: 'author', label: '提交者', width: '144px' },
+    { key: 'language', label: '语言', width: '112px' },
+    { key: 'timeUsedMs', label: '用时', width: '84px', align: 'right', mono: true },
+    { key: 'memoryUsedKb', label: '内存', width: '84px', align: 'right', mono: true },
+    { key: 'createdAt', label: '提交时间', width: '148px', align: 'right', mono: true, nowrap: true }
+  ]
+  if (auth.isAdmin) cols.push({ key: 'actions', label: '操作', width: '80px', align: 'right' })
+  return cols
+})
 
 async function rejudge(s: Submission) {
   rejudgingId.value = s.id
@@ -114,93 +132,76 @@ problemApi.list({ pageSize: 100 }).then((res) => (problems.value = res.list))
 
 <template>
   <div class="page-wrap">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">评测记录</h1>
-        <p class="page-subtitle">共 {{ total }} 条提交，点任意一条看逐测试点结果</p>
-      </div>
-    </div>
+    <PageHeader title="评测记录">
+      <template #title-extra>
+        <span class="chip chip-outline num">共 {{ total }} 条</span>
+      </template>
+    </PageHeader>
 
-    <div class="card mt-4">
-      <div class="p-3 flex flex-wrap items-center gap-2">
+    <div class="card p-3.5">
+      <FilterBar :count="total ? `共 ${total} 条提交` : ''">
         <AppIcon name="filter" size="w-3.5 h-3.5" class="text-ink-400 shrink-0" />
-        <select v-model="filters.verdict" class="select w-32" @change="pushQuery({ verdict: filters.verdict, page: 1 })">
+        <select v-model="filters.verdict" class="filter-field w-32" @change="pushQuery({ verdict: filters.verdict, page: 1 })">
           <option v-for="v in VERDICT_OPTIONS" :key="v.value" :value="v.value">{{ v.label }}</option>
         </select>
-        <select v-model="filters.language" class="select w-32" @change="pushQuery({ language: filters.language, page: 1 })">
+        <select v-model="filters.language" class="filter-field w-32" @change="pushQuery({ language: filters.language, page: 1 })">
           <option value="">全部语言</option>
           <option v-for="l in LANGUAGES" :key="l.value" :value="l.value">{{ l.label }}</option>
         </select>
-        <select v-model="filters.problemId" class="select w-52" @change="pushQuery({ problemId: filters.problemId, page: 1 })">
+        <select v-model="filters.problemId" class="filter-field w-52" @change="pushQuery({ problemId: filters.problemId, page: 1 })">
           <option value="">全部题目</option>
           <option v-for="p in problems" :key="p.id" :value="p.id">{{ p.displayId }} {{ p.title }}</option>
         </select>
-        <span v-if="route.query.contestId" class="chip bg-brand-50 text-brand-700">仅看本场比赛</span>
-      </div>
+        <span v-if="route.query.contestId" class="chip chip-brand">仅看本场比赛</span>
+      </FilterBar>
     </div>
 
     <div class="card mt-3 overflow-hidden">
-      <table class="table-base">
-        <thead>
-          <tr>
-            <th class="!w-16">编号</th>
-            <th class="!w-[88px]">状态</th>
-            <th>题目</th>
-            <th class="!w-36">提交者</th>
-            <th class="!w-[108px]">语言</th>
-            <th class="!w-20 text-right">用时</th>
-            <th class="!w-20 text-right">内存</th>
-            <th class="!w-[132px] text-right">提交时间</th>
-            <th v-if="auth.isAdmin" class="!w-[72px] text-right">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="s in list" :key="s.id">
-            <td>
-              <router-link :to="`/submissions/${s.id}`" class="font-mono text-[12px] text-ink-400 hover:text-brand-700">#{{ s.id }}</router-link>
-            </td>
-            <td>
-              <router-link :to="`/submissions/${s.id}`"><VerdictBadge :verdict="s.verdict" size="sm" /></router-link>
-            </td>
-            <td class="max-w-0">
-              <router-link :to="`/problems/${s.problemDisplayId}`" class="flex items-center gap-1.5 min-w-0 hover:text-brand-700">
-                <span class="font-mono text-[12px] text-ink-400 shrink-0">{{ s.problemDisplayId }}</span>
-                <span class="text-[13px] text-ink-800 truncate">{{ s.problemTitle }}</span>
-              </router-link>
-            </td>
-            <td>
-              <span class="inline-flex items-center">
-                <router-link
-                  :to="`/u/${s.username}`"
-                  class="text-[13px] hover:text-brand-700"
-                  :class="s.authorCheat ? 'text-amber-800 font-medium' : 'text-ink-700'"
-                >{{ s.nickname }}</router-link>
-                <UserTag :role="s.authorRole" :cheat="s.authorCheat" />
-              </span>
-            </td>
-            <td class="text-[12px] text-ink-600">{{ languageLabel(s.language) }}</td>
-            <td class="table-num text-[12px] text-ink-500">{{ fmtTime(s.timeUsedMs) }}</td>
-            <td class="table-num text-[12px] text-ink-500">{{ fmtMemory(s.memoryUsedKb) }}</td>
-            <td class="table-num text-[12px] text-ink-400">{{ fmtDate(s.createdAt) }}</td>
-            <td v-if="auth.isAdmin" class="text-right">
-              <button
-                class="action-btn"
-                :disabled="rejudgingId === s.id"
-                @click="rejudge(s)"
-              >重测</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <EmptyState
-        v-if="!loading && !list.length"
-        icon="code"
-        title="暂无提交记录"
-        desc="去题库挑一道题试试"
-        compact
-      />
-      <p v-if="loading" class="py-12 text-center text-[13px] text-ink-400">加载中…</p>
+      <DataTable :columns="columns" :rows="list">
+        <template #cell-id="{ row }">
+          <router-link :to="`/submissions/${row.id}`" class="text-[12px] text-ink-400 hover:text-brand-700">#{{ row.id }}</router-link>
+        </template>
+        <template #cell-verdict="{ row }">
+          <router-link :to="`/submissions/${row.id}`"><VerdictBadge :verdict="row.verdict" size="sm" /></router-link>
+        </template>
+        <template #cell-problem="{ row }">
+          <router-link :to="`/problems/${row.problemDisplayId}`" class="flex items-center gap-1.5 min-w-0 hover:text-brand-700">
+            <span class="num text-[12px] text-ink-400 shrink-0">{{ row.problemDisplayId }}</span>
+            <span class="text-[13px] font-medium text-ink-800 truncate">{{ row.problemTitle }}</span>
+          </router-link>
+        </template>
+        <template #cell-author="{ row }">
+          <span class="inline-flex items-center">
+            <router-link
+              :to="`/u/${row.username}`"
+              class="text-[13px] hover:text-brand-700"
+              :class="row.authorCheat ? 'text-accent-700 font-medium' : 'text-ink-700'"
+            >{{ row.nickname }}</router-link>
+            <UserTag :role="row.authorRole" :cheat="row.authorCheat" />
+          </span>
+        </template>
+        <template #cell-language="{ row }">
+          <span class="text-[12px] text-ink-600">{{ languageLabel(row.language) }}</span>
+        </template>
+        <template #cell-timeUsedMs="{ row }">
+          <span class="text-[12px] text-ink-500">{{ fmtTime(row.timeUsedMs) }}</span>
+        </template>
+        <template #cell-memoryUsedKb="{ row }">
+          <span class="text-[12px] text-ink-500">{{ fmtMemory(row.memoryUsedKb) }}</span>
+        </template>
+        <template #cell-createdAt="{ row }">
+          <span class="table-time">{{ fmtDate(row.createdAt) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <button class="action-btn" :disabled="rejudgingId === row.id" @click="rejudge(row)">重测</button>
+        </template>
+        <template #empty>
+          <EmptyState v-if="!loading && !list.length" icon="code" title="暂无提交记录" compact>
+            <router-link to="/problems" class="btn btn-primary btn-sm">去题库</router-link>
+          </EmptyState>
+          <p v-else-if="loading" class="py-12 text-center text-[13px] text-ink-400">加载中…</p>
+        </template>
+      </DataTable>
     </div>
 
     <div class="mt-3">

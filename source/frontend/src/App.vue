@@ -6,12 +6,12 @@ import ToastHost from '@/components/common/ToastHost.vue'
 </script>
 
 <template>
-  <div class="min-h-full flex flex-col">
+  <div class="min-h-full flex flex-col bg-ink-50">
     <AppHeader />
-    <div class="flex-1 flex items-stretch">
+    <div class="flex-1 flex items-stretch min-h-0">
       <AppSidebar />
       <main class="flex-1 min-w-0 flex flex-col">
-        <div class="flex-1">
+        <div class="flex-1 min-w-0">
           <router-view v-slot="{ Component }">
             <transition name="fade" mode="out-in">
               <component :is="Component" />

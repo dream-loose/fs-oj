@@ -19,7 +19,7 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <div class="overflow-hidden rounded border border-ink-200">
+  <div class="overflow-hidden rounded-xl border border-ink-200">
     <table class="table-base bg-white">
       <thead>
         <tr>
@@ -33,7 +33,7 @@ const rows = computed(() =>
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row.index">
-          <td class="text-ink-500">#{{ row.index }}</td>
+          <td class="text-ink-500 num">#{{ row.index }}</td>
           <td>
             <VerdictBadge v-if="row.item" :verdict="row.item.verdict" size="sm" />
             <span v-else class="inline-flex items-center gap-1.5 text-xs text-ink-400">
@@ -41,10 +41,10 @@ const rows = computed(() =>
               {{ judging ? '评测中' : '等待评测' }}
             </span>
           </td>
-          <td class="text-ink-600 font-mono text-xs">{{ row.item ? fmtTime(row.item.timeMs) : '-' }}</td>
-          <td class="text-ink-600 font-mono text-xs">{{ row.item ? fmtMemory(row.item.memoryKb) : '-' }}</td>
-          <td class="text-ink-600 font-mono text-xs">{{ row.item ? row.item.score.toFixed(0) : '-' }}</td>
-          <td class="text-xs text-ink-500 max-w-[360px] truncate" :title="row.item?.message">
+          <td class="text-ink-600 font-mono text-xs tabular-nums">{{ row.item ? fmtTime(row.item.timeMs) : '-' }}</td>
+          <td class="text-ink-600 font-mono text-xs tabular-nums">{{ row.item ? fmtMemory(row.item.memoryKb) : '-' }}</td>
+          <td class="text-ink-600 font-mono text-xs tabular-nums">{{ row.item ? row.item.score.toFixed(0) : '-' }}</td>
+          <td class="text-[12px] text-ink-500 max-w-[360px] truncate" :title="row.item?.message">
             {{ row.item?.message || (row.item?.verdict === 'AC' ? 'ok' : row.item ? '-' : '') }}
           </td>
         </tr>

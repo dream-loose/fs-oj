@@ -8,6 +8,9 @@ import AppIcon from '@/components/layout/AppIcon.vue'
 import { useUiStore } from '@/stores/ui'
 import type { ContestRequest, Ticket } from '@/types'
 import { fmtDate } from '@/utils/format'
+import PageHeader from '@/components/common/PageHeader.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppModal from '@/components/common/AppModal.vue'
 
 const ui = useUiStore()
 const list = ref<Ticket[]>([])
@@ -281,52 +284,51 @@ const tabs = [
 </script>
 
 <template>
-  <div class="space-y-3">
-    <div class="flex items-center justify-between gap-3 flex-wrap">
-      <div>
-        <h1 class="page-title">工单大厅</h1>
-        <p class="text-xs text-ink-500 mt-0.5">
-          独立工单系统：比赛审核 / 举报核实 / 申诉 / 建议反馈。题解审核在「题解审核」单独处理，不在这里。
-        </p>
-      </div>
-      <div class="flex items-center gap-3">
-        <span class="text-xs text-ink-500">待处理</span>
-        <span class="text-lg font-semibold text-amber-600 leading-none">{{ counts.pending || 0 }}</span>
-      </div>
-    </div>
+  <div class="space-y-4">
+    <PageHeader title="工单大厅">
+      <template #title-extra>
+        <span class="chip chip-outline num">{{ list.length }} 单</span>
+      </template>
+      <template #actions>
+        <div class="flex items-center gap-2">
+          <span class="text-[12px] text-ink-500">待处理</span>
+          <span class="text-[20px] font-bold num text-accent-700 leading-none">{{ counts.pending || 0 }}</span>
+        </div>
+      </template>
+    </PageHeader>
 
     <!-- 工单大厅分类 -->
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
       <button
         v-for="h in halls"
         :key="h.key"
-        class="card text-left px-3 py-2.5 transition"
-        :class="hall === h.key ? '!border-brand-400 bg-brand-50/40' : 'hover:border-ink-300'"
+        class="card card-hover text-left px-3.5 py-3 transition-all duration-200"
+        :class="hall === h.key ? '!border-brand-400 bg-brand-50/50' : ''"
         @click="switchHall(h.key)"
       >
         <div class="flex items-center gap-1.5">
-          <AppIcon :name="h.icon" size="w-3.5 h-3.5" :class="hall === h.key ? 'text-brand-700' : 'text-ink-400'" />
-          <span class="text-[13px] font-medium truncate" :class="hall === h.key ? 'text-brand-700' : 'text-ink-800'">{{ h.label }}</span>
-          <span v-if="h.count" class="ml-auto shrink-0 text-[11px] px-1.5 rounded-full bg-amber-100 text-amber-700">{{ h.count }}</span>
+          <AppIcon :name="h.icon" size="w-4 h-4" :class="hall === h.key ? 'text-brand-700' : 'text-ink-400'" />
+          <span class="text-[13px] font-semibold truncate" :class="hall === h.key ? 'text-brand-700' : 'text-ink-800'">{{ h.label }}</span>
+          <span v-if="h.count" class="ml-auto shrink-0 chip chip-accent num">{{ h.count }}</span>
         </div>
-        <p class="text-[11px] text-ink-400 mt-0.5 truncate">{{ h.desc }}</p>
+        <p class="text-[12px] text-ink-400 mt-1 truncate">{{ h.desc }}</p>
       </button>
     </div>
 
     <div v-if="hall !== 'contest'" class="flex items-center gap-2 flex-wrap">
-      <div class="card flex items-center gap-1 px-2 py-0">
-        <div
+      <div class="seg">
+        <button
           v-for="t in tabs"
           :key="t.key"
-          class="tab"
-          :class="{ 'tab-active': filter === t.key }"
+          class="seg-item"
+          :class="filter === t.key ? 'seg-item-active' : ''"
           @click="switchFilter(t.key as any)"
         >
           {{ t.label }}
-          <span v-if="t.key && counts[t.key]" class="text-[11px] text-ink-400 ml-0.5">{{ counts[t.key] }}</span>
-        </div>
+          <span v-if="t.key && counts[t.key]" class="text-[12px] text-ink-400 num ml-0.5">{{ counts[t.key] }}</span>
+        </button>
       </div>
-      <select v-model="kindFilter" class="input" @change="switchFilter(filter)">
+      <select v-model="kindFilter" class="select" @change="switchFilter(filter)">
         <option value="">全部类型</option>
         <option value="report">举报</option>
         <option value="appeal">申诉</option>
@@ -334,32 +336,29 @@ const tabs = [
       </select>
     </div>
 
-    <div v-if="hall !== 'contest'" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-3 items-start">
+    <div v-if="hall !== 'contest'" class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_420px] gap-4 items-start">
       <!-- 列表 -->
       <div class="card overflow-hidden">
-        <div v-if="loading" class="p-8 text-center text-sm text-ink-400">加载中…</div>
-        <div v-else-if="!list.length" class="p-10 text-center text-sm text-ink-400">这个筛选下没有工单</div>
-        <ul v-else class="divide-y divide-ink-100">
+        <div v-if="loading" class="p-8 text-center text-[13px] text-ink-400">加载中…</div>
+        <ul v-else-if="list.length" class="divide-y divide-ink-100">
           <li
             v-for="t in list"
             :key="t.id"
             class="px-3.5 py-2.5 cursor-pointer border-l-[3px] transition-colors"
-            :class="selectedId === t.id ? 'bg-brand-50/60 border-l-brand-600' : 'border-l-transparent hover:bg-ink-50/60'"
+            :class="selectedId === t.id ? 'bg-brand-50/60 border-l-brand-600' : 'border-l-transparent hover:bg-brand-50/40'"
             @click="onSelect(t)"
           >
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="chip bg-brand-50 text-brand-700">{{ kindName[t.kind] }}</span>
+              <span class="chip !bg-brand-50 !text-brand-700">{{ kindName[t.kind] }}</span>
               <span class="chip">{{ catName[t.category] || t.category }}</span>
-              <span class="text-[11px] px-1.5 h-5 inline-flex items-center rounded border" :class="statusCls(t.status)">
-                {{ statusName[t.status] }}
-              </span>
-              <span class="ml-auto text-[11px] text-ink-400">#{{ t.id }}</span>
+              <span class="badge" :class="statusCls(t.status)">{{ statusName[t.status] }}</span>
+              <span class="ml-auto text-[12px] text-ink-400 num">#{{ t.id }}</span>
             </div>
-            <div class="text-[13px] text-ink-800 mt-1 font-medium truncate">{{ t.title }}</div>
-            <div class="text-[11px] text-ink-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <div class="text-[13px] font-semibold text-ink-800 mt-1 truncate">{{ t.title }}</div>
+            <div class="text-[12px] text-ink-400 mt-0.5 flex items-center gap-1.5 flex-wrap">
               <span>发起人 {{ t.reporterName || '用户' }}</span>
               <span>·</span>
-              <span>{{ fmtDate(t.createdAt) }}</span>
+              <span class="num">{{ fmtDate(t.createdAt) }}</span>
               <span>·</span>
               <span>{{ targetText(t) }}</span>
               <span class="ml-auto" :class="t.handlerName ? 'text-brand-700' : 'text-amber-600'">
@@ -368,25 +367,24 @@ const tabs = [
             </div>
           </li>
         </ul>
+        <EmptyState v-else icon="inbox" title="这个筛选下没有工单" compact />
       </div>
 
       <!-- 详情 / 处理 -->
       <div class="card">
-        <div v-if="!selected" class="p-10 text-center text-sm text-ink-400">左边选一张工单</div>
+        <div v-if="!selected" class="p-10 text-center text-[13px] text-ink-400">左边选一张工单</div>
         <template v-else>
           <div class="px-4 py-3 border-b border-ink-100">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="chip bg-brand-50 text-brand-700">{{ kindName[selected.kind] }}</span>
+              <span class="chip !bg-brand-50 !text-brand-700">{{ kindName[selected.kind] }}</span>
               <span class="chip">{{ catName[selected.category] || selected.category }}</span>
-              <span class="text-[11px] px-1.5 h-5 inline-flex items-center rounded border" :class="statusCls(selected.status)">
-                {{ statusName[selected.status] }}
-              </span>
+              <span class="badge" :class="statusCls(selected.status)">{{ statusName[selected.status] }}</span>
             </div>
-            <div class="text-[14px] font-medium text-ink-900 mt-1.5">{{ selected.title }}</div>
-            <div class="text-[11px] text-ink-400 mt-1">
+            <div class="text-[14px] font-semibold text-ink-900 mt-1.5">{{ selected.title }}</div>
+            <div class="text-[12px] text-ink-400 mt-1 num">
               #{{ selected.id }} · 发起人 {{ selected.reporterName }} · {{ fmtDate(selected.createdAt) }}
             </div>
-            <div class="mt-2 text-[11px]">
+            <div class="mt-2 text-[12px]">
               <span class="text-ink-400">负责人：</span>
               <span v-if="selected.handlerName" class="text-brand-700 font-medium">{{ selected.handlerName }}</span>
               <span v-else class="text-amber-600">还没有人承接</span>
@@ -394,63 +392,63 @@ const tabs = [
           </div>
 
           <div class="p-4 space-y-3">
-            <div class="text-[13px] text-ink-700 whitespace-pre-wrap leading-6 bg-ink-50/70 rounded p-2.5">
+            <div class="text-[13px] text-ink-700 whitespace-pre-wrap leading-6 bg-ink-50/70 rounded-xl p-3">
               {{ selected.content }}
             </div>
-            <div class="text-xs text-ink-500">关联对象 · {{ targetText(selected) }}</div>
+            <div class="text-[12px] text-ink-500">关联对象 · {{ targetText(selected) }}</div>
 
-            <div v-if="selected.status === 'withdrawn'" class="text-xs text-ink-400">提交人已撤回这张工单。</div>
+            <div v-if="selected.status === 'withdrawn'" class="text-[12px] text-ink-400">提交人已撤回这张工单。</div>
             <div
               v-else-if="selected.status === 'resolved' || selected.status === 'rejected'"
-              class="rounded border p-2.5 text-[13px]"
+              class="rounded-xl border p-3"
               :class="selected.status === 'resolved' ? 'bg-brand-50/60 border-brand-200' : 'bg-rose-50/60 border-rose-200'"
             >
-              <div class="text-xs mb-1 text-ink-500">
+              <div class="text-[12px] mb-1 text-ink-500">
                 由 {{ selected.handlerName || '管理员' }} 处理于 {{ fmtDate(selected.handledAt) }}
               </div>
               <div class="text-ink-700 whitespace-pre-wrap">{{ selected.reply || '（无补充说明）' }}</div>
-              <div v-if="selected.creditAction" class="text-[11px] text-ink-500 mt-1">
+              <div v-if="selected.creditAction" class="text-[12px] text-ink-500 mt-1">
                 处理措施：{{ actionText[selected.creditAction] }}
               </div>
             </div>
-            <div v-else-if="selected.status === 'processing'" class="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded p-2">
+            <div v-else-if="selected.status === 'processing'" class="text-[12px] text-sky-700 bg-sky-50 border border-sky-200 rounded-xl p-2.5">
               已标记处理中{{ selected.reply ? '：' + selected.reply : '' }}
             </div>
 
             <template v-if="selected.status === 'pending' || selected.status === 'processing'">
               <div
                 v-if="!selected.handlerName"
-                class="flex items-center gap-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-2"
+                class="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5"
               >
-                <span class="text-xs text-amber-700">还没人承接，直接提交处理结果就会自动记你为负责人</span>
-                <button class="btn btn-ghost btn-sm ml-auto" :disabled="claiming" @click="claim">
+                <span class="text-[12px] text-amber-700">还没人承接，直接提交处理结果就会自动记你为负责人</span>
+                <button class="btn btn-ghost btn-sm ml-auto shrink-0" :disabled="claiming" @click="claim">
                   {{ claiming ? '承接中…' : '先占一下' }}
                 </button>
               </div>
-              <div v-else class="text-xs text-brand-700 bg-brand-50/70 border border-brand-200 rounded px-2.5 py-1.5">
+              <div v-else class="text-[12px] text-brand-700 bg-brand-50/70 border border-brand-200 rounded-xl px-3 py-2">
                 由 {{ selected.handlerName }} 负责这张单，提交人已经收到通知。
               </div>
               <div class="border-t border-ink-100 pt-3 space-y-3">
                 <div>
-                  <div class="text-xs text-ink-500 mb-1.5">处理结果</div>
+                  <label class="label">处理结果</label>
                   <div class="grid grid-cols-3 gap-2">
                     <button
-                      class="h-8 rounded border text-[13px]"
-                      :class="form.status === 'resolved' ? 'border-brand-500 bg-brand-50 text-brand-700 font-medium' : 'border-ink-200 text-ink-600'"
+                      class="h-8 px-2 rounded-xl border text-[13px] transition-colors"
+                      :class="form.status === 'resolved' ? 'border-brand-500 bg-brand-50 text-brand-700 font-semibold' : 'border-ink-200 text-ink-600 hover:border-brand-300'"
                       @click="form.status = 'resolved'"
                     >
                       核实处理
                     </button>
                     <button
-                      class="h-8 rounded border text-[13px]"
-                      :class="form.status === 'processing' ? 'border-sky-400 bg-sky-50 text-sky-700 font-medium' : 'border-ink-200 text-ink-600'"
+                      class="h-8 px-2 rounded-xl border text-[13px] transition-colors"
+                      :class="form.status === 'processing' ? 'border-sky-400 bg-sky-50 text-sky-700 font-semibold' : 'border-ink-200 text-ink-600 hover:border-brand-300'"
                       @click="form.status = 'processing'"
                     >
                       处理中
                     </button>
                     <button
-                      class="h-8 rounded border text-[13px]"
-                      :class="form.status === 'rejected' ? 'border-rose-400 bg-rose-50 text-rose-600 font-medium' : 'border-ink-200 text-ink-600'"
+                      class="h-8 px-2 rounded-xl border text-[13px] transition-colors"
+                      :class="form.status === 'rejected' ? 'border-rose-400 bg-rose-50 text-rose-600 font-semibold' : 'border-ink-200 text-ink-600 hover:border-brand-300'"
                       @click="form.status = 'rejected'"
                     >
                       驳回
@@ -459,43 +457,43 @@ const tabs = [
                 </div>
 
                 <div v-if="selected.kind === 'report' && form.status === 'resolved'">
-                  <div class="text-xs text-ink-500 mb-1.5">处理措施（可选，同一工单只记一次）</div>
-                  <select v-model="form.creditAction" class="input w-full">
+                  <label class="label">处理措施（可选，同一工单只记一次）</label>
+                  <select v-model="form.creditAction" class="select w-full">
                     <option value="none">不额外处罚，只给结论</option>
                     <option value="base50">记一次违规（辱骂、恶意刷屏等）</option>
                     <option value="cheat_mark">处以棕名（抄袭/比赛作弊等学术不端：名字后挂「作弊者」）</option>
                   </select>
                   <div v-if="form.creditAction !== 'none'" class="mt-2">
-                    <div class="text-xs text-ink-500 mb-1.5">被处理的人（用户名或 UID）</div>
+                    <label class="label">被处理的人（用户名或 UID）</label>
                     <input v-model="form.targetUsername" class="input w-full" placeholder="例如 FSOJ 或 000002" />
-                    <div v-if="targetHit" class="text-[11px] text-brand-700 mt-1">
+                    <div v-if="targetHit" class="text-[12px] text-brand-700 mt-1">
                       将处理：{{ targetHit.nickname }}（@{{ targetHit.username }}，UID {{ formatUid(targetHit.id) }}）
                     </div>
-                    <div v-else-if="targetErr" class="text-[11px] text-rose-600 mt-1">{{ targetErr }}</div>
-                    <div v-else-if="selected.targetType === 'user'" class="text-[11px] text-ink-400 mt-1">
+                    <div v-else-if="targetErr" class="text-[12px] text-rose-600 mt-1">{{ targetErr }}</div>
+                    <div v-else-if="selected.targetType === 'user'" class="text-[12px] text-ink-400 mt-1">
                       工单里填的就是 {{ selected.targetLabel }}，确认是这个号再提交。
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <div class="text-xs text-ink-500 mb-1.5">回复提交人{{ form.status === 'rejected' ? '（驳回必填）' : '' }}</div>
+                  <label class="label">回复提交人{{ form.status === 'rejected' ? '（驳回必填）' : '' }}</label>
                   <textarea
                     v-model="form.reply"
-                    class="input w-full h-24 py-2 leading-6 resize-none"
+                    class="textarea w-full h-24 leading-6 resize-none"
                     maxlength="600"
                     placeholder="写清楚核实结论，例如「已核实第 3 段代码与 xxx 提交一致，按抄袭处理」。"
                   ></textarea>
                 </div>
 
                 <div class="flex justify-end">
-                  <button class="btn btn-primary" :disabled="saving" @click="submit">
+                  <button class="btn btn-primary btn-sm" :disabled="saving" @click="submit">
                     {{ saving ? '提交中…' : '提交处理' }}
                   </button>
                 </div>
               </div>
             </template>
-            <div v-else class="text-xs text-ink-400">这张工单已经结案，不能再改。</div>
+            <div v-else class="text-[12px] text-ink-400">这张工单已经结案，不能再改。</div>
           </div>
         </template>
       </div>
@@ -505,29 +503,28 @@ const tabs = [
     <div v-else class="card overflow-hidden">
       <div class="panel-head">
         <span class="panel-title">比赛审核 · 公开 Rated 赛申请</span>
-        <div class="flex items-center gap-1">
+        <div class="seg">
           <div
             v-for="t in [{ key: 'pending', label: '待审核' }, { key: 'approved', label: '已通过' }, { key: 'rejected', label: '已驳回' }, { key: '', label: '全部' }]"
             :key="t.key"
-            class="tab"
-            :class="{ 'tab-active': reqFilter === t.key }"
+            class="seg-item"
+            :class="reqFilter === t.key ? 'seg-item-active' : ''"
             @click="reqFilter = t.key as any"
           >
             {{ t.label }}
           </div>
         </div>
       </div>
-      <div v-if="reqLoading" class="p-8 text-center text-sm text-ink-400">加载中…</div>
-      <div v-else-if="!reqList.length" class="p-10 text-center text-sm text-ink-400">这个筛选下没有比赛审核单</div>
-      <ul v-else class="divide-y divide-ink-100">
-        <li v-for="r in reqList" :key="r.id" class="px-4 py-3">
+      <div v-if="reqLoading" class="p-8 text-center text-[13px] text-ink-400">加载中…</div>
+      <ul v-else-if="reqList.length" class="divide-y divide-ink-100">
+        <li v-for="r in reqList" :key="r.id" class="px-4 py-3 hover:bg-brand-50/30 transition-colors">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="chip" :class="r.status === 'pending' ? '!bg-amber-50 !text-amber-700' : r.status === 'approved' ? '!bg-brand-50 !text-brand-700' : '!bg-rose-50 !text-rose-600'">
               {{ reqStatusText[r.status] }}
             </span>
             <span class="chip">Div.{{ r.div }}</span>
-            <span class="text-[13px] font-medium text-ink-800 truncate">{{ r.contestTitle || '比赛 #' + r.contestId }}</span>
-            <span class="ml-auto text-[11px] text-ink-400">#{{ r.id }} · {{ fmtDate(r.createdAt) }}</span>
+            <span class="text-[13px] font-semibold text-ink-800 truncate">{{ r.contestTitle || '比赛 #' + r.contestId }}</span>
+            <span class="ml-auto text-[12px] text-ink-400 num">#{{ r.id }} · {{ fmtDate(r.createdAt) }}</span>
           </div>
           <div class="mt-1 text-[12px] text-ink-500 flex items-center gap-2 flex-wrap">
             <span>团队 {{ r.teamName }}</span>
@@ -536,71 +533,66 @@ const tabs = [
             <span>·</span>
             <span>{{ r.rule }} · {{ r.problemCount }} 题</span>
             <span>·</span>
-            <span>{{ fmtDate(r.startTime) }} → {{ fmtDate(r.endTime) }}</span>
+            <span class="num">{{ fmtDate(r.startTime) }} → {{ fmtDate(r.endTime) }}</span>
           </div>
           <p v-if="r.note" class="mt-1.5 text-[12px] text-ink-600 whitespace-pre-wrap">{{ r.note }}</p>
-          <p v-if="r.reviewNote" class="mt-1 text-[11px] text-ink-400">审核备注：{{ r.reviewNote }}</p>
+          <p v-if="r.reviewNote" class="mt-1 text-[12px] text-ink-400">审核备注：{{ r.reviewNote }}</p>
           <div class="mt-2 flex justify-end">
             <button v-if="r.status === 'pending'" class="btn btn-primary btn-sm" @click="openReq(r)">审核</button>
-            <span v-else class="text-[11px] text-ink-400">审核人 {{ r.reviewerName || '—' }}</span>
+            <span v-else class="text-[12px] text-ink-400">审核人 {{ r.reviewerName || '—' }}</span>
           </div>
         </li>
       </ul>
+      <EmptyState v-if="!reqLoading && !reqList.length" icon="trophy" title="这个筛选下没有比赛审核单" compact />
     </div>
 
     <!-- 比赛审核弹窗 -->
-    <div v-if="reqDialog" class="fixed inset-0 z-50 bg-black/30 grid place-items-center px-4 py-6 overflow-y-auto" @click.self="reqDialog = null">
-      <div class="card w-full max-w-md">
-        <div class="panel-head">
-          <span class="panel-title">审核转公开申请 #{{ reqDialog.id }}</span>
-          <button class="text-ink-400 hover:text-ink-700" @click="reqDialog = null">✕</button>
+    <AppModal :open="!!reqDialog" :title="reqDialog ? `审核转公开申请 #${reqDialog.id}` : ''" width="520px" @update:open="reqDialog = null">
+      <div v-if="reqDialog" class="space-y-3">
+        <p class="text-[13px] text-ink-700">{{ reqDialog.contestTitle || '比赛 #' + reqDialog.contestId }} · {{ reqDialog.teamName }}</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            class="h-8 px-2 rounded-xl border text-[13px] transition-colors"
+            :class="reqApprove ? 'border-brand-500 bg-brand-50 text-brand-700 font-semibold' : 'border-ink-200 text-ink-600 hover:border-brand-300'"
+            @click="reqApprove = true"
+          >
+            通过
+          </button>
+          <button
+            class="h-8 px-2 rounded-xl border text-[13px] transition-colors"
+            :class="!reqApprove ? 'border-rose-400 bg-rose-50 text-rose-600 font-semibold' : 'border-ink-200 text-ink-600 hover:border-brand-300'"
+            @click="reqApprove = false"
+          >
+            驳回
+          </button>
         </div>
-        <div class="p-4 space-y-3 text-[13px]">
-          <p class="text-ink-700">{{ reqDialog.contestTitle || '比赛 #' + reqDialog.contestId }} · {{ reqDialog.teamName }}</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button
-              class="h-8 rounded border text-[13px]"
-              :class="reqApprove ? 'border-brand-500 bg-brand-50 text-brand-700 font-medium' : 'border-ink-200 text-ink-600'"
-              @click="reqApprove = true"
-            >
-              通过
-            </button>
-            <button
-              class="h-8 rounded border text-[13px]"
-              :class="!reqApprove ? 'border-rose-400 bg-rose-50 text-rose-600 font-medium' : 'border-ink-200 text-ink-600'"
-              @click="reqApprove = false"
-            >
-              驳回
-            </button>
-          </div>
-          <template v-if="reqApprove">
-            <label class="flex items-center gap-2 text-ink-700">
-              <input v-model="reqRated" type="checkbox" class="accent-brand-600" />
-              本场计入等级分（Rated）
-            </label>
-            <div>
-              <div class="text-xs text-ink-500 mb-1.5">难度评级</div>
-              <select v-model.number="reqDiv" class="input w-full">
-                <option :value="1">Div.1</option>
-                <option :value="2">Div.2</option>
-                <option :value="3">Div.3</option>
-                <option :value="4">Div.4</option>
-              </select>
-            </div>
-          </template>
+        <template v-if="reqApprove">
+          <label class="flex items-center gap-2 text-[13px] text-ink-700">
+            <input v-model="reqRated" type="checkbox" class="accent-brand-600" />
+            本场计入等级分（Rated）
+          </label>
           <div>
-            <div class="text-xs text-ink-500 mb-1.5">审核意见{{ reqApprove ? '（可选）' : '（驳回必填）' }}</div>
-            <textarea v-model="reqNote" class="input w-full h-20 py-2 leading-6 resize-none" maxlength="400" placeholder="例如：题量与难度符合 Div.3 规范，同意计入 rating。"></textarea>
+            <label class="label">难度评级</label>
+            <select v-model.number="reqDiv" class="select w-full">
+              <option :value="1">Div.1</option>
+              <option :value="2">Div.2</option>
+              <option :value="3">Div.3</option>
+              <option :value="4">Div.4</option>
+            </select>
           </div>
-          <div class="flex justify-end gap-2">
-            <button class="btn btn-ghost" @click="reqDialog = null">取消</button>
-            <button class="btn btn-primary" :disabled="reqSaving" @click="submitReq">
-              {{ reqSaving ? '提交中…' : reqApprove ? '通过并发布' : '驳回' }}
-            </button>
-          </div>
+        </template>
+        <div>
+          <label class="label">审核意见{{ reqApprove ? '（可选）' : '（驳回必填）' }}</label>
+          <textarea v-model="reqNote" class="textarea w-full h-20 leading-6 resize-none" maxlength="400" placeholder="例如：题量与难度符合 Div.3 规范，同意计入 rating。"></textarea>
         </div>
       </div>
-    </div>
+      <template #footer>
+        <button class="btn btn-ghost btn-sm" @click="reqDialog = null">取消</button>
+        <button class="btn btn-primary btn-sm" :disabled="reqSaving" @click="submitReq">
+          {{ reqSaving ? '提交中…' : reqApprove ? '通过并发布' : '驳回' }}
+        </button>
+      </template>
+    </AppModal>
   </div>
-
 </template>
+

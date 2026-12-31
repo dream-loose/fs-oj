@@ -10,6 +10,12 @@ import { useUiStore } from '@/stores/ui'
 import type { Contest, Problem, TeamAssignmentDetail, TeamDetail, TrainingList } from '@/types'
 import { DIFFICULTIES } from '@/utils/difficulty'
 import { fmtDate, fmtShortDate } from '@/utils/format'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import StatTile from '@/components/common/StatTile.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppModal from '@/components/common/AppModal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -413,538 +419,601 @@ function dueTone(due: string) {
   if (Number.isNaN(t)) return 'text-ink-400'
   return t < Date.now() ? 'text-rose-500' : 'text-ink-400'
 }
+
+// 申请公开赛的弹窗开关（只做显示层，业务状态仍是 reqTarget）
+const reqOpen = computed({
+  get: () => !!reqTarget.value,
+  set: (v: boolean) => {
+    if (!v) reqTarget.value = null
+  }
+})
+
+// 成员表格列（仅展示用）
+const memberColumns = [
+  { key: 'member', label: '成员' },
+  { key: 'role', label: '角色', width: '112px' },
+  { key: 'solvedCount', label: '已过题数', width: '120px', align: 'center', mono: true },
+  { key: 'joinedAt', label: '加入时间', width: '148px', nowrap: true },
+  { key: 'action', label: '操作', width: '240px', align: 'right' }
+] as const
+
+// 团队题库表格列（仅展示用）
+const teamProblemColumns = [
+  { key: 'displayId', label: '编号', width: '104px', mono: true },
+  { key: 'title', label: '标题' },
+  { key: 'difficulty', label: '难度', width: '104px' },
+  { key: 'caseCount', label: '测试点', width: '112px', align: 'center', mono: true },
+  { key: 'submitCount', label: '提交', width: '96px', align: 'center', mono: true },
+  { key: 'action', label: '操作', width: '248px', align: 'right' }
+] as const
 </script>
 
 <template>
   <div class="page-wrap">
-    <div class="text-[12px] text-ink-400 flex items-center gap-1.5">
-      <router-link to="/teams" class="hover:text-brand-700">团队</router-link>
-      <span>/</span>
-      <span class="text-ink-600">{{ data?.team.name || id }}</span>
+    <div v-if="loading" class="card">
+      <EmptyState icon="inbox" title="加载中…" />
     </div>
 
-    <div v-if="loading" class="card p-10 mt-3 text-center text-[13px] text-ink-400">加载中…</div>
-    <div v-else-if="error || !data" class="card p-10 mt-3 text-center text-[13px] text-ink-400">
-      {{ error || '团队不存在' }}，回<router-link to="/teams" class="text-brand-700 hover:underline">团队列表</router-link>看看。
+    <div v-else-if="error || !data" class="card">
+      <EmptyState icon="alert" :title="error || '团队不存在'">
+        <router-link to="/teams" class="btn btn-ghost btn-sm">回团队列表</router-link>
+      </EmptyState>
     </div>
 
     <template v-else>
-      <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="page-title">
-            {{ data.team.name }}
-            <span class="chip !bg-brand-50 !text-brand-700">{{ roleText[data.team.myRole] || '访客' }}</span>
-          </h1>
-          <p class="mt-1 text-xs text-ink-500">{{ data.team.intro || '（暂无介绍）' }}</p>
-          <p class="mt-1 text-[12px] text-ink-400">
-            {{ data.members.length }} 人 · {{ data.assignments.length }} 份作业 · 创建于 {{ fmtShortDate(data.team.createdAt) }}
-          </p>
-        </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <button v-if="data.team.inviteCode" class="btn btn-ghost btn-sm font-mono tracking-[0.12em]" @click="copyCode">
+      <PageHeader :title="data.team.name">
+        <template #title-extra>
+          <span class="chip chip-brand">{{ roleText[data.team.myRole] || '访客' }}</span>
+        </template>
+        <template #actions>
+          <button
+            v-if="data.team.inviteCode"
+            class="btn btn-ghost btn-sm num tracking-[0.12em]"
+            @click="copyCode"
+          >
             邀请码 {{ data.team.inviteCode }} · 复制
           </button>
           <button v-if="canManage" class="btn btn-primary btn-sm" @click="showAssign = !showAssign">布置作业</button>
+          <router-link to="/teams" class="btn btn-ghost btn-sm">团队列表</router-link>
           <button v-if="!isOwner" class="btn btn-ghost btn-sm" @click="leave">退出团队</button>
           <button v-else class="btn btn-danger btn-sm" @click="dissolve">解散团队</button>
-        </div>
+        </template>
+      </PageHeader>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <StatTile label="成员" :value="data.members.length" unit="人" icon="user" />
+        <StatTile label="作业" :value="data.assignments.length" unit="份" icon="book" />
+        <StatTile label="团队题单" :value="teamTrainings.length" unit="套" icon="code" />
+        <StatTile label="创建于" :value="fmtShortDate(data.team.createdAt)" icon="clock" />
       </div>
 
-      <div v-if="showAssign && canManage" class="card card-pad mt-3 space-y-2.5">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button class="btn btn-sm" :class="assignMode === 'list' ? 'btn-primary' : 'btn-ghost'" @click="assignMode = 'list'">
-            按题单布置
-          </button>
-          <button class="btn btn-sm" :class="assignMode === 'custom' ? 'btn-primary' : 'btn-ghost'" @click="assignMode = 'custom'">
-            自己挑题目
-          </button>
-          <span class="text-[11px] text-ink-400 ml-1">
-            {{ assignMode === 'list' ? '整套题一起布置，题单以后改了作业也跟着变' : '只挑其中几道，组成一份一次性作业' }}
-          </span>
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1 border-b border-ink-200 overflow-x-auto mb-4">
+            <button
+              class="tab whitespace-nowrap"
+              :class="{ 'tab-active': tab === 'assign' }"
+              @click="tab = 'assign'"
+            >作业 <span class="num text-ink-400">{{ data.assignments.length }}</span></button>
+            <button
+              class="tab whitespace-nowrap"
+              :class="{ 'tab-active': tab === 'members' }"
+              @click="tab = 'members'"
+            >成员 <span class="num text-ink-400">{{ data.members.length }}</span></button>
+            <button
+              class="tab whitespace-nowrap"
+              :class="{ 'tab-active': tab === 'problems' }"
+              @click="tab = 'problems'"
+            >团队题库</button>
+            <button
+              class="tab whitespace-nowrap"
+              :class="{ 'tab-active': tab === 'training' }"
+              @click="tab = 'training'"
+            >团队题单</button>
+            <button
+              class="tab whitespace-nowrap"
+              :class="{ 'tab-active': tab === 'contests' }"
+              @click="tab = 'contests'"
+            >团队比赛</button>
+          </div>
+
+          <!-- 作业 -->
+          <div v-if="tab === 'assign'" class="space-y-3">
+            <div v-if="!data.assignments.length" class="card">
+              <EmptyState icon="inbox" title="还没有作业">
+                <button v-if="canManage" class="btn btn-primary btn-sm" @click="showAssign = true">布置作业</button>
+              </EmptyState>
+            </div>
+
+            <div v-for="a in data.assignments" :key="a.id" class="card overflow-hidden">
+              <div class="p-4 flex flex-wrap items-start gap-3">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <p class="item-title">{{ a.title }}</p>
+                    <router-link v-if="a.trainingSlug" :to="'/training/' + a.trainingSlug" class="chip hover:!text-brand-700">
+                      题单 {{ a.trainingSlug }}
+                    </router-link>
+                    <span class="chip">{{ a.problemCount }} 题</span>
+                    <span v-if="a.dueAt" class="text-[12px] num" :class="dueTone(a.dueAt)">截止 {{ fmtDate(a.dueAt) }}</span>
+                  </div>
+                  <div class="mt-2 flex items-center gap-2">
+                    <div class="h-1.5 w-40 rounded-full bg-ink-100 overflow-hidden">
+                      <div
+                        class="h-full rounded-full bg-brand-500 transition-all duration-200"
+                        :style="{ width: (a.finished / Math.max(1, data.members.length)) * 100 + '%' }"
+                      ></div>
+                    </div>
+                    <span class="text-[12px] text-ink-400 num">{{ a.finished }}/{{ data.members.length }} 人全过</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button class="btn btn-ghost btn-sm" @click="openBoard(a.id)">
+                    {{ boardOpenId === a.id ? '收起完成情况' : '看完成情况' }}
+                  </button>
+                  <button v-if="canManage" class="btn btn-danger btn-sm" @click="removeAssign(a.id)">删除</button>
+                </div>
+              </div>
+
+              <div v-if="boardOpenId === a.id" class="border-t border-ink-100 bg-ink-50/40 p-3 overflow-x-auto">
+                <p v-if="boardLoading" class="text-[12px] text-ink-400">加载中…</p>
+                <table v-else-if="board" class="table-base !bg-white min-w-[520px]">
+                  <thead>
+                    <tr>
+                      <th class="w-44">成员</th>
+                      <th
+                        v-for="p in board.problems"
+                        :key="p.problemId"
+                        class="text-center w-20"
+                        :title="p.displayId + ' ' + p.title"
+                      >
+                        <router-link :to="'/problems/' + p.displayId" class="num text-[12px] hover:text-brand-700">{{ p.displayId }}</router-link>
+                      </th>
+                      <th class="w-16 text-center">进度</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="r in board.rows" :key="r.userId">
+                      <td>
+                        <router-link :to="'/u/' + r.username" class="text-[13px] text-ink-800 hover:text-brand-700">
+                          {{ r.nickname || r.username }}
+                        </router-link>
+                        <span v-if="r.userId === auth.user?.id" class="ml-1 chip chip-brand">我</span>
+                      </td>
+                      <td v-for="(c, i) in r.cells" :key="i" class="text-center">
+                        <span class="inline-grid place-items-center w-5 h-5 rounded-lg text-[12px]" :class="cellClass(c.status)">
+                          {{ c.status === 'solved' ? '✓' : c.status === 'attempted' ? '·' : '' }}
+                        </span>
+                      </td>
+                      <td class="text-center text-[12px] num text-ink-500">{{ r.solved }}/{{ board.problems.length }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 成员 -->
+          <div v-else-if="tab === 'members'" class="card overflow-hidden">
+            <DataTable :columns="memberColumns" :rows="data.members" row-key="userId">
+              <template #cell-member="{ row }">
+                <router-link :to="'/u/' + row.username" class="flex items-center gap-2 hover:text-brand-700">
+                  <img v-if="row.avatarUrl" :src="row.avatarUrl" class="w-6 h-6 rounded-full object-cover" alt="" />
+                  <span v-else class="w-6 h-6 rounded-full bg-ink-100 grid place-items-center text-[12px] text-ink-500">
+                    {{ (row.nickname || row.username).slice(0, 1) }}
+                  </span>
+                  <span class="text-[13px] text-ink-800">{{ row.nickname || row.username }}</span>
+                  <span class="num text-[12px] text-ink-400">@{{ row.username }}</span>
+                </router-link>
+              </template>
+              <template #cell-role="{ row }">
+                <span class="chip" :class="row.role === 'member' ? '' : '!bg-brand-50 !text-brand-700'">{{ roleText[row.role] }}</span>
+              </template>
+              <template #cell-joinedAt="{ row }">
+                <span class="table-time">{{ fmtShortDate(row.joinedAt) }}</span>
+              </template>
+              <template #cell-action="{ row }">
+                <div v-if="isOwner && row.role !== 'owner'" class="action-group">
+                  <button v-if="row.role === 'member'" class="action-btn" @click="setRole(row.userId, 'admin')">设为管理员</button>
+                  <button v-else class="action-btn" @click="setRole(row.userId, 'member')">降为成员</button>
+                  <button class="action-btn action-btn-danger" @click="removeMember(row.userId, row.nickname || row.username)">移出</button>
+                </div>
+                <span v-else class="text-[12px] text-ink-300">—</span>
+              </template>
+              <template #empty>
+                <EmptyState icon="user" title="还没有成员" compact />
+              </template>
+            </DataTable>
+          </div>
+
+          <!-- 团队题库 -->
+          <div v-else-if="tab === 'problems'" class="space-y-3">
+            <div class="card card-pad flex flex-wrap items-center gap-2">
+              <span class="item-title">团队题库</span>
+              <span class="chip num">{{ teamProblems.length }} 题</span>
+              <div v-if="canManage" class="ml-auto flex gap-2">
+                <button class="btn btn-ghost btn-sm" @click="showCopy = !showCopy; if (showCopy) searchCopy()">
+                  {{ showCopy ? '收起' : '复制公共题' }}
+                </button>
+                <router-link :to="'/teams/' + id + '/problem/new'" class="btn btn-primary btn-sm">新建题目</router-link>
+              </div>
+            </div>
+
+            <div v-if="showCopy" class="card card-pad space-y-2">
+              <div class="flex gap-2">
+                <input v-model="copyKeyword" class="input flex-1" placeholder="搜一道公共题，复制一道再改" @keyup.enter="searchCopy" />
+                <button class="btn btn-ghost btn-sm" @click="searchCopy">搜索</button>
+              </div>
+              <div
+                v-if="copyPool.length"
+                class="max-h-56 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white"
+              >
+                <div v-for="p in copyPool" :key="p.id" class="px-3 py-2 flex items-center gap-2 text-[12px]">
+                  <span class="num text-ink-400">{{ p.displayId }}</span>
+                  <span class="text-ink-800 truncate">{{ p.title }}</span>
+                  <span class="text-[12px] text-ink-400 shrink-0">{{ diffName(p.difficulty) }} · {{ p.caseCount }} 点</span>
+                  <button class="btn btn-ghost btn-sm ml-auto" @click="doCopy(p.id)">复制</button>
+                </div>
+              </div>
+              <p v-else class="text-[12px] text-ink-400">回车搜一下，比如搜「A+B」</p>
+            </div>
+
+            <div class="card overflow-hidden">
+              <DataTable :columns="teamProblemColumns" :rows="teamProblems" row-key="id">
+                <template #cell-displayId="{ row }">
+                  <router-link :to="'/problems/' + row.displayId" class="num text-ink-500 hover:text-brand-700">{{ row.displayId }}</router-link>
+                </template>
+                <template #cell-title="{ row }">
+                  <router-link :to="'/problems/' + row.displayId" class="text-[13px] text-ink-800 hover:text-brand-700">{{ row.title }}</router-link>
+                </template>
+                <template #cell-difficulty="{ row }">
+                  <span class="text-[12px] text-ink-500">{{ diffName(row.difficulty) }}</span>
+                </template>
+                <template #cell-caseCount="{ row }">
+                  <span :class="row.caseCount ? 'text-ink-600' : 'text-err-700'">{{ row.caseCount || '未上传' }}</span>
+                </template>
+                <template #cell-action="{ row }">
+                  <div v-if="canManage" class="action-group">
+                    <router-link :to="'/teams/' + id + '/problem/' + row.id + '/edit'" class="action-btn">编辑</router-link>
+                    <router-link :to="'/teams/' + id + '/problem/' + row.id + '/testdata'" class="action-btn">测试点</router-link>
+                    <button class="action-btn action-btn-danger" @click="removeProblem(row)">删除</button>
+                  </div>
+                  <span v-else class="text-[12px] text-ink-300">—</span>
+                </template>
+                <template #empty>
+                  <EmptyState icon="book" title="还没有私有题目" compact />
+                </template>
+              </DataTable>
+            </div>
+          </div>
+
+          <!-- 团队题单 -->
+          <div v-else-if="tab === 'training'" class="space-y-3">
+            <div v-if="canManage" class="card card-pad flex flex-wrap items-center gap-2">
+              <input
+                v-model="newTrainingTitle"
+                class="input flex-1 min-w-[220px]"
+                placeholder="新题单名字，例如「寒假集训第一周」"
+                @keyup.enter="createTraining"
+              />
+              <div class="seg">
+                <button
+                  type="button"
+                  class="seg-item"
+                  :class="{ 'seg-item-active': !newTrainingPublic }"
+                  @click="newTrainingPublic = false"
+                >仅团队可见</button>
+                <button
+                  type="button"
+                  class="seg-item"
+                  :class="{ 'seg-item-active': newTrainingPublic }"
+                  @click="newTrainingPublic = true"
+                >公开</button>
+              </div>
+              <button class="btn btn-primary btn-sm" @click="createTraining">建题单</button>
+            </div>
+
+            <div
+              v-for="t in teamTrainings"
+              :key="t.id"
+              class="card card-hover p-4 flex flex-wrap items-center gap-3"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="item-title flex items-center gap-2">
+                  {{ t.title }}
+                  <span class="chip" :class="t.isPublic ? 'chip-brand' : ''">{{ t.isPublic ? '公开' : '仅团队可见' }}</span>
+                </p>
+                <p class="text-[12px] text-ink-400 mt-0.5 num">
+                  {{ t.total }} 题 · 我已过 {{ t.solved }} 题
+                </p>
+                <p v-if="t.intro" class="text-[12px] text-ink-500 mt-0.5">{{ t.intro }}</p>
+                <div class="mt-2 h-1.5 w-40 rounded-full bg-ink-100 overflow-hidden">
+                  <div
+                    class="h-full rounded-full bg-brand-500 transition-all duration-200"
+                    :style="{ width: (t.solved / Math.max(1, t.total)) * 100 + '%' }"
+                  ></div>
+                </div>
+              </div>
+              <div v-if="canManage" class="flex gap-1.5">
+                <button class="btn btn-ghost btn-sm" @click="toggleTrainingPublic(t)">
+                  {{ t.isPublic ? '改为仅团队可见' : '公开到题单广场' }}
+                </button>
+                <router-link :to="'/teams/' + id + '/training/' + t.id" class="btn btn-ghost btn-sm">编辑题目</router-link>
+                <button class="btn btn-danger btn-sm" @click="removeTraining(t)">删除</button>
+              </div>
+            </div>
+
+            <div v-if="!teamTrainings.length" class="card">
+              <EmptyState icon="book" title="还没有团队题单">
+                <button v-if="canManage" class="btn btn-primary btn-sm" @click="newTrainingTitle = ''; tab = 'training'">输入名字建一个</button>
+              </EmptyState>
+            </div>
+          </div>
+
+          <!-- 团队比赛 -->
+          <div v-else-if="tab === 'contests'" class="space-y-3">
+            <div v-if="canManage" class="flex justify-end">
+              <button class="btn btn-primary btn-sm" @click="openContestPanel">
+                {{ showContest ? '收起' : '新建比赛' }}
+              </button>
+            </div>
+
+            <div
+              v-for="ct in teamContests"
+              :key="ct.id"
+              class="card card-hover p-4 flex flex-wrap items-center gap-3"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <router-link :to="'/contests/' + ct.id" class="item-title hover:text-brand-700">{{ ct.title }}</router-link>
+                  <span class="chip">{{ ct.rule }}</span>
+                  <span class="chip num">Div.{{ ct.div || 3 }}</span>
+                  <span
+                    class="chip"
+                    :class="ct.status === 'running' ? '!bg-ok-50 !text-ok-700' : ct.status === 'ended' ? '' : '!bg-accent-50 !text-accent-700'"
+                  >{{ ct.status === 'running' ? '进行中' : ct.status === 'ended' ? '已结束' : '未开始' }}</span>
+                  <span v-if="ct.reqStatus === 'pending'" class="chip !bg-accent-50 !text-accent-700">审核中</span>
+                  <span v-else-if="ct.reqStatus === 'approved'" class="chip !bg-ok-50 !text-ok-700">已通过审核</span>
+                  <span v-else-if="ct.reqStatus === 'rejected'" class="chip !bg-err-50 !text-err-700">审核未通过</span>
+                </div>
+                <p class="mt-1 text-[12px] text-ink-400 num">
+                  {{ fmtDate(ct.startTime) }} → {{ fmtDate(ct.endTime) }} · {{ ct.problemCount || 0 }} 题 · {{ ct.participantCount }} 人报名
+                </p>
+              </div>
+              <button
+                v-if="canManage && !ct.reqStatus && ct.status !== 'ended'"
+                class="btn btn-ghost btn-sm"
+                title="提交申请，由管理员判断是否符合公开赛规范"
+                @click="openRequest(ct)"
+              >转为公开赛</button>
+              <button
+                v-else-if="canManage && ct.reqStatus === 'rejected'"
+                class="btn btn-ghost btn-sm"
+                @click="openRequest(ct)"
+              >重新申请</button>
+              <button v-if="canManage" class="btn btn-danger btn-sm" @click="removeContest(ct)">删除</button>
+            </div>
+
+            <div v-if="!teamContests.length" class="card">
+              <EmptyState icon="trophy" title="还没有团队比赛">
+                <button v-if="canManage" class="btn btn-primary btn-sm" @click="openContestPanel">新建比赛</button>
+              </EmptyState>
+            </div>
+          </div>
         </div>
 
-        <div v-if="assignMode === 'list'" class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_190px] gap-2">
-          <select v-model.number="assignForm.trainingListId" class="select">
-            <option :value="0">选择题单…</option>
-            <option v-for="t in trainings" :key="t.id" :value="t.id">{{ t.title }}（{{ t.total }} 题）</option>
-          </select>
-          <input v-model="assignForm.title" class="input" placeholder="作业标题（留空用题单名）" />
+        <!-- 右：团队信息 -->
+        <aside class="space-y-3 lg:sticky lg:top-[76px]">
+          <SectionCard title="团队信息">
+            <p v-if="data.team.intro" class="text-[13px] leading-6 text-ink-600">{{ data.team.intro }}</p>
+            <p v-else class="text-[12px] text-ink-400">（暂无介绍）</p>
+            <dl class="mt-3 space-y-2 text-[12px]">
+              <div class="flex justify-between gap-2">
+                <dt class="text-ink-400">团队编号</dt>
+                <dd class="num text-ink-700">{{ data.team.id }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-ink-400">我的角色</dt>
+                <dd class="text-ink-700">{{ roleText[data.team.myRole] || '访客' }}</dd>
+              </div>
+              <div class="flex justify-between gap-2">
+                <dt class="text-ink-400">创建于</dt>
+                <dd class="num text-ink-700">{{ fmtShortDate(data.team.createdAt) }}</dd>
+              </div>
+            </dl>
+          </SectionCard>
+
+          <SectionCard title="团队题单">
+            <div v-if="teamTrainings.length" class="space-y-2">
+              <router-link
+                v-for="t in teamTrainings"
+                :key="t.id"
+                :to="'/teams/' + id + '/training/' + t.id"
+                class="flex items-center justify-between gap-2 text-[13px] text-ink-700 hover:text-brand-700"
+              >
+                <span class="truncate">{{ t.title }}</span>
+                <span class="num text-[12px] text-ink-400">{{ t.solved }}/{{ t.total }}</span>
+              </router-link>
+            </div>
+            <p v-else class="text-[12px] text-ink-400">还没有团队题单</p>
+          </SectionCard>
+        </aside>
+      </div>
+    </template>
+
+    <!-- 布置作业 -->
+    <AppModal v-if="canManage" v-model:open="showAssign" title="布置作业" width="640px">
+      <div class="seg mb-3">
+        <button class="seg-item" :class="{ 'seg-item-active': assignMode === 'list' }" @click="assignMode = 'list'">
+          按题单布置
+        </button>
+        <button class="seg-item" :class="{ 'seg-item-active': assignMode === 'custom' }" @click="assignMode = 'custom'">
+          自己挑题目
+        </button>
+      </div>
+
+      <div v-if="assignMode === 'list'" class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_190px] gap-2">
+        <select v-model.number="assignForm.trainingListId" class="select">
+          <option :value="0">选择题单…</option>
+          <option v-for="t in trainings" :key="t.id" :value="t.id">{{ t.title }}（{{ t.total }} 题）</option>
+        </select>
+        <input v-model="assignForm.title" class="input" placeholder="作业标题（留空用题单名）" />
+        <input v-model="assignForm.dueAt" type="datetime-local" class="input" />
+      </div>
+
+      <div v-else class="space-y-2">
+        <div class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_190px] gap-2">
+          <div class="flex gap-2">
+            <input v-model="pickKeyword" class="input" placeholder="搜题号或标题，回车搜" @keyup.enter="searchPick" />
+            <button class="btn btn-ghost btn-sm shrink-0" :disabled="pickSearching" @click="searchPick">搜索</button>
+          </div>
+          <input v-model="assignForm.title" class="input" placeholder="作业标题（留空叫「自选作业」）" />
           <input v-model="assignForm.dueAt" type="datetime-local" class="input" />
         </div>
 
-        <div v-else class="space-y-2">
-          <div class="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_190px] gap-2">
-            <div class="flex gap-2">
-              <input v-model="pickKeyword" class="input" placeholder="搜题号或标题，回车搜" @keyup.enter="searchPick" />
-              <button class="btn btn-ghost btn-sm shrink-0" :disabled="pickSearching" @click="searchPick">搜索</button>
-            </div>
-            <input v-model="assignForm.title" class="input" placeholder="作业标题（留空叫「自选作业」）" />
-            <input v-model="assignForm.dueAt" type="datetime-local" class="input" />
-          </div>
-
-          <div v-if="pickedProblems.length" class="flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] text-ink-400">已选 {{ pickedProblems.length }} 题：</span>
-            <button
-              v-for="p in pickedProblems"
-              :key="p.id"
-              class="chip !bg-brand-50 !text-brand-700 hover:!bg-rose-50 hover:!text-rose-600"
-              :title="'点一下移除 ' + p.title"
-              @click="togglePick(p)"
-            >{{ p.displayId }} ✕</button>
-          </div>
-
-          <div v-if="pickPool.length" class="max-h-44 overflow-y-auto border border-ink-100 rounded-sm divide-y divide-ink-50 bg-white">
-            <button
-              v-for="p in pickPool"
-              :key="p.id"
-              class="w-full text-left px-2.5 py-1.5 text-[12px] hover:bg-brand-50/60 flex items-center gap-2"
-              @click="togglePick(p)"
-            >
-              <span class="font-mono text-ink-400 shrink-0">{{ p.displayId }}</span>
-              <span class="text-ink-800 truncate">{{ p.title }}</span>
-              <span v-if="p.ownerTeamId" class="chip !text-[10px] !py-0 !px-1 !bg-brand-50 !text-brand-700 shrink-0">私有</span>
-              <span class="ml-auto text-[10.5px] text-ink-400 shrink-0">{{ diffName(p.difficulty) }}</span>
-            </button>
-          </div>
-          <p v-else class="text-[12px] text-ink-400">
-            {{ pickSearching ? '搜索中…' : '搜一下题号或标题，把要布置的题一条条点进去' }}
-          </p>
+        <div v-if="pickedProblems.length" class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[12px] text-ink-400 num">已选 {{ pickedProblems.length }} 题：</span>
+          <button
+            v-for="p in pickedProblems"
+            :key="p.id"
+            class="chip chip-brand hover:!bg-err-50 hover:!text-err-700"
+            :title="'点一下移除 ' + p.title"
+            @click="togglePick(p)"
+          >{{ p.displayId }} ✕</button>
         </div>
 
-        <div class="flex items-center justify-end gap-2">
-          <span class="text-[11px] text-ink-400 mr-auto">成员在「团队」页能看到这份作业，点进去逐题刷</span>
-          <button class="btn btn-primary btn-sm" @click="createAssign">布置</button>
-        </div>
-      </div>
-
-      <div class="mt-4 flex items-center gap-1 border-b border-ink-200 overflow-x-auto">
-        <button
-          class="px-3 py-2 text-[13px] border-b-2 -mb-px whitespace-nowrap"
-          :class="tab === 'assign' ? 'border-brand-600 text-brand-700 font-medium' : 'border-transparent text-ink-500'"
-          @click="tab = 'assign'"
-        >作业（{{ data.assignments.length }}）</button>
-        <button
-          class="px-3 py-2 text-[13px] border-b-2 -mb-px whitespace-nowrap"
-          :class="tab === 'members' ? 'border-brand-600 text-brand-700 font-medium' : 'border-transparent text-ink-500'"
-          @click="tab = 'members'"
-        >成员（{{ data.members.length }}）</button>
-        <button
-          class="px-3 py-2 text-[13px] border-b-2 -mb-px whitespace-nowrap"
-          :class="tab === 'problems' ? 'border-brand-600 text-brand-700 font-medium' : 'border-transparent text-ink-500'"
-          @click="tab = 'problems'"
-        >团队题库</button>
-        <button
-          class="px-3 py-2 text-[13px] border-b-2 -mb-px whitespace-nowrap"
-          :class="tab === 'training' ? 'border-brand-600 text-brand-700 font-medium' : 'border-transparent text-ink-500'"
-          @click="tab = 'training'"
-        >团队题单</button>
-        <button
-          class="px-3 py-2 text-[13px] border-b-2 -mb-px whitespace-nowrap"
-          :class="tab === 'contests' ? 'border-brand-600 text-brand-700 font-medium' : 'border-transparent text-ink-500'"
-          @click="tab = 'contests'"
-        >团队比赛</button>
-      </div>
-
-      <!-- 作业 -->
-      <div v-if="tab === 'assign'" class="mt-3 space-y-3">
-        <div v-if="!data.assignments.length" class="card p-10 text-center text-[13px] text-ink-400">
-          还没有作业{{ canManage ? '，点右上角「布置作业」从题单里选一套' : '' }}
-        </div>
-
-        <div v-for="a in data.assignments" :key="a.id" class="card">
-          <div class="p-3.5 flex flex-wrap items-start gap-3">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <p class="text-[14px] font-medium text-ink-800">{{ a.title }}</p>
-                <router-link v-if="a.trainingSlug" :to="`/training/${a.trainingSlug}`" class="chip hover:!text-brand-700">
-                  题单 {{ a.trainingSlug }}
-                </router-link>
-                <span class="chip">{{ a.problemCount }} 题</span>
-                <span v-if="a.dueAt" class="text-[12px]" :class="dueTone(a.dueAt)">截止 {{ fmtDate(a.dueAt) }}</span>
-              </div>
-              <div class="mt-2 flex items-center gap-2">
-                <div class="h-1.5 w-40 rounded-sm bg-ink-100 overflow-hidden">
-                  <div class="h-full bg-brand-500" :style="{ width: (a.finished / Math.max(1, data.members.length)) * 100 + '%' }"></div>
-                </div>
-                <span class="text-[12px] text-ink-400 tabular-nums">{{ a.finished }}/{{ data.members.length }} 人全过</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button class="btn btn-ghost btn-sm" @click="openBoard(a.id)">
-                {{ boardOpenId === a.id ? '收起完成情况' : '看完成情况' }}
-              </button>
-              <button v-if="canManage" class="btn btn-danger btn-sm" @click="removeAssign(a.id)">删除</button>
-            </div>
-          </div>
-
-          <div v-if="boardOpenId === a.id" class="border-t border-ink-100 bg-ink-50/40 p-3 overflow-x-auto">
-            <p v-if="boardLoading" class="text-[12px] text-ink-400">加载中…</p>
-            <table v-else-if="board" class="table-base !bg-white min-w-[520px]">
-              <thead>
-                <tr>
-                  <th class="w-44">成员</th>
-                  <th
-                    v-for="p in board.problems"
-                    :key="p.problemId"
-                    class="text-center w-20"
-                    :title="`${p.displayId} ${p.title}`"
-                  >
-                    <router-link :to="`/problems/${p.displayId}`" class="font-mono text-[11px] hover:text-brand-700">{{ p.displayId }}</router-link>
-                  </th>
-                  <th class="w-16 text-center">进度</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in board.rows" :key="r.userId">
-                  <td>
-                    <router-link :to="`/u/${r.username}`" class="text-[12.5px] text-ink-800 hover:text-brand-700">
-                      {{ r.nickname || r.username }}
-                    </router-link>
-                    <span v-if="r.userId === auth.user?.id" class="ml-1 chip !bg-brand-50 !text-brand-700">我</span>
-                  </td>
-                  <td v-for="(c, i) in r.cells" :key="i" class="text-center">
-                    <span class="inline-grid place-items-center w-5 h-5 rounded-sm text-[11px]" :class="cellClass(c.status)">
-                      {{ c.status === 'solved' ? '✓' : c.status === 'attempted' ? '·' : '' }}
-                    </span>
-                  </td>
-                  <td class="text-center text-[12px] tabular-nums text-ink-500">{{ r.solved }}/{{ board.problems.length }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- 成员 -->
-      <div v-else-if="tab === 'members'" class="card mt-3 overflow-hidden">
-        <table class="table-base">
-          <thead>
-            <tr>
-              <th>成员</th>
-              <th class="w-24">角色</th>
-              <th class="w-24 text-center">已过题数</th>
-              <th class="w-32">加入时间</th>
-              <th class="w-40 text-right">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="m in data.members" :key="m.userId">
-              <td>
-                <router-link :to="`/u/${m.username}`" class="flex items-center gap-2 hover:text-brand-700">
-                  <img
-                    v-if="m.avatarUrl"
-                    :src="m.avatarUrl"
-                    class="w-6 h-6 rounded-sm object-cover"
-                    alt=""
-                  />
-                  <span v-else class="w-6 h-6 rounded-sm bg-ink-100 grid place-items-center text-[11px] text-ink-500">
-                    {{ (m.nickname || m.username).slice(0, 1) }}
-                  </span>
-                  <span class="text-[12.5px] text-ink-800">{{ m.nickname || m.username }}</span>
-                  <span class="text-[11px] text-ink-400">@{{ m.username }}</span>
-                </router-link>
-              </td>
-              <td>
-                <span class="chip" :class="m.role === 'member' ? '' : '!bg-brand-50 !text-brand-700'">{{ roleText[m.role] }}</span>
-              </td>
-              <td class="text-center text-[12px] tabular-nums text-ink-600">{{ m.solvedCount }}</td>
-              <td class="text-[12px] text-ink-400">{{ fmtShortDate(m.joinedAt) }}</td>
-              <td class="text-right">
-                <div v-if="isOwner && m.role !== 'owner'" class="inline-flex gap-1">
-                  <button
-                    v-if="m.role === 'member'"
-                    class="btn btn-ghost btn-sm !h-7 !px-2"
-                    @click="setRole(m.userId, 'admin')"
-                  >设为管理员</button>
-                  <button v-else class="btn btn-ghost btn-sm !h-7 !px-2" @click="setRole(m.userId, 'member')">降为成员</button>
-                  <button class="btn btn-danger btn-sm !h-7 !px-2" @click="removeMember(m.userId, m.nickname || m.username)">移出</button>
-                </div>
-                <span v-else class="text-[11px] text-ink-300">—</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- 团队题库 -->
-      <div v-else-if="tab === 'problems'" class="mt-3 space-y-3">
-        <div class="card card-pad flex flex-wrap items-center gap-2">
-          <p class="text-[13px] font-medium text-ink-800">团队题库</p>
-          <span class="chip">{{ teamProblems.length }} 题</span>
-          <span class="text-[12px] text-ink-400">私有题只有本团队成员能看到、能提交，不会出现在公共题库里</span>
-          <div v-if="canManage" class="ml-auto flex gap-2">
-            <button class="btn btn-ghost btn-sm" @click="showCopy = !showCopy; if (showCopy) searchCopy()">
-              {{ showCopy ? '收起' : '复制公共题' }}
-            </button>
-            <router-link :to="`/teams/${id}/problem/new`" class="btn btn-primary btn-sm">新建题目</router-link>
-          </div>
-        </div>
-
-        <div v-if="showCopy" class="card card-pad space-y-2">
-          <div class="flex gap-2">
-            <input v-model="copyKeyword" class="input flex-1" placeholder="搜一道公共题，复制一道再改（题面、标签、测试点一起复制）" @keyup.enter="searchCopy" />
-            <button class="btn btn-ghost btn-sm" @click="searchCopy">搜索</button>
-          </div>
-          <div v-if="copyPool.length" class="max-h-56 overflow-y-auto border border-ink-100 rounded-sm divide-y divide-ink-50 bg-white">
-            <div v-for="p in copyPool" :key="p.id" class="px-2.5 py-1.5 flex items-center gap-2 text-[12px]">
-              <span class="font-mono text-ink-400">{{ p.displayId }}</span>
-              <span class="text-ink-800 truncate">{{ p.title }}</span>
-              <span class="text-[10.5px] text-ink-400">{{ diffName(p.difficulty) }} · {{ p.caseCount }} 点</span>
-              <button class="btn btn-ghost btn-sm !h-7 !px-2 ml-auto" @click="doCopy(p.id)">复制</button>
-            </div>
-          </div>
-          <p v-else class="text-[12px] text-ink-400">回车搜一下，比如搜「A+B」</p>
-        </div>
-
-        <div class="card overflow-hidden">
-          <table v-if="teamProblems.length" class="table-base">
-            <thead>
-              <tr>
-                <th class="w-24">编号</th>
-                <th>标题</th>
-                <th class="w-20">难度</th>
-                <th class="w-20 text-center">测试点</th>
-                <th class="w-20 text-center">提交</th>
-                <th class="w-56 text-right">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="p in teamProblems" :key="p.id">
-                <td class="font-mono text-[12px]">
-                  <router-link :to="`/problems/${p.displayId}`" class="text-ink-500 hover:text-brand-700">{{ p.displayId }}</router-link>
-                </td>
-                <td class="text-[12.5px] text-ink-800">{{ p.title }}</td>
-                <td class="text-[12px] text-ink-500">{{ diffName(p.difficulty) }}</td>
-                <td class="text-center text-[12px] tabular-nums" :class="p.caseCount ? 'text-ink-600' : 'text-rose-500'">
-                  {{ p.caseCount || '未上传' }}
-                </td>
-                <td class="text-center text-[12px] tabular-nums text-ink-500">{{ p.submitCount }}</td>
-                <td class="text-right">
-                  <div v-if="canManage" class="inline-flex gap-1">
-                    <router-link :to="`/teams/${id}/problem/${p.id}/edit`" class="btn btn-ghost btn-sm !h-7 !px-2">编辑</router-link>
-                    <router-link :to="`/teams/${id}/problem/${p.id}/testdata`" class="btn btn-ghost btn-sm !h-7 !px-2">测试点</router-link>
-                    <button class="btn btn-danger btn-sm !h-7 !px-2" @click="removeProblem(p)">删除</button>
-                  </div>
-                  <span v-else class="text-[11px] text-ink-300">—</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <p v-else class="p-10 text-center text-[13px] text-ink-400">
-            还没有私有题目{{ canManage ? '，点右上角「新建题目」，或者从公共题库复制一道来改' : '' }}
-          </p>
-        </div>
-      </div>
-
-      <!-- 团队题单 -->
-      <div v-else-if="tab === 'training'" class="mt-3 space-y-3">
-        <div v-if="canManage" class="card card-pad flex flex-wrap items-center gap-2">
-          <input v-model="newTrainingTitle" class="input flex-1 min-w-[220px]" placeholder="新题单名字，例如「寒假集训第一周」" @keyup.enter="createTraining" />
-          <div class="flex items-center gap-1 rounded-md border border-ink-200 p-0.5">
-            <button
-              type="button"
-              class="btn btn-sm"
-              :class="!newTrainingPublic ? 'btn-primary' : 'btn-ghost'"
-              @click="newTrainingPublic = false"
-            >仅团队可见</button>
-            <button
-              type="button"
-              class="btn btn-sm"
-              :class="newTrainingPublic ? 'btn-primary' : 'btn-ghost'"
-              @click="newTrainingPublic = true"
-            >公开</button>
-          </div>
-          <button class="btn btn-primary btn-sm" @click="createTraining">建题单</button>
-          <span class="text-[12px] text-ink-400">
-            {{ newTrainingPublic ? '公开：题单广场里谁都能看到（题目按各自可见性过滤）' : '仅团队可见：只有队员能看到' }}
-          </span>
-        </div>
-
-        <div v-for="t in teamTrainings" :key="t.id" class="card p-3.5 flex flex-wrap items-center gap-3">
-          <div class="min-w-0 flex-1">
-            <p class="text-[14px] font-medium text-ink-800 flex items-center gap-2">
-              {{ t.title }}
-              <span
-                class="chip !text-[10.5px]"
-                :class="t.isPublic ? '!bg-brand-50 !text-brand-700' : '!bg-ink-100 !text-ink-600'"
-              >{{ t.isPublic ? '公开' : '仅团队可见' }}</span>
-            </p>
-            <p class="text-[12px] text-ink-400 mt-0.5">
-              {{ t.total }} 题 · 我已过 {{ t.solved }} 题{{ t.intro ? ' · ' + t.intro : '' }}
-            </p>
-            <div class="mt-2 h-1.5 w-40 rounded-sm bg-ink-100 overflow-hidden">
-              <div class="h-full bg-brand-500" :style="{ width: (t.solved / Math.max(1, t.total)) * 100 + '%' }"></div>
-            </div>
-          </div>
-          <div v-if="canManage" class="flex gap-1.5">
-            <button class="btn btn-ghost btn-sm" @click="toggleTrainingPublic(t)">
-              {{ t.isPublic ? '改为仅团队可见' : '公开到题单广场' }}
-            </button>
-            <router-link :to="`/teams/${id}/training/${t.id}`" class="btn btn-ghost btn-sm">编辑题目</router-link>
-            <button class="btn btn-danger btn-sm" @click="removeTraining(t)">删除</button>
-          </div>
-        </div>
-        <div v-if="!teamTrainings.length" class="card p-10 text-center text-[13px] text-ink-400">
-          还没有团队题单{{ canManage ? '，上面输入个名字就能建' : '' }}
-        </div>
-      </div>
-
-      <!-- 团队比赛 -->
-      <div v-else-if="tab === 'contests'" class="mt-3 space-y-3">
-        <div v-if="canManage" class="flex justify-end">
-          <button class="btn btn-primary btn-sm" @click="openContestPanel">
-            {{ showContest ? '收起' : '新建比赛' }}
+        <div
+          v-if="pickPool.length"
+          class="max-h-44 overflow-y-auto rounded-xl border border-ink-100 divide-y divide-ink-50 bg-white"
+        >
+          <button
+            v-for="p in pickPool"
+            :key="p.id"
+            class="w-full text-left px-3 py-2 text-[12px] hover:bg-brand-50/60 transition-colors duration-150 flex items-center gap-2"
+            @click="togglePick(p)"
+          >
+            <span class="num text-ink-400 shrink-0">{{ p.displayId }}</span>
+            <span class="text-ink-800 truncate">{{ p.title }}</span>
+            <span v-if="p.ownerTeamId" class="chip chip-brand shrink-0">私有</span>
+            <span class="ml-auto text-[12px] text-ink-400 shrink-0">{{ diffName(p.difficulty) }}</span>
           </button>
         </div>
-
-        <div v-if="showContest && canManage" class="card card-pad space-y-3">
-          <div class="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label class="label">比赛名称</label>
-              <input v-model="contestForm.title" class="input w-full" placeholder="例如：队内热身赛 #1" />
-            </div>
-            <div>
-              <label class="label">赛制</label>
-              <select v-model="contestForm.rule" class="select w-full">
-                <option value="ACM">ACM（通过数 + 罚时）</option>
-                <option value="OI">OI（取每题最高分）</option>
-              </select>
-            </div>
-            <div>
-              <label class="label">开始时间</label>
-              <input v-model="contestForm.startTime" type="datetime-local" class="input w-full" />
-            </div>
-            <div>
-              <label class="label">结束时间</label>
-              <input v-model="contestForm.endTime" type="datetime-local" class="input w-full" />
-            </div>
-            <div>
-              <label class="label">封榜时长（分钟）</label>
-              <input v-model.number="contestForm.freezeMinutes" type="number" class="input w-full" />
-            </div>
-          </div>
-
-          <div>
-            <label class="label">比赛难度</label>
-            <div class="inline-flex rounded-md border border-ink-200 overflow-hidden text-[12.5px]">
-              <button
-                v-for="d in [
-                  { v: 1, t: 'Div.1' },
-                  { v: 2, t: 'Div.2' },
-                  { v: 3, t: 'Div.3' },
-                  { v: 4, t: 'Div.4' }
-                ]"
-                :key="d.v"
-                type="button"
-                class="px-3 py-1.5 border-r border-ink-200 last:border-r-0 hover:bg-ink-50"
-                :class="contestForm.div === d.v ? 'bg-brand-50 text-brand-700 font-medium' : 'text-ink-600'"
-                @click="contestForm.div = d.v"
-              >
-                {{ d.t }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label class="label">赛题（来自团队题库）</label>
-            <div
-              v-if="teamProblems.length"
-              class="max-h-52 overflow-y-auto border border-ink-200 rounded-md divide-y divide-ink-100"
-            >
-              <label
-                v-for="p in teamProblems"
-                :key="p.id"
-                class="flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-ink-50 cursor-pointer"
-              >
-                <input v-model="contestForm.problemIds" type="checkbox" :value="p.id" class="accent-brand-600" />
-                <span class="font-mono text-ink-400">{{ p.displayId }}</span>
-                <span class="text-ink-800 truncate">{{ p.title }}</span>
-                <span class="text-[10.5px] text-ink-400 ml-auto shrink-0">{{ p.caseCount }} 点</span>
-              </label>
-            </div>
-            <p v-else class="text-[12px] text-ink-400">
-              团队题库还是空的，先去「团队题库」建题，或用上面的「复制公共题」搬一道进来。
-            </p>
-          </div>
-
-          <div>
-            <label class="label">比赛说明（Markdown）</label>
-            <textarea v-model="contestForm.description" class="textarea h-20 w-full"></textarea>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-[12px] text-ink-400">
-              团队比赛只在本团队内可见、不计 rating。建好后可以点「转为公开赛」申请公开。
-            </p>
-            <div class="flex gap-2 shrink-0">
-              <button class="btn btn-ghost btn-sm" @click="showContest = false">取消</button>
-              <button class="btn btn-primary btn-sm" :disabled="contestSaving" @click="createContest">
-                {{ contestSaving ? '创建中…' : '创建' }}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div v-for="ct in teamContests" :key="ct.id" class="card p-3.5 flex flex-wrap items-center gap-3">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-2 flex-wrap">
-              <router-link :to="`/contests/${ct.id}`" class="text-[14px] font-medium text-ink-800 hover:text-brand-700">{{ ct.title }}</router-link>
-              <span class="chip">{{ ct.rule }}</span>
-              <span class="chip">Div.{{ ct.div || 3 }}</span>
-              <span
-                class="chip"
-                :class="ct.status === 'running' ? '!bg-emerald-50 !text-emerald-700' : ct.status === 'ended' ? '' : '!bg-amber-50 !text-amber-700'"
-              >{{ ct.status === 'running' ? '进行中' : ct.status === 'ended' ? '已结束' : '未开始' }}</span>
-              <span v-if="ct.reqStatus === 'pending'" class="chip !bg-amber-50 !text-amber-700">审核中</span>
-              <span v-else-if="ct.reqStatus === 'approved'" class="chip !bg-emerald-50 !text-emerald-700">已通过审核</span>
-              <span v-else-if="ct.reqStatus === 'rejected'" class="chip !bg-rose-50 !text-rose-600">审核未通过</span>
-            </div>
-            <p class="mt-1 text-[12px] text-ink-400">
-              {{ fmtDate(ct.startTime) }} → {{ fmtDate(ct.endTime) }} · {{ ct.problemCount || 0 }} 题 · {{ ct.participantCount }} 人报名
-            </p>
-          </div>
-          <button
-            v-if="canManage && !ct.reqStatus && ct.status !== 'ended'"
-            class="btn btn-ghost btn-sm"
-            title="提交申请，由管理员判断是否符合公开赛规范"
-            @click="openRequest(ct)"
-          >转为公开赛</button>
-          <button
-            v-else-if="canManage && ct.reqStatus === 'rejected'"
-            class="btn btn-ghost btn-sm"
-            @click="openRequest(ct)"
-          >重新申请</button>
-          <button v-if="canManage" class="btn btn-danger btn-sm" @click="removeContest(ct)">删除</button>
-        </div>
-        <div v-if="!teamContests.length" class="card p-10 text-center text-[13px] text-ink-400">
-          还没有团队比赛{{ canManage ? '，点右上角「新建比赛」' : '' }}
-        </div>
-      </div>
-    </template>
-  </div>
-
-    <!-- 申请公开 Rated 赛 -->
-    <div v-if="reqTarget" class="fixed inset-0 z-40 bg-ink-900/40 flex items-center justify-center p-4" @click.self="reqTarget = null">
-      <div class="card w-full max-w-lg p-5 space-y-3">
-        <h3 class="text-[15px] font-semibold text-ink-900">转为公开赛</h3>
-        <p class="text-[12px] text-ink-500">
-          提交后由管理员审核，通过后这场会转成全站公开赛，赛题变成「赛时可见」（其他人在赛前看不到）。
-          是否计入 rating 由管理员决定。
+        <p v-else class="text-[12px] text-ink-400">
+          {{ pickSearching ? '搜索中…' : '搜一下题号或标题，把要布置的题一条条点进去' }}
         </p>
-        <div class="rounded-md bg-amber-50/70 border border-amber-100 px-3 py-2 text-[12px] text-amber-800 space-y-0.5">
-          <p>参考规范：至少 3 道题 · 题面/样例/数据齐全 · 难度标注与实际匹配 · 时长 ≥ 2 小时 · 原创或已获授权</p>
-        </div>
-        <div class="grid grid-cols-2 gap-2 text-[12px]">
-          <div class="rounded bg-ink-50 px-3 py-2">
-            <p class="text-ink-400 text-[11px]">比赛</p>
-            <p class="text-ink-800 truncate">{{ reqTarget.title }}</p>
-          </div>
-          <div class="rounded bg-ink-50 px-3 py-2">
-            <p class="text-ink-400 text-[11px]">题数 / 时长</p>
-            <p class="text-ink-800">{{ reqTarget.problemCount || 0 }} 题</p>
-          </div>
+      </div>
+
+      <template #footer>
+        <button class="btn btn-ghost btn-sm" @click="showAssign = false">取消</button>
+        <button class="btn btn-primary btn-sm" @click="createAssign">布置</button>
+      </template>
+    </AppModal>
+
+    <!-- 新建团队比赛 -->
+    <AppModal v-if="canManage" v-model:open="showContest" title="新建比赛" width="640px">
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div>
+          <label class="label">比赛名称</label>
+          <input v-model="contestForm.title" class="input w-full" placeholder="例如：队内热身赛 #1" />
         </div>
         <div>
+          <label class="label">赛制</label>
+          <select v-model="contestForm.rule" class="select w-full">
+            <option value="ACM">ACM（通过数 + 罚时）</option>
+            <option value="OI">OI（取每题最高分）</option>
+          </select>
+        </div>
+        <div>
+          <label class="label">开始时间</label>
+          <input v-model="contestForm.startTime" type="datetime-local" class="input w-full" />
+        </div>
+        <div>
+          <label class="label">结束时间</label>
+          <input v-model="contestForm.endTime" type="datetime-local" class="input w-full" />
+        </div>
+        <div>
+          <label class="label">封榜时长（分钟）</label>
+          <input v-model.number="contestForm.freezeMinutes" type="number" class="input w-full" />
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <label class="label">比赛难度</label>
+        <div class="seg">
+          <button
+            v-for="d in [
+              { v: 1, t: 'Div.1' },
+              { v: 2, t: 'Div.2' },
+              { v: 3, t: 'Div.3' },
+              { v: 4, t: 'Div.4' }
+            ]"
+            :key="d.v"
+            type="button"
+            class="seg-item"
+            :class="{ 'seg-item-active': contestForm.div === d.v }"
+            @click="contestForm.div = d.v"
+          >
+            {{ d.t }}
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <label class="label">赛题（来自团队题库）</label>
+        <div
+          v-if="teamProblems.length"
+          class="max-h-52 overflow-y-auto rounded-xl border border-ink-200 divide-y divide-ink-100"
+        >
+          <label
+            v-for="p in teamProblems"
+            :key="p.id"
+            class="flex items-center gap-2 px-3 py-2 text-[13px] hover:bg-ink-50 cursor-pointer"
+          >
+            <input v-model="contestForm.problemIds" type="checkbox" :value="p.id" class="accent-brand-600" />
+            <span class="num text-ink-400">{{ p.displayId }}</span>
+            <span class="text-ink-800 truncate">{{ p.title }}</span>
+            <span class="text-[12px] text-ink-400 ml-auto shrink-0">{{ p.caseCount }} 点</span>
+          </label>
+        </div>
+        <p v-else class="text-[12px] text-ink-400">团队题库还是空的，先建题，或从公共题库复制一道进来。</p>
+      </div>
+
+      <div class="mt-3">
+        <label class="label">比赛说明（Markdown）</label>
+        <textarea v-model="contestForm.description" class="textarea h-20 w-full"></textarea>
+      </div>
+
+      <div class="mt-3">
+        <span class="chip chip-outline">仅团队可见 · 不计 rating</span>
+      </div>
+
+      <template #footer>
+        <button class="btn btn-ghost btn-sm" @click="showContest = false">取消</button>
+        <button class="btn btn-primary btn-sm" :disabled="contestSaving" @click="createContest">
+          {{ contestSaving ? '创建中…' : '创建' }}
+        </button>
+      </template>
+    </AppModal>
+
+    <!-- 申请公开 Rated 赛 -->
+    <AppModal v-model:open="reqOpen" title="转为公开赛" width="560px">
+      <template v-if="reqTarget">
+        <p class="text-[12px] leading-6 text-ink-500">
+          提交后由管理员审核，通过后这场会转成全站公开赛，赛题变成「赛时可见」（其他人在赛前看不到）。是否计入 rating 由管理员决定。
+        </p>
+        <div class="mt-3 rounded-xl bg-accent-50/70 border border-accent-200 px-3 py-2 text-[12px] text-accent-700 space-y-0.5">
+          <p>参考规范：至少 3 道题 · 题面/样例/数据齐全 · 难度标注与实际匹配 · 时长 ≥ 2 小时 · 原创或已获授权</p>
+        </div>
+        <div class="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+          <div class="rounded-xl bg-ink-50 px-3 py-2">
+            <p class="text-ink-400">比赛</p>
+            <p class="text-ink-800 truncate">{{ reqTarget.title }}</p>
+          </div>
+          <div class="rounded-xl bg-ink-50 px-3 py-2">
+            <p class="text-ink-400">题数 / 时长</p>
+            <p class="text-ink-800 num">{{ reqTarget.problemCount || 0 }} 题</p>
+          </div>
+        </div>
+        <div class="mt-3">
           <label class="label">申请的难度</label>
           <select v-model.number="reqDiv" class="select w-full">
             <option :value="1">Div.1</option>
@@ -953,7 +1022,7 @@ function dueTone(due: string) {
             <option :value="4">Div.4</option>
           </select>
         </div>
-        <div>
+        <div class="mt-3">
           <label class="label">申请说明（审核主要看这个）</label>
           <textarea
             v-model="reqNote"
@@ -961,11 +1030,11 @@ function dueTone(due: string) {
             placeholder="例：4 道题，难度普及+/提高，全部原创，测试点齐全；预计 20~30 人参赛。"
           ></textarea>
         </div>
-        <div class="flex justify-end gap-2">
-          <button class="btn btn-ghost btn-sm" @click="reqTarget = null">取消</button>
-          <button class="btn btn-primary btn-sm" :disabled="reqSaving" @click="submitRequest">提交申请</button>
-        </div>
-      </div>
-    </div>
-
-  </template>
+      </template>
+      <template #footer>
+        <button class="btn btn-ghost btn-sm" @click="reqOpen = false">取消</button>
+        <button class="btn btn-primary btn-sm" :disabled="reqSaving" @click="submitRequest">提交申请</button>
+      </template>
+    </AppModal>
+  </div>
+</template>

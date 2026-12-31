@@ -8,6 +8,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { announcementApi } from '@/api/announcement'
 import { useUiStore } from '@/stores/ui'
 import MdField from '@/components/admin/MdField.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -75,25 +77,21 @@ async function save() {
 </script>
 
 <template>
-  <div class="max-w-[1100px]">
-    <div class="flex items-center justify-between mb-3">
-      <div>
-        <h2 class="section-title">{{ id ? '编辑公告' : '新建公告' }}</h2>
-        <p class="text-xs text-ink-400 mt-1">保存后回到列表，首页右栏按「置顶 + 时间」倒序显示</p>
-      </div>
-      <div class="flex items-center gap-2">
+  <div class="max-w-[1100px] space-y-4">
+    <PageHeader :title="id ? '编辑公告' : '新建公告'">
+      <template #actions>
         <button class="btn btn-ghost btn-sm" @click="back">返回列表</button>
         <button class="btn btn-primary btn-sm" :disabled="saving || loading" @click="save">
           {{ saving ? '保存中…' : '保存' }}
         </button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
-    <div class="card card-pad space-y-4">
-      <div v-if="loading" class="text-sm text-ink-400">加载中…</div>
+    <SectionCard title="公告内容" icon="bell">
+      <div v-if="loading" class="py-8 text-center text-[13px] text-ink-400">加载中…</div>
       <template v-else>
         <div>
-          <label class="block text-xs text-ink-500 mb-1">标题</label>
+          <label class="label">标题</label>
           <input v-model="form.title" class="input w-full" maxlength="80" placeholder="例如：本站已支持真实判题" />
         </div>
 
@@ -104,23 +102,24 @@ async function save() {
           placeholder="支持 Markdown、$LaTeX$、代码块、视频"
         />
 
-        <div class="flex flex-wrap items-center gap-4">
-          <label class="text-xs text-ink-500 flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-4 pt-1">
+          <label class="flex items-center gap-2 text-[12px] text-ink-600">
             级别
-            <select v-model="form.level" class="input !h-8 !py-0 w-24">
+            <select v-model="form.level" class="select !h-8 w-24">
               <option value="info">普通</option>
               <option value="tip">提示</option>
               <option value="warn">注意</option>
             </select>
           </label>
-          <label class="text-xs text-ink-500 flex items-center gap-1.5">
-            <input v-model="form.isPinned" type="checkbox" /> 置顶
+          <label class="flex items-center gap-2 text-[12px] text-ink-600">
+            <input v-model="form.isPinned" type="checkbox" class="accent-brand-600" /> 置顶
           </label>
-          <label class="text-xs text-ink-500 flex items-center gap-1.5">
-            <input v-model="form.isVisible" type="checkbox" /> 公开可见
+          <label class="flex items-center gap-2 text-[12px] text-ink-600">
+            <input v-model="form.isVisible" type="checkbox" class="accent-brand-600" /> 公开可见
           </label>
         </div>
       </template>
-    </div>
+    </SectionCard>
   </div>
 </template>
+

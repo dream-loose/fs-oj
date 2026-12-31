@@ -2,6 +2,12 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { adminApi } from '@/api/admin'
 import CodeEditor from '@/components/editor/CodeEditor.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import StatTile from '@/components/common/StatTile.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppModal from '@/components/common/AppModal.vue'
 import { useUiStore } from '@/stores/ui'
 import { fmtDate } from '@/utils/format'
 import type { PlagiarismDetail, PlagiarismPair, Problem } from '@/types'
@@ -128,19 +134,25 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div>
+  <div class="space-y-4">
+    <PageHeader title="代码查重">
+      <template #title-extra>
+        <span class="chip chip-outline num">{{ list.length }} 对可疑提交</span>
+      </template>
+    </PageHeader>
+
     <!-- 跑一次查重 -->
-    <section class="card card-pad mb-4">
+    <SectionCard title="跑一次查重" icon="search">
       <div class="flex flex-wrap items-end gap-3">
         <div class="min-w-[220px]">
-          <p class="text-[11px] text-ink-400 mb-1">查哪道题</p>
+          <label class="label">查哪道题</label>
           <select v-model="scanForm.problemId" class="select w-full">
             <option value="">选择题目…</option>
             <option v-for="p in problems" :key="p.id" :value="p.id">{{ p.displayId }} {{ p.title }}</option>
           </select>
         </div>
         <div class="w-[120px]">
-          <p class="text-[11px] text-ink-400 mb-1">考察最近</p>
+          <label class="label">考察最近</label>
           <select v-model.number="scanForm.days" class="select w-full">
             <option :value="7">7 天</option>
             <option :value="30">30 天</option>
@@ -150,7 +162,7 @@ onMounted(async () => {
           </select>
         </div>
         <div class="w-[140px]">
-          <p class="text-[11px] text-ink-400 mb-1">相似度阈值</p>
+          <label class="label">相似度阈值</label>
           <select v-model.number="scanForm.threshold" class="select w-full">
             <option :value="0.6">60%（宽松）</option>
             <option :value="0.75">75%（默认）</option>
@@ -161,20 +173,27 @@ onMounted(async () => {
         <button class="btn btn-primary btn-sm" :disabled="scanning" @click="scan">
           {{ scanning ? '正在比对…' : '开始查重' }}
         </button>
-        <p class="text-[12px] text-ink-400 leading-5 max-w-[420px]">
+        <p class="text-[12px] text-ink-500 leading-5 max-w-[420px]">
           取该题最近的提交，去掉注释、抹平字符串、按 token 6-gram 指纹比两两相似度；
           变量名不同也能认出来。同一个人的多次提交不互相比较。
         </p>
       </div>
 
-      <div v-if="lastScan" class="mt-3 rounded-sm bg-brand-50/60 border border-brand-100 px-3 py-2 text-[12px] text-brand-800">
-        {{ lastScan.displayId }}：比较 {{ lastScan.scanned }} 条提交、{{ lastScan.comparedPairs }} 对组合，命中
-        <b>{{ lastScan.pairs }}</b> 对可疑
+      <div v-if="lastScan" class="mt-3 rounded-xl bg-brand-50/60 border border-brand-100 px-3 py-2 text-[12px] text-brand-800">
+        {{ lastScan.displayId }}：比较 <span class="num">{{ lastScan.scanned }}</span> 条提交、<span class="num">{{ lastScan.comparedPairs }}</span> 对组合，命中
+        <b class="num">{{ lastScan.pairs }}</b> 对可疑
       </div>
-    </section>
+    </SectionCard>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <StatTile label="可疑提交对" :value="list.length" unit="对" tone="brand" icon="search" />
+      <StatTile label="平均相似度" :value="Math.round(avgScore * 100) + '%'" :tone="avgScore >= 0.85 ? 'accent' : 'ink'" icon="trending" />
+      <StatTile label="上次扫描题号" :value="lastScan?.displayId || '—'" icon="book" />
+      <StatTile label="上次命中" :value="lastScan?.pairs || 0" unit="对" tone="accent" icon="alert" />
+    </div>
 
     <!-- 结果 -->
-    <section class="card overflow-hidden">
+    <div class="card overflow-hidden">
       <div class="panel-head">
         <span class="panel-title">可疑提交</span>
         <div class="flex items-center gap-2">
@@ -188,120 +207,116 @@ onMounted(async () => {
             <option :value="0.9">≥ 90%</option>
             <option :value="0.95">≥ 95%</option>
           </select>
-          <span class="text-[11px] text-ink-400">{{ list.length }} 对</span>
+          <span class="text-[12px] text-ink-400 num">{{ list.length }} 对</span>
         </div>
       </div>
 
-      <table class="table-base">
-        <thead>
-          <tr>
-            <th class="!w-20">题目</th>
-            <th>A 方</th>
-            <th>B 方</th>
-            <th class="w-[150px]">相似度</th>
-            <th class="w-[96px]">判定</th>
-            <th class="w-[120px] text-right">发现时间</th>
-            <th class="w-[110px] text-right">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in list" :key="p.id">
-            <td class="font-mono text-[12px] text-ink-500">{{ p.problemDisplayId }}</td>
-            <td>
-              <router-link :to="`/u/${p.userA}`" class="text-[12.5px] text-ink-800 hover:text-brand-700">{{ p.nickA }}</router-link>
-              <router-link :to="`/submissions/${p.subA}`" class="ml-1.5 font-mono text-[11px] text-ink-400 hover:text-brand-600">#{{ p.subA }}</router-link>
-            </td>
-            <td>
-              <router-link :to="`/u/${p.userB}`" class="text-[12.5px] text-ink-800 hover:text-brand-700">{{ p.nickB }}</router-link>
-              <router-link :to="`/submissions/${p.subB}`" class="ml-1.5 font-mono text-[11px] text-ink-400 hover:text-brand-600">#{{ p.subB }}</router-link>
-            </td>
-            <td>
-              <div class="flex items-center gap-2">
-                <div class="h-1.5 w-[76px] rounded-full bg-ink-100 overflow-hidden">
-                  <div class="h-full rounded-full" :class="scoreTone(p.similarity)" :style="{ width: Math.round(p.similarity * 100) + '%' }"></div>
-                </div>
-                <span class="text-[12px] tabular-nums text-ink-700 font-medium">{{ Math.round(p.similarity * 100) }}%</span>
-              </div>
-            </td>
-            <td>
-              <span class="text-[11px] px-1.5 py-0.5 rounded-sm border" :class="kindOf(p.kind).cls">{{ kindOf(p.kind).text }}</span>
-            </td>
-            <td class="text-right text-[12px] text-ink-400">{{ fmtDate(p.createdAt) }}</td>
-            <td class="text-right whitespace-nowrap">
-              <button class="text-[12px] text-brand-700 hover:underline" @click="openDetail(p)">对比</button>
-              <button class="text-[12px] text-ink-400 hover:text-rose-600 ml-2" @click="remove(p)">误报</button>
-            </td>
-          </tr>
-          <tr v-if="loading">
-            <td colspan="7" class="text-center text-[12.5px] text-ink-400 py-10">读取中…</td>
-          </tr>
-          <tr v-else-if="!list.length">
-            <td colspan="7" class="text-center py-12">
-              <p class="text-[12.5px] text-ink-500">还没有查重结果</p>
-              <p class="text-[12px] text-ink-400 mt-1">上面选一道题、点「开始查重」就行，几秒出结果</p>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p v-if="list.length" class="px-3 py-2 text-[11px] text-ink-400 border-t border-ink-100">
-        平均相似度 {{ Math.round(avgScore * 100) }}%。判定只是辅助：题库题、模板题（比如这站的 A+B）本来就容易撞，看到高分先点「对比」看代码。
+      <DataTable
+        :columns="[
+          { key: 'problemDisplayId', label: '题目', width: '112px', mono: true },
+          { key: 'nickA', label: 'A 方' },
+          { key: 'nickB', label: 'B 方' },
+          { key: 'similarity', label: '相似度', width: '176px' },
+          { key: 'kind', label: '判定', width: '120px' },
+          { key: 'createdAt', label: '发现时间', width: '176px', align: 'right' },
+          { key: 'actions', label: '操作', width: '136px', align: 'right' }
+        ]"
+        :rows="list"
+      >
+        <template #cell-problemDisplayId="{ row }">
+          <span class="font-mono text-[12px] text-ink-500">{{ row.problemDisplayId }}</span>
+        </template>
+        <template #cell-nickA="{ row }">
+          <router-link :to="`/u/${row.userA}`" class="text-[12.5px] font-medium text-ink-800 hover:text-brand-700">{{ row.nickA }}</router-link>
+          <router-link :to="`/submissions/${row.subA}`" class="ml-1.5 font-mono text-[12px] text-ink-400 hover:text-brand-600">#{{ row.subA }}</router-link>
+        </template>
+        <template #cell-nickB="{ row }">
+          <router-link :to="`/u/${row.userB}`" class="text-[12.5px] font-medium text-ink-800 hover:text-brand-700">{{ row.nickB }}</router-link>
+          <router-link :to="`/submissions/${row.subB}`" class="ml-1.5 font-mono text-[12px] text-ink-400 hover:text-brand-600">#{{ row.subB }}</router-link>
+        </template>
+        <template #cell-similarity="{ row }">
+          <div class="flex items-center gap-2">
+            <div class="h-1.5 w-[76px] rounded-full bg-ink-100 overflow-hidden">
+              <div class="h-full rounded-full" :class="scoreTone(row.similarity)" :style="{ width: Math.round(row.similarity * 100) + '%' }"></div>
+            </div>
+            <span class="text-[12px] num text-ink-700 font-semibold">{{ Math.round(row.similarity * 100) }}%</span>
+          </div>
+        </template>
+        <template #cell-kind="{ row }">
+          <span class="badge" :class="kindOf(row.kind).cls">{{ kindOf(row.kind).text }}</span>
+        </template>
+        <template #cell-createdAt="{ row }">
+          <span class="table-time">{{ fmtDate(row.createdAt) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="action-group justify-end">
+            <button class="action-btn" @click="openDetail(row)">对比</button>
+            <button class="action-btn action-btn-danger" @click="remove(row)">误报</button>
+          </div>
+        </template>
+        <template #empty>
+          <p v-if="loading" class="py-10 text-center text-[13px] text-ink-400">读取中…</p>
+          <EmptyState v-else icon="search" title="还没有查重结果" compact />
+        </template>
+      </DataTable>
+
+      <p v-if="list.length" class="px-4 py-3 text-[12px] text-ink-400 border-t border-ink-100">
+        平均相似度 <span class="num">{{ Math.round(avgScore * 100) }}</span>%。判定只是辅助：题库题、模板题（比如这站的 A+B）本来就容易撞，看到高分先点「对比」看代码。
       </p>
-    </section>
+    </div>
 
     <!-- 对比弹层 -->
-    <div v-if="detailId" class="fixed inset-0 z-50 bg-ink-900/40 flex items-start justify-center overflow-auto p-4 lg:p-8" @click.self="closeDetail">
-      <div class="bg-white rounded shadow-pop w-full max-w-[1240px]">
-        <div class="flex items-center gap-3 px-4 py-3 border-b border-ink-100">
-          <h3 class="text-[14px] font-medium text-ink-900">代码对比</h3>
+    <AppModal :open="detailId !== null" width="1240px" @update:open="closeDetail">
+      <template #header>
+        <div class="flex items-center gap-3 flex-wrap min-w-0">
+          <h3 class="text-[14px] font-semibold text-ink-900">代码对比</h3>
           <template v-if="detail">
             <span class="text-[12px] text-ink-500">{{ detail.a.problemDisplayId }} {{ detail.a.problemTitle }}</span>
-            <span class="text-[11px] px-1.5 py-0.5 rounded-sm bg-ink-100 text-ink-600">
-              相似度 {{ Math.round(detail.similarity * 100) }}%
-            </span>
-            <span class="text-[11px] px-1.5 py-0.5 rounded-sm border" :class="kindOf(detail.kind).cls">{{ kindOf(detail.kind).text }}</span>
+            <span class="chip num">相似度 {{ Math.round(detail.similarity * 100) }}%</span>
+            <span class="badge" :class="kindOf(detail.kind).cls">{{ kindOf(detail.kind).text }}</span>
           </template>
-          <button class="ml-auto text-[12px] text-ink-400 hover:text-ink-700" @click="closeDetail">关闭</button>
+        </div>
+      </template>
+
+      <div v-if="detailLoading" class="py-16 text-center text-[12.5px] text-ink-400">读取中…</div>
+      <div v-else-if="detail" class="max-h-[70vh] overflow-y-auto space-y-4">
+        <div class="grid lg:grid-cols-2 gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <p class="text-[12.5px] text-ink-800">
+                <b>{{ detail.a.nickname }}</b>
+                <span class="text-ink-400 ml-1">@{{ detail.a.username }}</span>
+                <router-link :to="`/submissions/${detail.a.id}`" class="ml-1.5 font-mono text-[12px] text-brand-700 hover:underline">#{{ detail.a.id }}</router-link>
+              </p>
+              <p class="text-[12px] text-ink-400 num">{{ fmtDate(detail.a.createdAt) }} · {{ detail.a.verdict }}</p>
+            </div>
+            <CodeEditor :model-value="detail.a.sourceCode" read-only height="380px" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <p class="text-[12.5px] text-ink-800">
+                <b>{{ detail.b.nickname }}</b>
+                <span class="text-ink-400 ml-1">@{{ detail.b.username }}</span>
+                <router-link :to="`/submissions/${detail.b.id}`" class="ml-1.5 font-mono text-[12px] text-brand-700 hover:underline">#{{ detail.b.id }}</router-link>
+              </p>
+              <p class="text-[12px] text-ink-400 num">{{ fmtDate(detail.b.createdAt) }} · {{ detail.b.verdict }}</p>
+            </div>
+            <CodeEditor :model-value="detail.b.sourceCode" read-only height="380px" />
+          </div>
         </div>
 
-        <div v-if="detailLoading" class="py-16 text-center text-[12.5px] text-ink-400">读取中…</div>
-        <div v-else-if="detail" class="p-4">
-          <div class="grid lg:grid-cols-2 gap-3">
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <p class="text-[12.5px] text-ink-800">
-                  <b>{{ detail.a.nickname }}</b>
-                  <span class="text-ink-400 ml-1">@{{ detail.a.username }}</span>
-                  <router-link :to="`/submissions/${detail.a.id}`" class="ml-1.5 font-mono text-[11px] text-brand-700 hover:underline">#{{ detail.a.id }}</router-link>
-                </p>
-                <p class="text-[11px] text-ink-400">{{ fmtDate(detail.a.createdAt) }} · {{ detail.a.verdict }}</p>
-              </div>
-              <CodeEditor :model-value="detail.a.sourceCode" read-only height="380px" />
-            </div>
-            <div>
-              <div class="flex items-center justify-between mb-1.5">
-                <p class="text-[12.5px] text-ink-800">
-                  <b>{{ detail.b.nickname }}</b>
-                  <span class="text-ink-400 ml-1">@{{ detail.b.username }}</span>
-                  <router-link :to="`/submissions/${detail.b.id}`" class="ml-1.5 font-mono text-[11px] text-brand-700 hover:underline">#{{ detail.b.id }}</router-link>
-                </p>
-                <p class="text-[11px] text-ink-400">{{ fmtDate(detail.b.createdAt) }} · {{ detail.b.verdict }}</p>
-              </div>
-              <CodeEditor :model-value="detail.b.sourceCode" read-only height="380px" />
-            </div>
-          </div>
-
-          <div v-if="detail.sharedCodes.length" class="mt-4">
-            <p class="text-[12px] text-ink-600 mb-1.5">最像的片段（{{ detail.shared }} 段指纹重合，下面是其中最长的 {{ detail.sharedCodes.length }} 段）</p>
-            <div class="space-y-1.5">
-              <pre
-                v-for="(seg, i) in detail.sharedCodes"
-                :key="i"
-                class="rounded-sm bg-ink-50 border border-ink-100 px-2.5 py-1.5 text-[12px] leading-5 font-mono text-ink-700 whitespace-pre-wrap break-all"
-              >{{ seg }}</pre>
-            </div>
+        <div v-if="detail.sharedCodes.length">
+          <p class="text-[12px] text-ink-600 mb-1.5">最像的片段（{{ detail.shared }} 段指纹重合，下面是其中最长的 {{ detail.sharedCodes.length }} 段）</p>
+          <div class="space-y-1.5">
+            <pre
+              v-for="(seg, i) in detail.sharedCodes"
+              :key="i"
+              class="rounded-xl bg-[#101725] text-[#d7dce5] border border-[#1e293b] px-3 py-2 text-[12px] leading-6 font-mono whitespace-pre-wrap break-all overflow-x-auto"
+            >{{ seg }}</pre>
           </div>
         </div>
       </div>
-    </div>
+    </AppModal>
   </div>
 </template>
+

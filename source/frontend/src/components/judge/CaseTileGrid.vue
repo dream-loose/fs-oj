@@ -34,11 +34,11 @@ const TONE: Record<string, { bg: string; ring: string; short: string }> = {
   AC: { bg: 'bg-emerald-500', ring: 'ring-emerald-600/20', short: 'AC' },
   WA: { bg: 'bg-rose-500', ring: 'ring-rose-600/20', short: 'WA' },
   TLE: { bg: 'bg-amber-500', ring: 'ring-amber-600/20', short: 'TLE' },
-  MLE: { bg: 'bg-violet-500', ring: 'ring-violet-600/20', short: 'MLE' },
-  RE: { bg: 'bg-orange-500', ring: 'ring-orange-600/20', short: 'RE' },
+  MLE: { bg: 'bg-orange-500', ring: 'ring-orange-600/20', short: 'MLE' },
+  RE: { bg: 'bg-rose-500', ring: 'ring-rose-600/20', short: 'RE' },
   PE: { bg: 'bg-yellow-500', ring: 'ring-yellow-600/20', short: 'PE' },
   OLE: { bg: 'bg-cyan-500', ring: 'ring-cyan-600/20', short: 'OLE' },
-  SE: { bg: 'bg-fuchsia-500', ring: 'ring-fuchsia-600/20', short: 'SE' },
+  SE: { bg: 'bg-violet-500', ring: 'ring-violet-600/20', short: 'SE' },
   CE: { bg: 'bg-ink-500', ring: 'ring-ink-600/20', short: 'CE' },
   JUDGING: { bg: 'bg-sky-400 animate-pulse', ring: 'ring-sky-500/20', short: '…' },
   WAITING: { bg: 'bg-ink-200', ring: 'ring-ink-300/30', short: '' }
@@ -87,7 +87,7 @@ const hoverTile = computed(() => (hovered.value == null ? null : tiles.value.fin
     >
       <button
         type="button"
-        class="w-[86px] rounded-sm text-white text-center pt-1 pb-1.5 transition ring-offset-1 hover:brightness-105"
+        class="w-[92px] rounded-lg text-white text-center pt-1.5 pb-2 transition-all duration-200 ring-offset-1 hover:brightness-105 hover:-translate-y-0.5"
         :class="[
           tone(t.verdict).bg,
           t.done ? tone(t.verdict).ring + ' hover:ring-2' : '',
@@ -100,9 +100,9 @@ const hoverTile = computed(() => (hovered.value == null ? null : tiles.value.fin
         @blur="hideTip"
         @click="emit('select', t.idx)"
       >
-        <span class="block text-[10.5px] leading-4 opacity-80">#{{ t.idx }}</span>
+        <span class="block text-[12px] leading-4 opacity-85">#{{ t.idx }}</span>
         <span class="block text-[13px] font-semibold leading-5 tracking-wide">{{ tone(t.verdict).short }}</span>
-        <span class="block text-[10px] leading-3.5 opacity-90 tabular-nums whitespace-nowrap">
+        <span class="block text-[12px] leading-4 opacity-90 tabular-nums whitespace-nowrap">
           {{ t.done ? ioText(t) : '—' }}
         </span>
       </button>
@@ -111,7 +111,7 @@ const hoverTile = computed(() => (hovered.value == null ? null : tiles.value.fin
     <Teleport to="body">
       <div
         v-if="hoverTile"
-        class="pointer-events-none fixed z-[999] w-[250px] rounded-sm bg-ink-900/95 px-2.5 py-1.5 text-left text-[12px] leading-5 text-white shadow-pop"
+        class="pointer-events-none fixed z-[999] w-[250px] rounded-xl bg-ink-900/95 px-3 py-2 text-left text-[12px] leading-5 text-white shadow-pop"
         :style="{ left: tip.left + 'px', top: tip.top + 'px', transform: tip.up ? 'translateY(-100%)' : 'none' }"
       >
         <p class="font-medium">{{ LONG[hoverTile.verdict] || hoverTile.verdict }}<span class="ml-2 opacity-70">#{{ hoverTile.idx }}</span></p>

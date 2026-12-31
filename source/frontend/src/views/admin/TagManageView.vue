@@ -2,6 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { adminApi } from '@/api/admin'
 import { useUiStore } from '@/stores/ui'
+import PageHeader from '@/components/common/PageHeader.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import type { Tag } from '@/types'
 
 const ui = useUiStore()
@@ -58,50 +61,53 @@ onMounted(load)
 
 <template>
   <div class="space-y-4">
-    <div>
-      <h2 class="section-title">标签管理</h2>
-      <p class="text-xs text-ink-400 mt-1">删除标签前请确认没有题目引用，题目侧会同步移除</p>
-    </div>
-
-    <div class="card card-pad flex flex-wrap items-center gap-2">
-      <input v-model="form.name" class="input w-48" placeholder="新标签名" @keyup.enter="create" />
-      <select v-model="form.category" class="select">
-        <option v-for="c in categories" :key="c.value" :value="c.value">{{ c.label }}</option>
-      </select>
-      <button class="btn btn-primary btn-sm ml-auto" @click="create">添加标签</button>
-    </div>
+    <PageHeader title="标签管理">
+      <template #actions>
+        <input v-model="form.name" class="input !h-8 w-48" placeholder="新标签名" @keyup.enter="create" />
+        <select v-model="form.category" class="select !h-8">
+          <option v-for="c in categories" :key="c.value" :value="c.value">{{ c.label }}</option>
+        </select>
+        <button class="btn btn-primary btn-sm" @click="create">添加标签</button>
+      </template>
+    </PageHeader>
 
     <div class="card overflow-hidden">
-      <table class="table-base">
-        <thead>
-          <tr>
-            <th class="!w-20">ID</th>
-            <th>名称</th>
-            <th class="!w-32">分类</th>
-            <th class="!w-24 text-center">引用</th>
-            <th class="!w-40 text-right">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="t in tags" :key="t.id">
-            <td class="font-mono text-xs text-ink-400">{{ t.id }}</td>
-            <td>
-              <input v-if="editingId === t.id" v-model="editingName" class="input h-8 w-48 text-sm" @keyup.enter="saveEdit(t)" />
-              <span v-else class="text-sm text-ink-700">{{ t.name }}</span>
-            </td>
-            <td class="text-xs text-ink-500">{{ categories.find((c) => c.value === t.category)?.label }}</td>
-            <td class="text-center text-xs font-mono text-ink-400">—</td>
-            <td class="text-right">
-              <div class="inline-flex gap-1">
-                <button v-if="editingId !== t.id" class="btn btn-ghost btn-sm !h-7 !px-2" @click="startEdit(t)">重命名</button>
-                <button v-else class="btn btn-primary btn-sm !h-7 !px-2" @click="saveEdit(t)">保存</button>
-                <button class="btn btn-danger btn-sm !h-7 !px-2" @click="remove(t)">删除</button>
-              </div>
-            </td>
-          </tr>
-          <tr v-if="loading"><td colspan="5" class="text-center text-sm text-ink-400 py-10">加载中…</td></tr>
-        </tbody>
-      </table>
+      <DataTable
+        :columns="[
+          { key: 'id', label: 'ID', width: '88px', mono: true },
+          { key: 'name', label: '名称' },
+          { key: 'category', label: '分类', width: '120px' },
+          { key: 'refs', label: '引用', width: '88px', align: 'center' },
+          { key: 'actions', label: '操作', width: '184px', align: 'right' }
+        ]"
+        :rows="tags"
+      >
+        <template #cell-id="{ row }">
+          <span class="font-mono text-[12px] text-ink-400">{{ row.id }}</span>
+        </template>
+        <template #cell-name="{ row }">
+          <input v-if="editingId === row.id" v-model="editingName" class="input !h-8 w-48" @keyup.enter="saveEdit(row)" />
+          <span v-else class="item-title">{{ row.name }}</span>
+        </template>
+        <template #cell-category="{ row }">
+          <span class="text-[12px] text-ink-500">{{ categories.find((c) => c.value === row.category)?.label }}</span>
+        </template>
+        <template #cell-refs>
+          <span class="text-[12px] text-ink-400">—</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="action-group justify-end">
+            <button v-if="editingId !== row.id" class="action-btn" @click="startEdit(row)">重命名</button>
+            <button v-else class="action-btn" @click="saveEdit(row)">保存</button>
+            <button class="action-btn action-btn-danger" @click="remove(row)">删除</button>
+          </div>
+        </template>
+        <template #empty>
+          <p v-if="loading" class="py-10 text-center text-[13px] text-ink-400">加载中…</p>
+          <EmptyState v-else icon="hash" title="还没有标签" compact />
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
+

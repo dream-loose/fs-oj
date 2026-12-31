@@ -6,6 +6,10 @@ import { meApi } from '@/api/me'
 import { teamApi } from '@/api/team'
 import { fmtDate } from '@/utils/format'
 import { useUiStore } from '@/stores/ui'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 import type { Problem, TestdataVersion } from '@/types'
 
 const route = useRoute()
@@ -223,15 +227,14 @@ onMounted(load)
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h2 class="section-title">测试数据</h2>
-        <p class="text-xs text-ink-400 mt-1">
-          {{ problem ? `${problem.displayId} · ${problem.title}` : '加载中…' }} ·
+    <PageHeader title="测试数据">
+      <template #title-extra>
+        <span v-if="problem" class="chip chip-outline num">{{ problem.displayId }} · {{ problem.title }}</span>
+        <span class="chip" :class="problem?.judgeMode === 'spj' ? 'chip-accent' : 'chip-outline'">
           {{ problem?.judgeMode === 'spj' ? 'SPJ 特殊判题' : '普通比对' }}
-        </p>
-      </div>
-      <div class="flex gap-2">
+        </span>
+      </template>
+      <template #actions>
         <router-link
           :to="inTeam ? `/teams/${teamId}/problem/${problemId}/edit` : inMine ? `/my/problem/${problemId}/edit` : `/admin/problems/${problemId}/edit`"
           class="btn btn-ghost btn-sm"
@@ -239,25 +242,25 @@ onMounted(load)
         <router-link v-if="inTeam" :to="`/teams/${teamId}?tab=problems`" class="btn btn-ghost btn-sm">返回团队</router-link>
         <router-link v-else-if="inMine" to="/my" class="btn btn-ghost btn-sm">返回我的题库</router-link>
         <button class="btn btn-ghost btn-sm" @click="rejudge">重判全部提交</button>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
-    <div v-if="loading" class="card card-pad text-center py-12 text-sm text-ink-400">加载中…</div>
+    <div v-if="loading" class="card card-pad text-center py-12 text-[13px] text-ink-400">加载中…</div>
 
     <template v-else>
       <div class="card overflow-hidden">
         <div class="panel-head">
           <div class="flex items-center gap-2">
-            <h3 class="text-sm font-medium text-ink-700">测试点</h3>
+            <span class="panel-title">测试点</span>
             <select
               v-if="versions.length"
               v-model.number="currentVersion"
-              class="select !h-7 !w-28 text-xs"
+              class="select !h-7 !w-28"
               @change="selectVersion(Number(currentVersion))"
             >
               <option v-for="v in versions" :key="v.version" :value="v.version">v{{ v.version }}</option>
             </select>
-            <span v-if="dirty" class="chip !bg-amber-50 !text-amber-600">未保存</span>
+            <span v-if="dirty" class="chip !bg-amber-50 !text-amber-700">未保存</span>
           </div>
           <div class="flex items-center gap-1.5">
             <button class="btn btn-ghost btn-sm" @click="addCase">新增测试点</button>
@@ -267,27 +270,30 @@ onMounted(load)
           </div>
         </div>
 
-        <div class="px-5 py-2.5 border-b border-ink-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-500 bg-ink-50/60">
-          <span>{{ drafts.length }} 个测试点</span>
-          <span>每个 {{ perCaseScore }} 分</span>
-          <span>合计 {{ (totalBytes / 1024).toFixed(1) }} KB</span>
+        <div class="px-4 py-2.5 border-b border-ink-100 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-500 bg-ink-50/60">
+          <span class="num">{{ drafts.length }} 个测试点</span>
+          <span class="num">每个 {{ perCaseScore }} 分</span>
+          <span class="num">合计 {{ (totalBytes / 1024).toFixed(1) }} KB</span>
           <span class="text-ink-400">保存会生成新版本，历史提交仍按原版本判定</span>
         </div>
 
-        <div v-if="loadingCases" class="py-12 text-center text-sm text-ink-400">读取测试点…</div>
-        <div v-else-if="!drafts.length" class="py-12 text-center text-sm text-ink-400">
-          这个版本还没有测试点，点右上「新增测试点」或下方导入 zip
-        </div>
+        <div v-if="loadingCases" class="py-12 text-center text-[13px] text-ink-400">读取测试点…</div>
+        <EmptyState
+          v-else-if="!drafts.length"
+          icon="inbox"
+          title="这个版本还没有测试点，点右上「新增测试点」或下方导入 zip"
+          compact
+        />
 
         <div v-else class="divide-y divide-ink-100">
-          <div v-for="(c, i) in drafts" :key="i" class="px-5 py-3">
+          <div v-for="(c, i) in drafts" :key="i" class="px-4 py-3">
             <div class="flex items-center gap-2">
-              <button class="w-5 text-ink-400 hover:text-ink-600" @click="toggle(i)">
+              <button class="w-5 text-ink-400 hover:text-ink-700 transition-colors" @click="toggle(i)">
                 {{ isOpen(i) ? '▾' : '▸' }}
               </button>
-              <span class="font-mono text-xs text-ink-400 w-7">#{{ i + 1 }}</span>
-              <input v-model="c.name" class="input !h-7 !w-56 text-xs font-mono" @input="touch" />
-              <span class="text-[11px] text-ink-400">in {{ c.input.length }}B · out {{ c.output.length }}B</span>
+              <span class="font-mono text-[12px] text-ink-400 w-7">#{{ i + 1 }}</span>
+              <input v-model="c.name" class="input !h-7 !w-56 font-mono text-[12px]" @input="touch" />
+              <span class="text-[12px] text-ink-400 num">in {{ c.input.length }}B · out {{ c.output.length }}B</span>
               <span v-if="c.truncated" class="chip !bg-rose-50 !text-rose-600">过大已截断</span>
               <div class="ml-auto flex items-center gap-1">
                 <button class="btn btn-ghost btn-sm !h-7 !px-2" @click="duplicateCase(i)">复制</button>
@@ -297,23 +303,23 @@ onMounted(load)
 
             <div v-if="isOpen(i)" class="mt-2 grid grid-cols-2 gap-3 pl-7">
               <div>
-                <div class="text-[11px] text-ink-400 mb-1">输入 .in</div>
+                <p class="label">输入 .in</p>
                 <textarea
                   v-model="c.input"
-                  class="textarea h-32 font-mono text-xs"
+                  class="textarea h-32 font-mono text-[12px]"
                   spellcheck="false"
                   placeholder="1 2"
                   @input="touch"
                 ></textarea>
               </div>
               <div>
-                <div class="text-[11px] text-ink-400 mb-1">
+                <p class="label">
                   输出 .out
                   <span v-if="problem?.judgeMode === 'spj'" class="text-ink-300">（SPJ 题可留空占位）</span>
-                </div>
+                </p>
                 <textarea
                   v-model="c.output"
-                  class="textarea h-32 font-mono text-xs"
+                  class="textarea h-32 font-mono text-[12px]"
                   spellcheck="false"
                   placeholder="3"
                   @input="touch"
@@ -324,10 +330,9 @@ onMounted(load)
         </div>
       </div>
 
-      <div class="card card-pad">
-        <h3 class="text-sm font-medium text-ink-700 mb-2">从 zip 导入</h3>
-        <p class="text-xs text-ink-400 mb-3">
-          zip 内文件名成对出现：<code class="font-mono bg-ink-100 px-1 rounded">1.in / 1.out</code>，最多 100MB。
+      <SectionCard title="从 zip 导入" icon="upload">
+        <p class="text-[12px] text-ink-500 mb-3">
+          zip 内文件名成对出现：<code class="font-mono bg-ink-100 px-1.5 py-0.5 rounded-lg">1.in / 1.out</code>，最多 100MB。
           导入会生成新版本，之后的在线编辑可以接着改。
         </p>
         <div class="flex flex-wrap items-center gap-2">
@@ -335,69 +340,76 @@ onMounted(load)
             选择 zip
             <input id="testdata-zip" type="file" accept=".zip" class="hidden" @change="pickFile" />
           </label>
-          <span class="text-xs text-ink-500">{{ fileName || '未选择文件' }}</span>
+          <span class="text-[12px] text-ink-500">{{ fileName || '未选择文件' }}</span>
           <button class="btn btn-primary btn-sm ml-auto" :disabled="uploading" @click="uploadZip">
             {{ uploading ? '导入中…' : '导入' }}
           </button>
         </div>
-      </div>
+      </SectionCard>
 
       <div class="card overflow-hidden">
-        <div class="px-5 py-3.5 border-b border-ink-100">
-          <h3 class="text-sm font-medium text-ink-700">数据版本</h3>
+        <div class="panel-head">
+          <span class="panel-title">数据版本</span>
+          <span class="text-[12px] text-ink-400 num">{{ versions.length }} 个版本</span>
         </div>
-        <table class="table-base">
-          <thead>
-            <tr>
-              <th class="!w-24">版本</th>
-              <th class="!w-24 text-center">测试点</th>
-              <th class="!w-32">Checker</th>
-              <th class="!w-48">校验和</th>
-              <th class="!w-40">创建时间</th>
-              <th class="!w-24"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="v in versions" :key="v.version" :class="v.version === currentVersion ? 'bg-ink-50' : ''">
-              <td class="font-mono text-xs text-ink-600">
-                v{{ v.version }}
-                <span v-if="v.version === currentVersion" class="chip ml-1 !bg-ink-200 !text-ink-600">查看中</span>
-              </td>
-              <td class="text-center text-xs font-mono">{{ v.caseCount }}</td>
-              <td class="text-xs text-ink-500">{{ v.checkerLang || '普通比对' }}</td>
-              <td class="font-mono text-[11px] text-ink-400">{{ v.checksum }}</td>
-              <td class="text-xs text-ink-400">{{ fmtDate(v.createdAt) }}</td>
-              <td>
-                <button class="btn btn-ghost btn-sm !h-7 !px-2" @click="selectVersion(v.version)">载入编辑</button>
-              </td>
-            </tr>
-            <tr v-if="!versions.length">
-              <td colspan="6" class="text-center text-sm text-ink-400 py-10">还没有测试数据</td>
-            </tr>
-          </tbody>
-        </table>
+        <DataTable
+          :columns="[
+            { key: 'version', label: '版本', width: '120px', mono: true },
+            { key: 'caseCount', label: '测试点', width: '88px', align: 'center', mono: true },
+            { key: 'checkerLang', label: 'Checker', width: '136px' },
+            { key: 'checksum', label: '校验和', width: '200px', mono: true },
+            { key: 'createdAt', label: '创建时间', width: '176px' },
+            { key: 'actions', label: '', width: '120px', align: 'right' }
+          ]"
+          :rows="versions"
+        >
+          <template #cell-version="{ row }">
+            <span class="font-mono text-[12px] text-ink-700">v{{ row.version }}</span>
+            <span v-if="row.version === currentVersion" class="chip ml-1 !bg-ink-200 !text-ink-600">查看中</span>
+          </template>
+          <template #cell-caseCount="{ row }">
+            <span class="text-[12px] text-ink-700 num">{{ row.caseCount }}</span>
+          </template>
+          <template #cell-checkerLang="{ row }">
+            <span class="text-[12px] text-ink-500">{{ row.checkerLang || '普通比对' }}</span>
+          </template>
+          <template #cell-checksum="{ row }">
+            <span class="font-mono text-[12px] text-ink-400">{{ row.checksum }}</span>
+          </template>
+          <template #cell-createdAt="{ row }">
+            <span class="table-time">{{ fmtDate(row.createdAt) }}</span>
+          </template>
+          <template #cell-actions="{ row }">
+            <div class="action-group justify-end">
+              <button class="action-btn" @click="selectVersion(row.version)">载入编辑</button>
+            </div>
+          </template>
+          <template #empty>
+            <EmptyState icon="inbox" title="还没有测试数据" compact />
+          </template>
+        </DataTable>
       </div>
 
-      <div class="card card-pad">
-        <h3 class="text-sm font-medium text-ink-700 mb-2">SPJ Checker</h3>
-        <p class="text-xs text-ink-400 mb-3">
-          约定：<code class="font-mono bg-ink-100 px-1 rounded">checker input user_out answer</code>，
+      <SectionCard title="SPJ Checker" icon="code">
+        <p class="text-[12px] text-ink-500 mb-3">
+          约定：<code class="font-mono bg-ink-100 px-1.5 py-0.5 rounded-lg">checker input user_out answer</code>，
           退出码 0=AC、1=WA、2=PE，其它视为 SE；stdout 输出 0–100 的数字可给部分分。
           只有题目判题模式设为「SPJ」时才会调用。
         </p>
         <textarea
           v-model="checkerSource"
-          class="textarea h-40 font-mono text-xs"
+          class="textarea h-40 font-mono text-[12px]"
           spellcheck="false"
           placeholder="// checker.cpp&#10;int main(int argc, char** argv) { ... }"
         ></textarea>
-        <div class="mt-2 flex items-center justify-between">
-          <span class="text-[11px] text-ink-400">保存后会现场用 g++ 编译一遍，编译不过会直接报错</span>
+        <div class="mt-2 flex items-center justify-between gap-3">
+          <span class="text-[12px] text-ink-400">保存后会现场用 g++ 编译一遍，编译不过会直接报错</span>
           <button class="btn btn-primary btn-sm" :disabled="savingChecker" @click="saveChecker">
             {{ savingChecker ? '编译中…' : '编译并保存' }}
           </button>
         </div>
-      </div>
+      </SectionCard>
     </template>
   </div>
 </template>
+

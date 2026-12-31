@@ -5,6 +5,9 @@ import type { Chapter } from '@/types'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import { useAuthStore } from '@/stores/auth'
 import EmptyState from '@/components/common/EmptyState.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import StatTile from '@/components/common/StatTile.vue'
 
 const auth = useAuthStore()
 const list = ref<Chapter[]>([])
@@ -55,126 +58,122 @@ function stateOf(c: Chapter) {
 </script>
 
 <template>
-  <div class="page-wrap max-w-[1080px]">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">训练</h1>
-        <p class="page-subtitle">按 CSP / NOIP 考纲分章，练习过线才解锁下一章</p>
-      </div>
-    </div>
+  <div class="page-wrap">
+    <PageHeader title="训练" />
 
-    <div v-if="!loading && list.length" class="card mt-3 grid grid-cols-3 divide-x divide-ink-100">
-      <div class="px-3.5 py-3">
-        <p class="stat-label">已解锁</p>
-        <p class="stat-value !text-[18px]">
-          {{ unlockedCount }}<span class="text-[12px] font-normal text-ink-400"> / {{ list.length }} 章</span>
-        </p>
+    <template v-if="!loading && list.length">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatTile label="已解锁" :value="unlockedCount" :unit="`/ ${list.length} 章`" icon="key" />
+        <StatTile label="已过关" :value="doneCount" unit="章" tone="brand" icon="check" />
+        <StatTile label="总进度" :value="overall + '%'" tone="accent" icon="trending" />
       </div>
-      <div class="px-3.5 py-3">
-        <p class="stat-label">已过关</p>
-        <p class="stat-value !text-[18px] text-brand-700">
-          {{ doneCount }}<span class="text-[12px] font-normal text-ink-400"> 章</span>
-        </p>
+      <div class="mt-4 h-2 overflow-hidden rounded-full bg-ink-200/70">
+        <div
+          class="h-full rounded-full bg-brand-600 transition-[width] duration-300 ease-swift"
+          :style="{ width: overall + '%' }"
+        ></div>
       </div>
-      <div class="px-3.5 py-3">
-        <p class="stat-label">总进度</p>
-        <div class="flex items-center gap-2 mt-1">
-          <div class="h-1.5 flex-1 rounded-full bg-ink-200/70 overflow-hidden">
-            <div class="h-full bg-brand-500 transition-all" :style="{ width: overall + '%' }"></div>
-          </div>
-          <span class="stat-value !text-[15px] !leading-none w-10 text-right">{{ overall }}%</span>
-        </div>
-      </div>
-    </div>
+    </template>
 
-    <div v-if="loading" class="card py-14 mt-3 text-center text-[13px] text-ink-400">加载中…</div>
+    <div v-if="loading" class="card py-14 mt-4 text-center text-[13px] text-ink-400">加载中…</div>
 
-    <div v-else-if="error" class="card py-14 mt-3 text-center text-[13px] text-ink-400">{{ error }}</div>
+    <div v-else-if="error" class="card py-14 mt-4 text-center text-[13px] text-ink-400">{{ error }}</div>
 
-    <div v-else-if="!list.length" class="card mt-3">
-      <EmptyState icon="check" title="还没有训练章节" desc="管理员在 后台 → 训练 里建好章节后会出现在这里" />
+    <div v-else-if="!list.length" class="card mt-4">
+      <EmptyState icon="check" title="还没有训练章节" />
     </div>
 
     <template v-else>
-      <div v-if="!auth.isLoggedIn" class="mt-3 rounded-[4px] border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-700">
+      <div
+        v-if="!auth.isLoggedIn"
+        class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-700"
+      >
         登录后做题才会记录章节完成度。
       </div>
 
-      <section v-for="(g, gi) in groups" :key="g.name + gi" class="mt-4">
-        <div class="flex items-center gap-2 mb-2">
-          <span class="w-0.5 h-3.5 rounded-full bg-brand-500"></span>
-          <h2 class="text-[13px] font-semibold text-ink-800">{{ g.name }}</h2>
-          <span class="text-[12px] text-ink-400 tabular-nums">{{ g.items.length }} 章</span>
-        </div>
+      <div class="bento mt-4">
+        <SectionCard
+          v-for="(g, gi) in groups"
+          :key="g.name + gi"
+          :title="g.name"
+          icon="book"
+          span="col-span-12 lg:col-span-6"
+          flush
+        >
+          <template #extra>
+            <span class="num text-[12px] text-ink-400">{{ g.items.length }} 章</span>
+          </template>
 
-        <div class="card overflow-hidden divide-y divide-ink-100">
-          <div
-            v-for="c in g.items"
-            :key="c.id"
-            class="group relative flex items-center gap-3 px-3.5 py-2 transition-colors"
-            :class="[
-              stateOf(c) === 'current' ? 'bg-brand-50/40' : 'hover:bg-ink-50/60',
-              c.unlocked ? '' : 'opacity-80'
-            ]"
-          >
-            <router-link v-if="c.unlocked" :to="`/train/${c.id}`" class="absolute inset-0" :aria-label="c.title"></router-link>
-
-            <span
-              class="w-7 h-7 shrink-0 grid place-items-center rounded-[4px] text-[12px] font-semibold tabular-nums ring-1"
-              :class="
-                stateOf(c) === 'locked'
-                  ? 'bg-ink-50 text-ink-400 ring-ink-200'
-                  : stateOf(c) === 'done'
-                    ? 'bg-brand-600 text-white ring-brand-600'
-                    : 'bg-white text-brand-700 ring-brand-200'
-              "
+          <ul class="divide-y divide-ink-100">
+            <li
+              v-for="c in g.items"
+              :key="c.id"
+              class="group relative flex items-center gap-3 px-4 py-3 transition-colors duration-150"
+              :class="[
+                stateOf(c) === 'current' ? 'bg-brand-50/50' : 'hover:bg-brand-50/40',
+                c.unlocked ? '' : 'opacity-80'
+              ]"
             >
-              <AppIcon v-if="stateOf(c) === 'locked'" name="lock" size="w-3.5 h-3.5" />
-              <AppIcon v-else-if="stateOf(c) === 'done'" name="check" size="w-3.5 h-3.5" />
-              <template v-else>{{ c.ordinal }}</template>
-            </span>
+              <router-link v-if="c.unlocked" :to="`/train/${c.id}`" class="absolute inset-0" :aria-label="c.title"></router-link>
 
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <p
-                  class="text-[13px] font-medium truncate"
-                  :class="c.unlocked ? 'text-ink-900 group-hover:text-brand-700' : 'text-ink-500'"
-                >
-                  {{ c.title }}
-                </p>
-                <span v-if="stateOf(c) === 'current'" class="badge badge-blue shrink-0">正在学</span>
-                <span v-else-if="stateOf(c) === 'done'" class="badge badge-green shrink-0">已过关</span>
-              </div>
-              <p class="mt-0.5 text-[12px] text-ink-400 truncate">
-                <template v-if="c.unlocked">
-                  {{ c.total ? `${c.total} 道练习 · 已过 ${c.solved}` : '暂无练习，等管理员补充' }}
-                </template>
-                <template v-else>完成《{{ c.lockedBy }}》{{ c.needPct }}% 后解锁</template>
-              </p>
-            </div>
-
-            <div v-if="c.unlocked && c.total" class="shrink-0 flex items-center gap-2">
-              <div class="w-20 h-1.5 rounded-full bg-ink-200/70 overflow-hidden">
-                <div
-                  class="h-full transition-all"
-                  :class="stateOf(c) === 'done' ? 'bg-brand-500' : c.percent > 0 ? 'bg-sky-500' : 'bg-ink-300'"
-                  :style="{ width: (c.total ? c.percent : 0) + '%' }"
-                ></div>
-              </div>
               <span
-                class="w-9 text-right text-[12px] tabular-nums"
-                :class="stateOf(c) === 'done' ? 'text-brand-700' : c.percent > 0 ? 'text-sky-700' : 'text-ink-400'"
+                class="num h-8 w-8 shrink-0 grid place-items-center rounded-xl text-[12px] font-semibold ring-1"
+                :class="
+                  stateOf(c) === 'locked'
+                    ? 'bg-ink-50 text-ink-400 ring-ink-200'
+                    : stateOf(c) === 'done'
+                      ? 'bg-brand-600 text-white ring-brand-600'
+                      : 'bg-white text-brand-700 ring-brand-200'
+                "
               >
-                {{ c.total ? c.percent + '%' : '—' }}
+                <AppIcon v-if="stateOf(c) === 'locked'" name="lock" size="w-3.5 h-3.5" />
+                <AppIcon v-else-if="stateOf(c) === 'done'" name="check" size="w-3.5 h-3.5" />
+                <template v-else>{{ c.ordinal }}</template>
               </span>
-            </div>
-            <div v-else-if="!c.unlocked" class="shrink-0 flex items-center gap-1.5 text-[12px] text-ink-400">
-              <AppIcon name="lock" size="w-3.5 h-3.5" />
-              <span class="tabular-nums">需 {{ c.needPct }}%</span>
-            </div>
-          </div>
-        </div>
-      </section>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <p
+                    class="truncate text-[13px] font-medium"
+                    :class="c.unlocked ? 'text-ink-900 group-hover:text-brand-700' : 'text-ink-500'"
+                  >
+                    {{ c.title }}
+                  </p>
+                  <span v-if="stateOf(c) === 'locked'" class="badge badge-gray shrink-0">未解锁</span>
+                  <span v-else-if="stateOf(c) === 'current'" class="badge badge-blue shrink-0">正在学</span>
+                  <span v-else-if="stateOf(c) === 'done'" class="badge badge-green shrink-0">已过关</span>
+                </div>
+                <p class="mt-0.5 truncate text-[12px] text-ink-400">
+                  <template v-if="c.unlocked">
+                    {{ c.total ? `${c.total} 道练习 · 已过 ${c.solved}` : '暂无练习，等管理员补充' }}
+                  </template>
+                  <template v-else>完成《{{ c.lockedBy }}》{{ c.needPct }}% 后解锁</template>
+                </p>
+              </div>
+
+              <div v-if="c.unlocked && c.total" class="flex shrink-0 items-center gap-2">
+                <div class="h-1.5 w-20 overflow-hidden rounded-full bg-ink-200/70">
+                  <div
+                    class="h-full rounded-full transition-[width] duration-300 ease-swift"
+                    :class="stateOf(c) === 'done' ? 'bg-brand-600' : c.percent > 0 ? 'bg-sky-500' : 'bg-ink-300'"
+                    :style="{ width: (c.total ? c.percent : 0) + '%' }"
+                  ></div>
+                </div>
+                <span
+                  class="num w-9 text-right text-[12px]"
+                  :class="stateOf(c) === 'done' ? 'text-brand-700' : c.percent > 0 ? 'text-sky-700' : 'text-ink-400'"
+                >
+                  {{ c.total ? c.percent + '%' : '—' }}
+                </span>
+              </div>
+              <div v-else-if="!c.unlocked" class="flex shrink-0 items-center gap-1.5 text-[12px] text-ink-400">
+                <AppIcon name="lock" size="w-3.5 h-3.5" />
+                <span class="num">需 {{ c.needPct }}%</span>
+              </div>
+            </li>
+          </ul>
+        </SectionCard>
+      </div>
     </template>
   </div>
 </template>

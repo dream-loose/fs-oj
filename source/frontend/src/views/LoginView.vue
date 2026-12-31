@@ -34,14 +34,26 @@ async function submit() {
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-10">
-    <div class="w-full max-w-sm">
-      <div class="text-center mb-6">
-        <img src="/logo.png" alt="FS OJ" class="w-16 h-16 mx-auto object-contain" />
-        <h1 class="mt-3 text-[18px] font-bold text-ink-900">登录 FS OJ</h1>
+  <div class="relative min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-10 overflow-hidden">
+    <!-- 背景：浅蓝光晕 + 淡点阵 -->
+    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div class="absolute -top-28 left-1/2 h-72 w-[560px] -translate-x-1/2 rounded-full bg-brand-100/50 blur-3xl"></div>
+      <div
+        class="absolute inset-0"
+        style="background-image: radial-gradient(rgb(var(--brand-500) / 0.1) 1px, transparent 1px); background-size: 18px 18px"
+      ></div>
+    </div>
+
+    <div class="relative w-full max-w-[400px]">
+      <div class="mb-5 text-center">
+        <img src="/logo.png" alt="FS OJ" class="mx-auto h-14 w-14 object-contain" />
+        <h1 class="mt-3 text-[20px] font-bold tracking-[-0.015em] text-ink-900">登录 FS OJ</h1>
       </div>
 
-      <form class="card card-pad space-y-4" @submit.prevent="submit">
+      <form
+        class="space-y-4 rounded-2xl border border-ink-200 bg-white/95 p-6 shadow-card backdrop-blur-[12px]"
+        @submit.prevent="submit"
+      >
         <div>
           <label class="label">用户名</label>
           <input v-model="form.username" class="input w-full" placeholder="请输入用户名" autocomplete="username" />
@@ -57,16 +69,26 @@ async function submit() {
             @keyup.enter="submit"
           />
         </div>
-        <p v-if="error" class="text-[12px] text-rose-600 bg-rose-50 border border-rose-200 rounded-[4px] px-3 py-2">{{ error }}</p>
-        <button type="submit" class="btn btn-primary w-full" :disabled="submitting">
+
+        <p
+          v-if="error"
+          class="rounded-xl border border-rose-100 bg-rose-50 px-3.5 py-2 text-[12px] leading-5 text-rose-700"
+        >
+          {{ error }}
+        </p>
+
+        <button type="submit" class="btn btn-primary btn-block" :disabled="submitting">
           {{ submitting ? '登录中…' : '登录' }}
         </button>
-        <div class="flex items-center justify-between text-xs text-ink-400">
-          <router-link to="/forgot" class="text-brand-600 hover:underline">忘记密码？</router-link>
-          <span>还没有账号？<router-link to="/register" class="text-brand-600 hover:underline">立即注册</router-link></span>
+
+        <div class="flex items-center justify-between text-[12px] text-ink-500">
+          <router-link to="/forgot" class="link">忘记密码？</router-link>
+          <span>
+            还没有账号？
+            <router-link to="/register" class="link">立即注册</router-link>
+          </span>
         </div>
       </form>
-
     </div>
   </div>
 </template>

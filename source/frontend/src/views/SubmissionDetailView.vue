@@ -15,6 +15,10 @@ import type { CaseResult, Submission } from '@/types'
 import { verdictMeta, languageLabel } from '@/utils/verdict'
 import { fmtDate, fmtMemory } from '@/utils/format'
 import UserTag from '@/components/common/UserTag.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import StatTile from '@/components/common/StatTile.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -228,287 +232,270 @@ watch(
   }
 )
 onBeforeUnmount(stopAll)
+
 </script>
 
 <template>
   <div class="page-wrap">
-    <div v-if="error" class="card card-pad text-center py-16">
-      <p class="text-sm text-ink-500">{{ error }}</p>
-      <router-link to="/submissions" class="btn btn-ghost btn-sm mt-4">返回评测记录</router-link>
+    <div v-if="error" class="card">
+      <EmptyState icon="alert" :title="error">
+        <router-link to="/submissions" class="btn btn-ghost btn-sm">返回评测记录</router-link>
+      </EmptyState>
     </div>
 
     <template v-else-if="sub">
-      <!-- 记录头：状态色带 + 右侧四项指标 -->
-      <div class="card overflow-hidden">
-        <div class="h-1 bg-brand-600"></div>
-        <div class="p-4 lg:p-5">
-          <div class="flex flex-wrap items-start gap-4">
-            <div class="min-w-0">
-              <h1 class="text-[17px] font-semibold text-ink-900 flex items-center gap-2 flex-wrap">
-                <span class="font-mono text-ink-500">#{{ sub.id }}</span>
-                <span>记录详情</span>
-                <span
-                  class="text-[12px] font-medium px-1.5 py-0.5 rounded-sm"
-                  :class="badgeClass"
-                >{{ badgeText }}</span>
-              </h1>
-              <p class="mt-1.5 text-[12.5px] text-ink-500">
-                <router-link :to="`/problems/${sub.problemDisplayId}`" class="text-brand-700 hover:underline">
-                  {{ sub.problemDisplayId }} {{ sub.problemTitle }}
-                </router-link>
-                <span class="mx-1.5 text-ink-300">·</span>
-                <router-link :to="`/u/${sub.username}`" class="hover:text-brand-700" :class="sub.authorCheat ? 'text-amber-800 font-medium' : ''">{{ sub.nickname || sub.username }}</router-link><UserTag :role="sub.authorRole" :cheat="sub.authorCheat" />
-                <span class="mx-1.5 text-ink-300">·</span>{{ fmtDate(sub.createdAt) }}
-                <span v-if="live" class="ml-2 inline-flex items-center gap-1 text-emerald-600">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>实时推送
-                </span>
-              </p>
-            </div>
+      <PageHeader title="提交详情" :tag="'#' + sub.id">
+        <template #title-extra>
+          <span class="badge" :class="badgeClass">{{ badgeText }}</span>
+          <span class="chip chip-outline">{{ languageLabel(sub.language) }}</span>
+        </template>
+        <template #actions>
+          <router-link :to="'/problems/' + sub.problemDisplayId" class="btn btn-primary btn-sm">回到题目</router-link>
+          <button class="btn btn-ghost btn-sm" @click="router.back()">返回</button>
+          <button
+            v-if="auth.isAdmin"
+            class="btn btn-ghost btn-sm"
+            :disabled="rejudging"
+            @click="rejudge"
+          >{{ rejudging ? '已提交重测…' : '重测这一条' }}</button>
+        </template>
+      </PageHeader>
 
-            <div class="ml-auto grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-2 text-right">
-              <div>
-                <p class="text-[11px] text-ink-400">编程语言</p>
-                <p class="mt-0.5 text-[13px] font-medium text-ink-800">{{ languageLabel(sub.language) }}</p>
-              </div>
-              <div>
-                <p class="text-[11px] text-ink-400">代码长度</p>
-                <p class="mt-0.5 text-[13px] font-medium text-ink-800 tabular-nums">{{ sub.codeLength }} B</p>
-              </div>
-              <div>
-                <p class="text-[11px] text-ink-400">用时</p>
-                <p class="mt-0.5 text-[13px] font-medium text-ink-800 tabular-nums">{{ sub.timeUsedMs }}ms</p>
-              </div>
-              <div>
-                <p class="text-[11px] text-ink-400">内存</p>
-                <p class="mt-0.5 text-[13px] font-medium text-ink-800 tabular-nums">{{ fmtMemory(sub.memoryUsedKb) }}</p>
-              </div>
-            </div>
-          </div>
+      <!-- 关联信息 -->
+      <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mb-4 meta">
+        <router-link :to="'/problems/' + sub.problemDisplayId" class="link font-medium">
+          {{ sub.problemDisplayId }} {{ sub.problemTitle }}
+        </router-link>
+        <span class="text-ink-300">·</span>
+        <router-link
+          :to="'/u/' + sub.username"
+          class="hover:text-brand-700"
+          :class="sub.authorCheat ? 'text-amber-800 font-medium' : ''"
+        >{{ sub.nickname || sub.username }}</router-link>
+        <UserTag :role="sub.authorRole" :cheat="sub.authorCheat" />
+        <span class="text-ink-300">·</span>
+        <span class="num">{{ fmtDate(sub.createdAt) }}</span>
+        <span v-if="live" class="inline-flex items-center gap-1 text-ok-700">
+          <span class="w-1.5 h-1.5 rounded-full bg-ok-600 animate-pulse"></span>实时推送
+        </span>
+      </div>
 
-          <div class="mt-3 flex items-center gap-1 border-b border-ink-200 -mb-px">
-            <button
-              class="px-3 py-2 text-[13px] border-b-2"
-              :class="tab === 'info' ? 'border-brand-600 text-brand-700 font-medium' : 'border-transparent text-ink-500 hover:text-ink-700'"
-              @click="tab = 'info'"
-            >评测信息</button>
-            <button
-              class="px-3 py-2 text-[13px] border-b-2"
-              :class="tab === 'code' ? 'border-brand-600 text-brand-700 font-medium' : 'border-transparent text-ink-500 hover:text-ink-700'"
-              @click="tab = 'code'"
-            >源代码</button>
-          </div>
-        </div>
+      <!-- 关键指标 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <StatTile label="评测分数" :value="sub.score" tone="brand" icon="check" />
+        <StatTile label="用时" :value="sub.timeUsedMs" unit="ms" icon="clock" />
+        <StatTile label="内存" :value="fmtMemory(sub.memoryUsedKb)" icon="cpu" />
+        <StatTile label="代码长度" :value="sub.codeLength" unit="B" icon="code" />
       </div>
 
       <!-- 排队 / 评测中 -->
       <div
         v-if="judging"
-        class="card px-4 py-2.5 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs"
-        :class="queued ? 'bg-amber-50/70 border-amber-100' : 'bg-brand-50/60 border-brand-100'"
+        class="card px-4 py-2.5 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px]"
+        :class="queued ? 'bg-accent-50/70 border-accent-200' : 'bg-brand-50/60 border-brand-200'"
       >
-        <span class="font-medium" :class="queued ? 'text-amber-700' : 'text-brand-700'">{{ queued ? '排队中' : '评测中' }}</span>
-        <span v-if="queued" class="text-amber-600">前面还有 {{ sub.queueAhead ?? 0 }} 条提交</span>
-        <span v-else class="text-brand-600">正在跑测试点，每点出结果就冒出来</span>
+        <span class="font-medium" :class="queued ? 'text-accent-700' : 'text-brand-700'">{{ queued ? '排队中' : '评测中' }}</span>
+        <span v-if="queued" class="text-accent-700">前面还有 {{ sub.queueAhead ?? 0 }} 条提交</span>
+        <span v-else class="text-brand-700">正在跑测试点，每点出结果就冒出来</span>
         <span class="ml-auto text-ink-400">{{ live ? '实时推送' : '自动刷新中' }}</span>
       </div>
 
-      <div class="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start mt-3">
-        <!-- 左：评测信息 -->
-        <div class="min-w-0">
-          <template v-if="tab === 'info'">
-            <section class="card overflow-hidden">
-              <div class="panel-head">
-                <span class="panel-title">测试点信息</span>
-                <span class="text-[11px] text-ink-400 tabular-nums">
-                  {{ sub.cases.length }} / {{ sub.totalCases || sub.cases.length }} 点 · 得分 {{ sub.score }}
-                </span>
-              </div>
+      <div class="grid lg:grid-cols-[minmax(0,1fr)_300px] gap-4 items-start">
+        <!-- 左：评测信息 / 源代码 -->
+        <div class="min-w-0 space-y-3">
+          <div class="card overflow-hidden">
+            <div class="flex items-center gap-1 px-3 border-b border-ink-100 overflow-x-auto">
+              <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'info' }" @click="tab = 'info'">评测信息</button>
+              <button class="tab whitespace-nowrap" :class="{ 'tab-active': tab === 'code' }" @click="tab = 'code'">源代码</button>
+            </div>
 
-              <div v-if="judging" class="px-4 pt-3">
-                <JudgeProgress :finished="sub.cases.length" :total="sub.totalCases" :verdict="sub.verdict" :status="sub.status" />
-              </div>
-              <div v-if="stuck" class="mx-4 mt-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-700">
-                等了这么久还没出结果，可能是评测机卡住了：看后端窗口有没有报错，或点右侧「重测这一条」重跑。
-              </div>
-
-              <div v-if="sub.verdict === 'CE' && !sub.cases.length" class="px-4 py-6 text-center text-[12.5px] text-ink-400">
-                编译没过，测试点还没开始跑
-              </div>
-              <div v-else-if="sub.totalCases || sub.cases.length" class="p-3.5">
-                <div v-if="allAccepted" class="mb-2.5 rounded-sm bg-brand-50 px-3 py-2 text-[12px] text-brand-700">
-                  <span class="font-medium">全部 {{ sub.cases.length }} 个测试点通过</span>
-                  <span class="ml-2 text-[11px] text-ink-500 tabular-nums">
-                    总用时 {{ sub.timeUsedMs }} ms · 峰值内存 {{ fmtMemory(sub.memoryUsedKb) }}
+            <template v-if="tab === 'info'">
+              <div class="p-4">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="panel-title">测试点信息</span>
+                  <span class="num text-[12px] text-ink-400">
+                    {{ sub.cases.length }} / {{ sub.totalCases || sub.cases.length }} 点 · 得分 {{ sub.score }}
                   </span>
                 </div>
-                <CaseTileGrid
-                  :cases="shownCases"
-                  :total-cases="judging ? sub.totalCases : shownCases.length"
-                  :judging="judging"
-                  :selected="selectedCase"
-                  @select="(i) => (selectedCase = selectedCase === i ? null : i)"
-                />
-                <p class="mt-2 text-[11px] text-ink-400">
-                  <template v-if="judging">评测中会逐点填上结果，悬停看判定细节。</template>
-                  <template v-else-if="failCases.length">
-                    悬停看判定细节；点没通过的点，展开「输入 / 你的输出 / 标准答案」对比，通过的只显示判定与耗时。
-                  </template>
-                  <template v-else>悬停看判定细节。全过了，测试点数据不开放。</template>
-                </p>
-              </div>
-              <div v-else class="p-8 text-center text-[12.5px] text-ink-400">这道题还没有测试点结果</div>
 
-              <CaseCompare
-                v-if="selectedCase != null && !judging && selectedIsFail"
-                :submission-id="sub.id"
-                :idx="selectedCase"
-              />
-              <div
-                v-else-if="selectedCase != null && !judging"
-                class="mx-4 mb-3.5 rounded-sm border border-brand-100 bg-brand-50/60 px-3 py-2 text-[12px] text-brand-700"
-              >
-                测试点 #{{ selectedCase }} 通过了，用时
-                {{ selectedCaseObj?.timeMs }} ms / {{ fmtMemory(selectedCaseObj?.memoryKb || 0) }}，通过的测试点不展开输入输出。
-              </div>
-            </section>
+                <div v-if="judging" class="pt-1">
+                  <JudgeProgress :finished="sub.cases.length" :total="sub.totalCases" :verdict="sub.verdict" :status="sub.status" />
+                </div>
+                <div
+                  v-if="stuck"
+                  class="mt-3 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-[12px] text-accent-700"
+                >
+                  等了这么久还没出结果，可能是评测机卡住了：看后端窗口有没有报错，或点右上角「重测这一条」重跑。
+                </div>
 
-            <!-- 编译错误 -->
-            <section v-if="sub.verdict === 'CE' && sub.compileMessage" class="card overflow-hidden mt-3">
-              <div class="panel-head">
-                <span class="panel-title text-rose-600">编译错误</span>
-                <span class="text-[11px] text-ink-400">改完重新提交就行</span>
-              </div>
-              <div class="bg-rose-50/40 p-3">
-                <div class="rounded-sm bg-white border border-rose-100 overflow-auto max-h-80">
+                <div v-if="sub.verdict === 'CE' && !sub.cases.length" class="py-6 text-center text-[13px] text-ink-400">
+                  编译没过，测试点还没开始跑
+                </div>
+                <div v-else-if="sub.totalCases || sub.cases.length" class="pt-1">
                   <div
-                    v-for="(ln, i) in sub.compileMessage.split('\n')"
-                    :key="i"
-                    class="flex text-[12px] leading-5 font-mono whitespace-pre"
-                    :class="/error:|错误/.test(ln) ? 'bg-rose-50 text-rose-700' : /warning:/.test(ln) ? 'text-amber-700' : 'text-ink-600'"
+                    v-if="allAccepted"
+                    class="mb-2.5 rounded-xl bg-brand-50 border border-brand-100 px-3 py-2 text-[12px] text-brand-700"
                   >
-                    <span class="w-8 shrink-0 text-right pr-2 text-ink-300 select-none">{{ i + 1 }}</span>
-                    <span class="pr-3">{{ ln || ' ' }}</span>
+                    <span class="font-medium">全部 {{ sub.cases.length }} 个测试点通过</span>
+                    <span class="ml-2 num text-ink-500">
+                      总用时 {{ sub.timeUsedMs }} ms · 峰值内存 {{ fmtMemory(sub.memoryUsedKb) }}
+                    </span>
                   </div>
+                  <CaseTileGrid
+                    :cases="shownCases"
+                    :total-cases="judging ? sub.totalCases : shownCases.length"
+                    :judging="judging"
+                    :selected="selectedCase"
+                    @select="(i) => (selectedCase = selectedCase === i ? null : i)"
+                  />
+                </div>
+                <div v-else class="py-8 text-center text-[13px] text-ink-400">这道题还没有测试点结果</div>
+
+                <CaseCompare
+                  v-if="selectedCase != null && !judging && selectedIsFail"
+                  :submission-id="sub.id"
+                  :idx="selectedCase"
+                />
+                <div
+                  v-else-if="selectedCase != null && !judging"
+                  class="mt-3 rounded-xl border border-brand-100 bg-brand-50/60 px-3 py-2 text-[12px] text-brand-700"
+                >
+                  测试点 #{{ selectedCase }} 通过了，用时
+                  {{ selectedCaseObj?.timeMs }} ms / {{ fmtMemory(selectedCaseObj?.memoryKb || 0) }}，通过的测试点不展开输入输出。
                 </div>
               </div>
-            </section>
+            </template>
 
-            <!-- 测试数据下载：只给第一个没通过的点 -->
-            <section class="card overflow-hidden mt-3">
-              <div class="panel-head">
-                <span class="panel-title">测试数据下载</span>
+            <template v-else>
+              <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-ink-100">
+                <span class="panel-title">源代码</span>
+                <div class="flex items-center gap-3 text-[12px]">
+                  <span class="num text-ink-400">{{ sub.codeLength }} B</span>
+                  <button class="text-ink-500 hover:text-brand-700 transition-colors duration-150" @click="copyCode">
+                    {{ copied ? '已复制' : '复制代码' }}
+                  </button>
+                </div>
               </div>
-              <div class="p-3.5">
-                <template v-if="downloadTarget">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <p class="text-[12.5px] text-ink-600">
-                      测试点 <b class="font-mono">#{{ downloadTarget.index }}</b>：
-                      <span class="text-rose-600">{{ downloadTarget.verdict }}</span>
-                      <span v-if="downloadTarget.diffHint" class="text-ink-500"> · {{ downloadTarget.diffHint }}</span>
-                    </p>
-                    <button class="btn btn-sm ml-auto" :disabled="downloading" @click="downloadFailCase">
-                      {{ downloading ? '打包中…' : '下载数据' }}
-                    </button>
-                  </div>
-                  <p class="mt-2 text-[11px] leading-5 text-ink-400">
-                    只开放本次提交中第一个未通过测试点的数据（<code class="bg-ink-100 px-1 rounded-sm">.in</code> /
-                    你的输出 <code class="bg-ink-100 px-1 rounded-sm">.out</code> / 标准答案
-                    <code class="bg-ink-100 px-1 rounded-sm">.ans</code>），够你在本地复现这一次错误。
-                  </p>
-                </template>
-                <p v-else-if="accepted" class="text-[12.5px] text-ink-500">这道题全过了，没有需要下载的错误数据。</p>
-                <p v-else class="text-[12.5px] text-ink-500">还没有可下载的失败测试点。</p>
+              <div class="p-3">
+                <CodeEditor :model-value="sub.sourceCode || ''" read-only height="440px" />
               </div>
-            </section>
-          </template>
+            </template>
+          </div>
 
-          <!-- 源代码 -->
-          <section v-else class="card overflow-hidden">
+          <!-- 编译错误 -->
+          <div v-if="sub.verdict === 'CE' && sub.compileMessage" class="card overflow-hidden">
             <div class="panel-head">
-              <span class="panel-title">源代码</span>
-              <div class="flex items-center gap-3 text-[12px]">
-                <span class="text-ink-400">{{ sub.codeLength }} B</span>
-                <button class="text-ink-500 hover:text-brand-700" @click="copyCode">{{ copied ? '已复制' : '复制代码' }}</button>
+              <span class="panel-title text-err-700">编译错误</span>
+            </div>
+            <div class="bg-err-50/40 p-3">
+              <div class="rounded-xl bg-white border border-err-100 overflow-auto max-h-80">
+                <div
+                  v-for="(ln, i) in sub.compileMessage.split('\n')"
+                  :key="i"
+                  class="flex text-[12px] leading-5 font-mono whitespace-pre"
+                  :class="/error:|错误/.test(ln) ? 'bg-err-50 text-err-700' : /warning:/.test(ln) ? 'text-accent-700' : 'text-ink-600'"
+                >
+                  <span class="w-8 shrink-0 text-right pr-2 text-ink-300 select-none">{{ i + 1 }}</span>
+                  <span class="pr-3">{{ ln || ' ' }}</span>
+                </div>
               </div>
             </div>
-            <div class="p-3">
-              <CodeEditor :model-value="sub.sourceCode || ''" read-only height="440px" />
+          </div>
+
+          <!-- 测试数据下载 -->
+          <div v-if="tab === 'info'" class="card overflow-hidden">
+            <div class="panel-head">
+              <span class="panel-title">测试数据下载</span>
             </div>
-          </section>
+            <div class="p-4">
+              <template v-if="downloadTarget">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="text-[13px] text-ink-600">
+                    测试点 <b class="num">#{{ downloadTarget.index }}</b>：
+                    <span class="text-err-700">{{ downloadTarget.verdict }}</span>
+                    <span v-if="downloadTarget.diffHint" class="text-ink-500"> · {{ downloadTarget.diffHint }}</span>
+                  </p>
+                  <button class="btn btn-sm ml-auto" :disabled="downloading" @click="downloadFailCase">
+                    {{ downloading ? '打包中…' : '下载数据' }}
+                  </button>
+                </div>
+                <p class="mt-2 text-[12px] leading-5 text-ink-400">
+                  只开放第一个未通过测试点的数据（<code class="bg-ink-100 px-1 rounded-md">.in</code> /
+                  你的输出 <code class="bg-ink-100 px-1 rounded-md">.out</code> / 标准答案
+                  <code class="bg-ink-100 px-1 rounded-md">.ans</code>）。
+                </p>
+              </template>
+              <p v-else-if="accepted" class="text-[13px] text-ink-500">这道题全过了，没有需要下载的错误数据。</p>
+              <p v-else class="text-[13px] text-ink-500">还没有可下载的失败测试点。</p>
+            </div>
+          </div>
         </div>
 
         <!-- 右：提交信息 -->
-        <aside class="space-y-3">
-          <section class="card p-4">
-            <router-link :to="`/u/${sub.username}`" class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-sm bg-brand-50 text-brand-700 grid place-items-center text-[12px] font-semibold">
+        <aside class="space-y-3 lg:sticky lg:top-[76px]">
+          <SectionCard title="提交信息">
+            <router-link :to="'/u/' + sub.username" class="flex items-center gap-2">
+              <span class="w-9 h-9 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[13px] font-semibold">
                 {{ (sub.nickname || sub.username).slice(0, 1) }}
               </span>
               <span class="min-w-0">
-                <span class="text-[13px] truncate inline-flex items-center" :class="sub.authorCheat ? 'text-amber-800 font-medium' : 'text-ink-800'">
+                <span
+                  class="text-[13px] truncate inline-flex items-center"
+                  :class="sub.authorCheat ? 'text-amber-800 font-medium' : 'text-ink-800'"
+                >
                   {{ sub.nickname || sub.username }}<UserTag :role="sub.authorRole" :cheat="sub.authorCheat" />
                 </span>
-                <span class="block text-[11px] text-ink-400 truncate">@{{ sub.username }}</span>
+                <span class="block num text-[12px] text-ink-400 truncate">@{{ sub.username }}</span>
               </span>
             </router-link>
 
-            <dl class="mt-3 space-y-2 text-[12.5px]">
+            <dl class="mt-3 space-y-2 text-[12px]">
               <div class="flex items-baseline gap-2">
                 <dt class="w-[64px] shrink-0 text-ink-400">所属题目</dt>
                 <dd class="min-w-0">
-                  <router-link :to="`/problems/${sub.problemDisplayId}`" class="text-brand-700 hover:underline">
+                  <router-link :to="'/problems/' + sub.problemDisplayId" class="link">
                     {{ sub.problemDisplayId }} {{ sub.problemTitle }}
                   </router-link>
                 </dd>
               </div>
               <div class="flex items-baseline gap-2">
                 <dt class="w-[64px] shrink-0 text-ink-400">评测状态</dt>
-                <dd class="font-medium" :class="judging ? 'text-sky-600' : accepted ? 'text-brand-700' : 'text-rose-600'">
+                <dd class="font-medium" :class="judging ? 'text-brand-700' : accepted ? 'text-ok-700' : 'text-err-700'">
                   {{ judging ? badgeText : accepted ? 'Accepted' : 'Unaccepted' }}
                 </dd>
               </div>
               <div class="flex items-baseline gap-2">
                 <dt class="w-[64px] shrink-0 text-ink-400">评测分数</dt>
-                <dd class="font-mono tabular-nums font-medium" :class="accepted ? 'text-brand-700' : 'text-rose-600'">{{ sub.score }}</dd>
+                <dd class="num font-medium" :class="accepted ? 'text-ok-700' : 'text-err-700'">{{ sub.score }}</dd>
               </div>
               <div class="flex items-baseline gap-2">
                 <dt class="w-[64px] shrink-0 text-ink-400">提交时间</dt>
-                <dd class="text-ink-700">{{ fmtDate(sub.createdAt) }}</dd>
+                <dd class="num text-ink-700">{{ fmtDate(sub.createdAt) }}</dd>
               </div>
               <div v-if="sub.judgedAt" class="flex items-baseline gap-2">
                 <dt class="w-[64px] shrink-0 text-ink-400">评测时间</dt>
-                <dd class="text-ink-700">{{ fmtDate(sub.judgedAt) }}</dd>
+                <dd class="num text-ink-700">{{ fmtDate(sub.judgedAt) }}</dd>
               </div>
             </dl>
+          </SectionCard>
 
-            <div class="mt-3.5 flex items-center gap-2">
-              <router-link :to="`/problems/${sub.problemDisplayId}`" class="btn btn-primary btn-sm flex-1 justify-center">回到题目</router-link>
-              <button class="btn btn-ghost btn-sm" @click="router.back()">返回</button>
-            </div>
-            <button
-              v-if="auth.isAdmin"
-              class="btn btn-ghost btn-sm w-full justify-center mt-2"
-              :disabled="rejudging"
-              @click="rejudge"
-            >{{ rejudging ? '已提交重测…' : '重测这一条' }}</button>
-          </section>
-
-          <section class="card p-3.5">
-            <p class="text-[11px] text-ink-400 mb-1.5">逐点结果速览</p>
+          <SectionCard title="逐点结果">
             <div class="space-y-1 text-[12px]">
               <div v-for="c in shownCases.slice(0, 8)" :key="c.index" class="flex items-baseline gap-2">
-                <span class="w-7 shrink-0 text-ink-400 font-mono">#{{ c.index }}</span>
-                <span class="w-10 shrink-0 font-medium" :class="c.verdict === 'AC' ? 'text-brand-700' : 'text-rose-600'">{{ c.verdict }}</span>
-                <span class="text-ink-400 tabular-nums">{{ c.timeMs }}ms / {{ fmtMemory(c.memoryKb) }}</span>
+                <span class="w-7 shrink-0 num text-ink-400">#{{ c.index }}</span>
+                <span class="w-10 shrink-0 font-medium" :class="c.verdict === 'AC' ? 'text-ok-700' : 'text-err-700'">{{ c.verdict }}</span>
+                <span class="num text-ink-400">{{ c.timeMs }}ms / {{ fmtMemory(c.memoryKb) }}</span>
               </div>
-              <p v-if="!shownCases.length" class="text-ink-300">暂无</p>
-              <p v-if="shownCases.length > 8" class="text-ink-400">…还有 {{ shownCases.length - 8 }} 点</p>
+              <p v-if="!shownCases.length" class="text-ink-400">暂无</p>
+              <p v-if="shownCases.length > 8" class="num text-ink-400">…还有 {{ shownCases.length - 8 }} 点</p>
             </div>
-          </section>
+          </SectionCard>
         </aside>
       </div>
     </template>
 
-    <div v-else class="card card-pad text-center py-16 text-sm text-ink-400">加载中…</div>
+    <div v-else class="card">
+      <EmptyState icon="inbox" title="加载中…" />
+    </div>
   </div>
 </template>

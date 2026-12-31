@@ -4,6 +4,9 @@ import { announcementApi } from '@/api/announcement'
 import { useUiStore } from '@/stores/ui'
 import { fmtDate } from '@/utils/format'
 import type { Announcement } from '@/types'
+import PageHeader from '@/components/common/PageHeader.vue'
+import DataTable from '@/components/common/DataTable.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
 
 const ui = useUiStore()
 
@@ -66,53 +69,58 @@ onUnmounted(() => window.removeEventListener('focus', onFocus))
 </script>
 
 <template>
-  <div>
-    <div class="flex items-center justify-between mb-3">
-      <div>
-        <h2 class="section-title">站内公告</h2>
-        <p class="text-xs text-ink-400 mt-1">这里的内容会显示在首页右栏，按「置顶 + 时间」倒序排列</p>
-      </div>
-      <button class="btn btn-primary btn-sm" @click="openEditor()">+ 新建公告</button>
-    </div>
+  <div class="space-y-4">
+    <PageHeader title="站内公告">
+      <template #title-extra>
+        <span class="chip chip-outline num">{{ list.length }} 条</span>
+      </template>
+      <template #actions>
+        <button class="btn btn-primary btn-sm" @click="openEditor()">+ 新建公告</button>
+      </template>
+    </PageHeader>
 
     <div class="card overflow-hidden">
-      <table class="table-base">
-        <thead>
-          <tr>
-            <th>标题</th>
-            <th class="!w-20">级别</th>
-            <th class="!w-20">置顶</th>
-            <th class="!w-20">状态</th>
-            <th class="!w-40">更新时间</th>
-            <th class="!w-44 text-right">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="a in list" :key="a.id">
-            <td>
-              <p class="text-sm text-ink-900">{{ a.title }}</p>
-              <p class="text-[12px] text-ink-400 line-clamp-1">{{ a.content }}</p>
-            </td>
-            <td>
-              <span class="chip" :class="levelMeta[a.level]?.cls">{{ levelMeta[a.level]?.label || a.level }}</span>
-            </td>
-            <td class="text-[12px]" :class="a.isPinned ? 'text-amber-600' : 'text-ink-400'">{{ a.isPinned ? '置顶' : '—' }}</td>
-            <td class="text-[12px]" :class="a.isVisible ? 'text-brand-700' : 'text-ink-400'">{{ a.isVisible ? '公开' : '隐藏' }}</td>
-            <td class="text-[12px] text-ink-400">{{ fmtDate(a.updatedAt || a.createdAt) }}</td>
-            <td class="text-right whitespace-nowrap">
-              <button class="btn btn-ghost btn-sm" @click="openEditor(a.id)">编辑</button>
-              <button class="btn btn-ghost btn-sm" @click="toggleVisible(a)">{{ a.isVisible ? '隐藏' : '公开' }}</button>
-              <button class="btn btn-ghost btn-sm !text-rose-600" @click="remove(a)">删除</button>
-            </td>
-          </tr>
-          <tr v-if="!loading && !list.length">
-            <td colspan="6" class="text-center text-sm text-ink-400 py-10">还没有公告，点右上角新建一条</td>
-          </tr>
-          <tr v-if="loading">
-            <td colspan="6" class="text-center text-sm text-ink-400 py-10">加载中…</td>
-          </tr>
-        </tbody>
-      </table>
+      <DataTable
+        :columns="[
+          { key: 'title', label: '标题' },
+          { key: 'level', label: '级别', width: '96px' },
+          { key: 'isPinned', label: '置顶', width: '88px' },
+          { key: 'isVisible', label: '状态', width: '88px' },
+          { key: 'updatedAt', label: '更新时间', width: '176px' },
+          { key: 'actions', label: '操作', width: '216px', align: 'right' }
+        ]"
+        :rows="list"
+      >
+        <template #cell-title="{ row }">
+          <p class="item-title truncate max-w-[520px]">{{ row.title }}</p>
+          <p class="text-[12px] text-ink-400 line-clamp-1">{{ row.content }}</p>
+        </template>
+        <template #cell-level="{ row }">
+          <span class="chip" :class="levelMeta[row.level]?.cls">{{ levelMeta[row.level]?.label || row.level }}</span>
+        </template>
+        <template #cell-isPinned="{ row }">
+          <span v-if="row.isPinned" class="chip chip-accent">置顶</span>
+          <span v-else class="text-[12px] text-ink-400">—</span>
+        </template>
+        <template #cell-isVisible="{ row }">
+          <span class="badge" :class="row.isVisible ? 'badge-green' : 'badge-gray'">{{ row.isVisible ? '公开' : '隐藏' }}</span>
+        </template>
+        <template #cell-updatedAt="{ row }">
+          <span class="table-time">{{ fmtDate(row.updatedAt || row.createdAt) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="action-group justify-end">
+            <button class="action-btn" @click="openEditor(row.id)">编辑</button>
+            <button class="action-btn" @click="toggleVisible(row)">{{ row.isVisible ? '隐藏' : '公开' }}</button>
+            <button class="action-btn action-btn-danger" @click="remove(row)">删除</button>
+          </div>
+        </template>
+        <template #empty>
+          <p v-if="loading" class="py-10 text-center text-[13px] text-ink-400">加载中…</p>
+          <EmptyState v-else icon="bell" title="还没有公告，点右上角新建一条" compact />
+        </template>
+      </DataTable>
     </div>
   </div>
 </template>
+

@@ -115,21 +115,21 @@ onUnmounted(() => {
 <template>
   <div v-if="auth.isLoggedIn" class="relative" @mouseenter="cancelClose" @mouseleave="closeSoon">
     <button
-      class="relative w-8 h-8 grid place-items-center rounded-[4px] border border-transparent text-ink-500 hover:bg-ink-100 hover:text-ink-900 transition-colors"
+      class="relative w-9 h-9 grid place-items-center rounded-xl border border-transparent text-ink-500 hover:bg-ink-100 hover:text-ink-900 transition-all duration-200"
       title="通知"
       @click="toggle"
     >
       <AppIcon name="bell" size="w-[17px] h-[17px]" />
       <span
         v-if="unread > 0"
-        class="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-medium leading-[15px] text-center ring-2 ring-white"
+        class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-err-600 text-white text-[12px] font-semibold leading-[18px] text-center ring-2 ring-white"
       >
         {{ unread > 99 ? '99+' : unread }}
       </span>
     </button>
 
-    <div v-if="open" class="absolute right-0 mt-1.5 w-[340px] card shadow-pop z-40 overflow-hidden">
-      <div class="px-4 py-2.5 border-b border-ink-100 flex items-center justify-between bg-white">
+    <div v-if="open" class="absolute right-0 mt-2 w-[340px] dropdown-menu z-40 overflow-hidden !p-0">
+      <div class="px-4 py-3 border-b border-ink-100 flex items-center justify-between bg-white rounded-t-xl">
         <span class="text-[13px] font-semibold text-ink-800">通知</span>
         <button v-if="unread > 0" class="text-[12px] text-brand-700 hover:underline" @click="readAll">全部已读</button>
       </div>
@@ -144,11 +144,11 @@ onUnmounted(() => {
           @click="openItem(n)"
         >
           <div class="flex items-center gap-1.5">
-            <span class="chip !h-[18px] !py-0 !px-1.5 !text-[10px]" :class="typeCls[n.type] || '!bg-brand-50 !text-brand-700'">
+            <span class="chip !h-6 !px-2 !text-[12px]" :class="typeCls[n.type] || '!bg-brand-50 !text-brand-700'">
               {{ typeLabel[n.type] || n.type }}
             </span>
             <span class="text-[12.5px] font-medium text-ink-800 truncate">{{ n.title }}</span>
-            <span class="ml-auto text-[11px] text-ink-400 shrink-0">{{ ago(n.createdAt) }}</span>
+            <span class="ml-auto text-[12px] text-ink-400 shrink-0">{{ ago(n.createdAt) }}</span>
           </div>
           <p class="mt-1 text-[12px] text-ink-500 line-clamp-2">
             <span v-if="n.actorName" class="text-ink-600">{{ n.actorName }}：</span>{{ n.content }}
@@ -157,7 +157,7 @@ onUnmounted(() => {
       </ul>
       <router-link
         to="/notifications"
-        class="block px-4 py-2.5 text-center text-[12px] font-medium text-brand-700 hover:bg-ink-50 border-t border-ink-100 transition-colors"
+        class="block px-4 py-3 text-center text-[12px] font-medium text-brand-700 hover:bg-brand-50 border-t border-ink-100 transition-colors"
         @click="open = false"
       >
         查看全部

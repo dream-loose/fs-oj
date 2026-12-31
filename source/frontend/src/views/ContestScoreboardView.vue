@@ -4,6 +4,9 @@ import { useRoute } from 'vue-router'
 import { contestApi } from '@/api/contest'
 import { STREAM_AVAILABLE, openStream } from '@/api/stream'
 import ScoreboardTable from '@/components/contest/ScoreboardTable.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import AppIcon from '@/components/layout/AppIcon.vue'
 import { fmtDate } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
 import type { Contest, Scoreboard } from '@/types'
@@ -105,64 +108,64 @@ onBeforeUnmount(() => {
   clock && window.clearInterval(clock)
   stopStream()
 })
+
 </script>
 
 <template>
   <div class="page-wrap">
-    <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-      <div>
-        <div class="flex items-center gap-2 text-xs text-ink-400">
-          <router-link :to="`/contests/${contestId}`" class="hover:text-brand-600">比赛详情</router-link>
-          <span>/</span>
-          <span>实时榜单</span>
-        </div>
-        <h1 class="mt-1 text-lg font-semibold text-ink-900">{{ contest?.title || '榜单' }}</h1>
-        <p class="flex flex-wrap items-center gap-2 text-xs text-ink-400 mt-1">
-          <span>{{ board?.rule }} 赛制 · 共 {{ board?.total || 0 }} 人</span>
-          <span class="text-ink-300">·</span>
-          <span v-if="live" class="flex items-center gap-1 text-emerald-600">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>实时
-          </span>
-          <span v-else class="text-ink-400">{{ autoRefresh ? '自动刷新' : '已暂停' }}</span>
-          <span class="text-ink-300">·</span>
-          <span>更新于 {{ updatedAt || '—' }}</span>
-          <span v-if="contest?.status === 'running'" class="text-ink-300">·</span>
-          <span v-if="contest?.status === 'running'">距结束 {{ countdown }}</span>
-        </p>
-      </div>
-      <div class="flex items-center gap-2">
-        <label class="flex items-center gap-1.5 text-xs text-ink-500">
+    <PageHeader :title="contest?.title || '榜单'" tag="实时榜单">
+      <template #title-extra>
+        <span
+          v-if="live"
+          class="inline-flex items-center gap-1.5 text-[12px] font-medium text-ok-700"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-ok-600 animate-pulse"></span>实时
+        </span>
+        <span v-else class="text-[12px] text-ink-400">{{ autoRefresh ? '自动刷新' : '已暂停' }}</span>
+      </template>
+      <template #actions>
+        <router-link :to="'/contests/' + contestId" class="btn btn-ghost btn-sm">比赛详情</router-link>
+        <label class="flex items-center gap-1.5 text-[12px] text-ink-500">
           <input v-model="autoRefresh" type="checkbox" class="accent-brand-600" />
           自动更新
         </label>
         <button class="btn btn-ghost btn-sm" @click="load()">手动刷新</button>
-      </div>
+      </template>
+    </PageHeader>
+
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 meta">
+      <span>{{ board?.rule }} 赛制</span>
+      <span>共 <b class="num text-ink-700">{{ board?.total || 0 }}</b> 人</span>
+      <span>更新于 <b class="num text-ink-700">{{ updatedAt || '—' }}</b></span>
+      <span v-if="contest?.status === 'running'">距结束 <b class="num text-ink-700">{{ countdown }}</b></span>
     </div>
 
     <div
       v-if="board?.frozen"
-      class="mb-4 rounded border border-amber-200 bg-amber-50 px-4 py-3 flex items-start gap-2"
+      class="mb-4 rounded-2xl border border-accent-200 bg-accent-50 px-4 py-3 flex items-start gap-2"
     >
-      <span class="mt-0.5 text-amber-500">🔒</span>
-      <div class="text-xs text-amber-800 leading-6">
+      <span class="mt-0.5 text-accent-500"><AppIcon name="lock" size="w-4 h-4" /></span>
+      <div class="text-[12px] text-accent-700 leading-6">
         <p class="font-medium">
           榜单已封榜<span v-if="contest?.status === 'running'" class="font-normal"> · 距解封 {{ countdown }}</span>
         </p>
         <p>
-          封榜时间 {{ fmtDate(board.freezeAt || '') }}，此后产生的提交在榜上显示为 <span class="font-mono">?</span>。
+          封榜时间 {{ fmtDate(board.freezeAt || '') }}，此后产生的提交在榜上显示为 <span class="num">?</span>。
           本人仍可在自己的提交记录中看到真实结果，比赛结束后自动解封并重算排名。
         </p>
       </div>
     </div>
 
-    <div v-if="loading" class="card card-pad text-center py-16 text-sm text-ink-400">加载中…</div>
+    <div v-if="loading" class="card">
+      <EmptyState icon="inbox" title="加载中…" />
+    </div>
 
     <template v-else-if="board">
       <ScoreboardTable :board="board" :highlight-user-id="auth.user?.id" />
-      <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink-400">
-        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-50 border border-emerald-200"></span>通过</span>
-        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-50 border border-rose-200"></span>失败次数</span>
-        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-ink-100 border border-ink-200"></span>封榜隐藏</span>
+      <div class="mt-3 flex flex-wrap items-center gap-3 text-[12px] text-ink-500">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-ok-50 border border-ok-100"></span>通过</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-err-50 border border-err-100"></span>失败次数</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-md bg-ink-100 border border-ink-200"></span>封榜隐藏</span>
         <span class="ml-auto">当前账号在榜上的行已高亮</span>
       </div>
     </template>

@@ -4,6 +4,11 @@ import { useRouter } from 'vue-router'
 import { socialApi } from '@/api/social'
 import { useUiStore } from '@/stores/ui'
 import type { NotificationItem } from '@/types'
+import PageHeader from '@/components/common/PageHeader.vue'
+import SectionCard from '@/components/common/SectionCard.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import Pagination from '@/components/common/Pagination.vue'
+import AppIcon from '@/components/layout/AppIcon.vue'
 
 const ui = useUiStore()
 const router = useRouter()
@@ -71,51 +76,48 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page-wrap max-w-[860px] space-y-4">
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="page-title">通知</h1>
-        <p class="page-subtitle">评论 / 回复 / 点赞、题解审核结果、工单处理结果、咕值与等级分变动，都会出现在这里</p>
-      </div>
-      <button class="btn btn-ghost btn-sm" :disabled="!unread" @click="readAll">全部已读（{{ unread }}）</button>
-    </div>
+  <div class="page-wrap">
+    <PageHeader title="通知">
+      <template #actions>
+        <button class="btn btn-ghost btn-sm" :disabled="!unread" @click="readAll">全部已读（{{ unread }}）</button>
+      </template>
+    </PageHeader>
 
-    <div v-if="loading" class="card card-pad text-center py-12 text-sm text-ink-400">加载中…</div>
-    <div v-else-if="!list.length" class="card card-pad text-center py-16 text-sm text-ink-400">还没有通知</div>
+    <div v-if="loading" class="card py-12 text-center text-[13px] text-ink-400">加载中…</div>
 
-    <div v-else class="card overflow-hidden">
+    <SectionCard v-else-if="list.length" flush>
       <ul class="divide-y divide-ink-100">
         <li
           v-for="n in list"
           :key="n.id"
-          class="px-5 py-3 hover:bg-ink-50 cursor-pointer flex gap-3"
-          :class="n.isRead ? '' : 'bg-brand-50/70'"
+          class="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors duration-150"
+          :class="n.isRead ? 'hover:bg-ink-50' : 'bg-brand-50/60 hover:bg-brand-50'"
           @click="open(n)"
         >
-          <span class="w-8 h-8 rounded-full bg-brand-600 text-white grid place-items-center text-xs overflow-hidden shrink-0">
-            <img v-if="n.actorAvatar" :src="n.actorAvatar" alt="" class="w-full h-full object-cover" />
+          <span class="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-brand-600 text-white grid place-items-center text-[12px]">
+            <img v-if="n.actorAvatar" :src="n.actorAvatar" alt="" class="h-full w-full object-cover" />
             <template v-else>{{ (n.actorName || '系').slice(0, 1) }}</template>
           </span>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="chip !py-0 !px-1.5 !text-[10px]" :class="typeCls[n.type] || '!bg-brand-50 !text-brand-700'">
+              <span class="chip shrink-0" :class="typeCls[n.type] || '!bg-brand-50 !text-brand-700'">
                 {{ typeLabel[n.type] || n.type }}
               </span>
-              <span class="text-[13px] text-ink-800">{{ n.title }}</span>
-              <span v-if="!n.isRead" class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-              <span class="ml-auto text-[11px] text-ink-400 shrink-0">{{ n.createdAt.slice(0, 16).replace('T', ' ') }}</span>
+              <span class="truncate text-[13px] text-ink-800">{{ n.title }}</span>
+              <span v-if="!n.isRead" class="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500"></span>
+              <span class="num ml-auto shrink-0 text-[12px] text-ink-400">{{ n.createdAt.slice(0, 16).replace('T', ' ') }}</span>
             </div>
-            <p class="mt-1 text-[12.5px] text-ink-500 line-clamp-2">{{ n.content }}</p>
-            <p class="mt-1 text-[11px] text-brand-700">点开查看 →</p>
+            <p class="mt-1 line-clamp-2 text-[12.5px] text-ink-500">{{ n.content }}</p>
           </div>
+          <AppIcon name="chevron" size="w-4 h-4" class="mt-1 shrink-0 text-ink-300" />
         </li>
       </ul>
+    </SectionCard>
+
+    <div v-else class="card">
+      <EmptyState icon="bell" title="还没有通知" />
     </div>
 
-    <div v-if="pages > 1" class="flex items-center justify-center gap-2 text-sm">
-      <button class="btn btn-ghost btn-sm" :disabled="page <= 1" @click="go(page - 1)">上一页</button>
-      <span class="text-xs text-ink-400">{{ page }} / {{ pages }}</span>
-      <button class="btn btn-ghost btn-sm" :disabled="page >= pages" @click="go(page + 1)">下一页</button>
-    </div>
+    <Pagination v-if="pages > 1" :page="page" :page-size="pageSize" :total="total" @update:page="go" />
   </div>
 </template>

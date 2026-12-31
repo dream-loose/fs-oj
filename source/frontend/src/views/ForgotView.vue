@@ -96,27 +96,35 @@ async function reset() {
 </script>
 
 <template>
-  <div class="min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-10">
-    <div class="w-full max-w-md">
-      <div class="text-center mb-6">
-        <img src="/logo.png" alt="FS OJ" class="w-16 h-16 mx-auto object-contain" />
-        <h1 class="mt-3 text-[18px] font-bold text-ink-900">找回密码</h1>
-        <p class="page-subtitle">新密码由你自己设置，管理员只看得到重置码</p>
+  <div class="relative min-h-[calc(100vh-14rem)] flex items-center justify-center px-4 py-10 overflow-hidden">
+    <!-- 背景：浅蓝光晕 + 淡点阵 -->
+    <div class="pointer-events-none absolute inset-0" aria-hidden="true">
+      <div class="absolute -top-28 left-1/2 h-72 w-[560px] -translate-x-1/2 rounded-full bg-brand-100/50 blur-3xl"></div>
+      <div
+        class="absolute inset-0"
+        style="background-image: radial-gradient(rgb(var(--brand-500) / 0.1) 1px, transparent 1px); background-size: 18px 18px"
+      ></div>
+    </div>
+
+    <div class="relative w-full max-w-[420px]">
+      <div class="mb-5 text-center">
+        <img src="/logo.png" alt="FS OJ" class="mx-auto h-14 w-14 object-contain" />
+        <h1 class="mt-3 text-[20px] font-bold tracking-[-0.015em] text-ink-900">找回密码</h1>
       </div>
 
-      <div class="card card-pad space-y-4">
+      <div class="space-y-4 rounded-2xl border border-ink-200 bg-white/95 p-6 shadow-card backdrop-blur-[12px]">
         <!-- 方式切换 -->
-        <div class="grid grid-cols-2 gap-1 rounded-[4px] bg-ink-100/70 p-1">
+        <div class="seg w-full">
           <button
-            class="rounded-[4px] py-1.5 text-xs transition"
-            :class="mode === 'question' ? 'bg-white text-ink-900 shadow-sm font-medium' : 'text-ink-500'"
+            class="seg-item flex-1 justify-center"
+            :class="{ 'seg-item-active': mode === 'question' }"
             @click="switchMode('question')"
           >
             回答安全问题
           </button>
           <button
-            class="rounded-[4px] py-1.5 text-xs transition"
-            :class="mode === 'code' ? 'bg-white text-ink-900 shadow-sm font-medium' : 'text-ink-500'"
+            class="seg-item flex-1 justify-center"
+            :class="{ 'seg-item-active': mode === 'code' }"
             @click="switchMode('code')"
           >
             用重置码
@@ -131,9 +139,9 @@ async function reset() {
 
         <template v-if="mode === 'question'">
           <div v-if="step === 2" class="space-y-3">
-            <div class="rounded-[4px] bg-brand-50/60 border border-brand-100 px-3 py-2.5">
-              <p class="text-[11px] text-brand-700/70 mb-0.5">安全问题</p>
-              <p class="text-[13px] text-ink-800">{{ question }}</p>
+            <div class="rounded-xl border border-brand-100 bg-brand-50/70 px-3.5 py-3">
+              <p class="text-[12px] font-medium text-brand-700">安全问题</p>
+              <p class="mt-1 text-[13px] leading-6 text-ink-800">{{ question }}</p>
             </div>
             <div>
               <label class="label">你的答案</label>
@@ -151,16 +159,14 @@ async function reset() {
               placeholder="例如 ms cr xe dm"
               maxlength="12"
             />
-            <p class="mt-1.5 text-[12px] text-ink-400">找管理员在「用户管理 → 生成重置码」拿一个，30 分钟内有效、只能用一次。</p>
+            <p class="mt-2 text-[12px] leading-5 text-ink-500">找管理员拿一个重置码，30 分钟内有效、只能用一次。</p>
           </div>
         </template>
 
         <!-- 设置新密码 -->
         <template v-if="step === 3">
-          <div class="rounded-[4px] bg-emerald-50 border border-emerald-100 px-3 py-2">
-            <p class="text-[12px] text-emerald-700">
-              {{ mode === 'question' ? '答案验证通过，请设置新密码' : '重置码可用，请设置新密码' }}
-            </p>
+          <div class="rounded-xl border border-ok-100 bg-ok-50 px-3.5 py-2.5 text-[12px] text-ok-700">
+            {{ mode === 'question' ? '答案验证通过，请设置新密码' : '重置码可用，请设置新密码' }}
           </div>
           <div>
             <label class="label">新密码</label>
@@ -179,16 +185,31 @@ async function reset() {
           </div>
         </template>
 
-        <p v-if="error" class="text-xs text-rose-600 bg-rose-50 border border-rose-100 rounded px-3 py-2">{{ error }}</p>
+        <p
+          v-if="error"
+          class="rounded-xl border border-rose-100 bg-rose-50 px-3.5 py-2 text-[12px] leading-5 text-rose-700"
+        >
+          {{ error }}
+        </p>
 
         <div class="flex gap-2">
-          <button v-if="step > 1" class="btn btn-ghost flex-1" :disabled="busy" @click="step = step === 3 ? (mode === 'question' ? 2 : 1) : 1">
+          <button
+            v-if="step > 1"
+            class="btn btn-ghost flex-1"
+            :disabled="busy"
+            @click="step = step === 3 ? (mode === 'question' ? 2 : 1) : 1"
+          >
             上一步
           </button>
           <button v-if="step === 1" class="btn btn-primary flex-1" :disabled="!canSubmit" @click="next">
             {{ mode === 'code' ? '下一步' : '下一步' }}
           </button>
-          <button v-else-if="step === 2 && mode === 'question'" class="btn btn-primary flex-1" :disabled="!canSubmit" @click="verify">
+          <button
+            v-else-if="step === 2 && mode === 'question'"
+            class="btn btn-primary flex-1"
+            :disabled="!canSubmit"
+            @click="verify"
+          >
             验证答案
           </button>
           <button v-else-if="step === 2 && mode === 'code'" class="btn btn-primary flex-1" :disabled="!canSubmit" @click="step = 3">
@@ -199,15 +220,9 @@ async function reset() {
           </button>
         </div>
 
-        <p class="text-xs text-center text-ink-400">
-          想起来了？<router-link to="/login" class="text-brand-600 hover:underline">回登录页</router-link>
-        </p>
-      </div>
-
-      <div class="mt-4 rounded-[4px] border border-ink-200/70 bg-white/60 px-4 py-3">
-        <p class="text-[12px] text-ink-500 leading-relaxed">
-          · 忘了当初设的问题？让管理员在后台点「生成重置码」，把 8 位码发给你，用左边的「用重置码」自己设新密码。<br />
-          · 管理员无法看到你的新密码，也不需要知道。
+        <p class="text-center text-[12px] text-ink-500">
+          想起来了？
+          <router-link to="/login" class="link">回登录页</router-link>
         </p>
       </div>
     </div>
