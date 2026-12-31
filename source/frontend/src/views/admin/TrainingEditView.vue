@@ -5,6 +5,7 @@ import { adminTrainingApi, trainingApi } from '@/api/training'
 import { teamApi } from '@/api/team'
 import { problemApi } from '@/api/problem'
 import { useUiStore } from '@/stores/ui'
+import { useDragSort } from '@/composables/useDragSort'
 import type { Problem } from '@/types'
 
 const route = useRoute()
@@ -77,12 +78,12 @@ function removeAt(i: number) {
   picked.value.splice(i, 1)
 }
 
-function move(i: number, delta: number) {
-  const j = i + delta
-  if (j < 0 || j >= picked.value.length) return
-  const arr = picked.value
-  ;[arr[i], arr[j]] = [arr[j], arr[i]]
-}
+// 长按左侧三条杠拖动排序，顺序在点「保存」时一起提交
+const { dragIndex, down: onHandleDown } = useDragSort(picked, {
+  onCommit: () => {
+    ui.toast('顺序已调整，记得点保存', 'success')
+  }
+})
 
 async function save() {
   if (!form.value.title.trim()) return ui.toast('标题不能为空', 'error')
@@ -172,21 +173,38 @@ onMounted(async () => {
         <div class="card overflow-hidden">
           <div class="panel-head">
             <span class="panel-title">题目顺序</span>
-            <span class="text-[11px] text-ink-400">从上到下就是题单里第 1、2、3… 题</span>
+            <span class="text-[11px] text-ink-400">从上到下就是第 1、2、3… 题，按住左侧三横拖动排序</span>
           </div>
           <table class="table-base">
             <thead>
               <tr>
-                <th class="!w-12 text-center">#</th>
+                <th class="!w-20 text-center">顺序</th>
                 <th>题目</th>
                 <th class="!w-56">备注（可选）</th>
-                <th class="!w-24 text-right">顺序</th>
                 <th class="!w-16 text-right">删</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(p, i) in picked" :key="p.problemId">
-                <td class="text-center text-xs text-ink-400 tabular-nums">{{ i + 1 }}</td>
+              <tr
+                v-for="(p, i) in picked"
+                :key="p.problemId"
+                data-drag-row
+                :class="dragIndex === i ? 'bg-brand-50/70' : ''"
+              >
+                <td class="text-center">
+                  <div class="inline-flex items-center gap-1">
+                    <span
+                      class="inline-flex h-5 w-[18px] cursor-grab touch-none select-none items-center justify-center rounded text-ink-300 hover:bg-ink-100 hover:text-brand-700 active:cursor-grabbing"
+                      title="按住拖动调整顺序"
+                      @pointerdown="onHandleDown($event, i)"
+                    >
+                      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                        <path d="M2 3.2h8M2 6h8M2 8.8h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                      </svg>
+                    </span>
+                    <span class="text-xs text-ink-400 tabular-nums w-5">{{ i + 1 }}</span>
+                  </div>
+                </td>
                 <td>
                   <router-link :to="`/problems/${p.displayId}`" target="_blank" class="text-sm text-ink-800 hover:text-brand-700">
                     <span class="text-brand-700 mr-1.5 font-mono text-xs">{{ p.displayId }}</span>{{ p.title }}
@@ -196,17 +214,11 @@ onMounted(async () => {
                   <input v-model="p.note" class="input h-8 w-full text-[12px]" placeholder="如：先想清楚边界" />
                 </td>
                 <td class="text-right">
-                  <div class="inline-flex gap-1">
-                    <button class="btn btn-ghost btn-sm !h-7 !px-1.5" :disabled="i === 0" @click="move(i, -1)">↑</button>
-                    <button class="btn btn-ghost btn-sm !h-7 !px-1.5" :disabled="i === picked.length - 1" @click="move(i, 1)">↓</button>
-                  </div>
-                </td>
-                <td class="text-right">
                   <button class="btn btn-danger btn-sm !h-7 !px-1.5" @click="removeAt(i)">×</button>
                 </td>
               </tr>
               <tr v-if="!picked.length">
-                <td colspan="5" class="text-center text-sm text-ink-400 py-10">右边搜题，点 + 加进来</td>
+                <td colspan="4" class="text-center text-sm text-ink-400 py-10">右边搜题，点 + 加进来</td>
               </tr>
             </tbody>
           </table>

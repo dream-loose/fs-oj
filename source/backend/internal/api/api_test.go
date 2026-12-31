@@ -191,12 +191,12 @@ func TestProblemListAndDetail(t *testing.T) {
 	}
 
 	// 这道题在种子那场比赛里，未登录会被锁，这里用已报名的测试用户访问
-	code, body = env.do(t, http.MethodGet, "/api/v1/problems/P1001", env.demo, nil)
+	code, body = env.do(t, http.MethodGet, "/api/v1/problems/P10001", env.demo, nil)
 	if code != 200 {
 		t.Fatalf("题目详情失败: %d %v", code, body)
 	}
 	p := body["data"].(map[string]any)
-	if p["displayId"] != "P1001" {
+	if p["displayId"] != "P10001" {
 		t.Fatalf("详情返回的题号不对: %v", p["displayId"])
 	}
 	if _, ok := p["cases"]; ok {

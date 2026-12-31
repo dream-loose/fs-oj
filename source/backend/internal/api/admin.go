@@ -74,21 +74,40 @@ type problemPayload struct {
 	TagIDs        []int64        `json:"tagIds"`
 }
 
-// nextDisplayID 按归属发号：公共题 P1001 起，个人题 U0001 起，团队题 T0001 起，各自独立计数
+// nextDisplayID 按归属发号：公共题 P10001 起，个人题 U0001 起，团队题 T0001 起，各自独立计数。
+// 公共题会先补上删题留下的空号，再往后顺延；个人 / 团队题按当前最大值往后排。
 func (a *API) nextDisplayID(prefix string) string {
-	var maxID struct {
-		V int
+	used := map[int]bool{}
+	rows, err := a.db.Query(`SELECT CAST(SUBSTR(display_id, 2) AS INTEGER) FROM problems WHERE display_id GLOB ?`, prefix+"[0-9]*")
+	if err == nil {
+		for rows.Next() {
+			var n int
+			if err := rows.Scan(&n); err == nil {
+				used[n] = true
+			}
+		}
+		rows.Close()
 	}
-	start := 1000
-	if prefix != "P" {
-		start = 0
-	}
-	_ = a.db.QueryRow(`SELECT COALESCE(MAX(CAST(SUBSTR(display_id, 2) AS INTEGER)), ?) FROM problems WHERE display_id GLOB ?`,
-		start, prefix+"[0-9]*").Scan(&maxID.V)
+	start := 1
 	if prefix == "P" {
-		return fmt.Sprintf("P%d", maxID.V+1)
+		start = 10001
+	} else {
+		max := 0
+		for n := range used {
+			if n > max {
+				max = n
+			}
+		}
+		start = max + 1
 	}
-	return fmt.Sprintf("%s%04d", prefix, maxID.V+1)
+	for n := start; ; n++ {
+		if !used[n] {
+			if prefix == "P" {
+				return fmt.Sprintf("P%d", n)
+			}
+			return fmt.Sprintf("%s%04d", prefix, n)
+		}
+	}
 }
 
 func (a *API) adminCreateProblem(c *gin.Context) {
@@ -374,6 +393,11 @@ func (a *API) adminUploadTestdata(c *gin.Context) {
 	var cases []testCasePayload
 
 	if fh, err := c.FormFile("file"); err == nil {
+		if limit := a.uploadLimitBytes(c); limit > 0 && fh.Size > limit {
+			a.fail(c, 413, fmt.Sprintf("测试数据包 %.1f MB，超过 %d MB 上限；需要更大额度请到「工单中心」提「上传额度申请」",
+				float64(fh.Size)/float64(int64(1)<<20), limit/(int64(1)<<20)))
+			return
+		}
 		f, err := fh.Open()
 		if err != nil {
 			a.fail(c, 400, "读取上传文件失败")

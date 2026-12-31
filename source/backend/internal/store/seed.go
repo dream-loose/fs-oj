@@ -59,7 +59,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 		tagIDs[t[0]] = id
 	}
 
-	// P1001 A+B
+	// P10001 A+B
 	aplusb := []casePair{
 		{"1 2\n", "3\n"},
 		{"100 -50\n", "50\n"},
@@ -69,7 +69,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 		{"2147483647 -2147483647\n", "0\n"},
 	}
 	if err := createProblem(db, adminID, problemSeed{
-		DisplayID: "P1001", Title: "A+B Problem", Difficulty: 1,
+		DisplayID: "P10001", Title: "A+B Problem", Difficulty: 1,
 		Description:  "输入两个整数 $a, b$，输出它们的和。\n\n这是本站的入门题，用来验证判题链路是否通畅。",
 		InputFormat:  "一行两个整数 $a, b$，用空格分隔，$|a|,|b| \\le 2^{31}-1$。",
 		OutputFormat: "一行一个整数，表示 $a+b$。",
@@ -83,7 +83,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 		return err
 	}
 
-	// P1002 数字三角形（DP，10 个测试点自动生成）
+	// P10002 数字三角形（DP，10 个测试点自动生成）
 	triCases := make([]casePair, 0, 10)
 	rnd := rand.New(rand.NewSource(20261217))
 	for i := 0; i < 10; i++ {
@@ -117,7 +117,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 		triCases = append(triCases, casePair{in: b.String(), out: fmt.Sprintf("%d\n", dp[0])})
 	}
 	if err := createProblem(db, adminID, problemSeed{
-		DisplayID: "P1002", Title: "数字三角形", Difficulty: 3,
+		DisplayID: "P10002", Title: "数字三角形", Difficulty: 3,
 		Description:  "给定一个 $n$ 行的数字三角形，从顶部出发，每次只能走向下一行的相邻位置，求走到最底层的路径上数字之和的最大值。\n\n例如 $n=3$ 时：\n\n```\n7\n3 8\n8 1 0\n```\n\n最大路径为 $7 \\to 3 \\to 8$，和为 $18$。",
 		InputFormat:  "第一行一个整数 $n$（$1 \\le n \\le 1000$）。\n\n接下来 $n$ 行，第 $i$ 行有 $i$ 个整数。",
 		OutputFormat: "一行一个整数，表示最大路径和。",
@@ -133,7 +133,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 		return err
 	}
 
-	// P1003 高精度加法（8 个测试点）
+	// P10003 高精度加法（8 个测试点）
 	bigCases := make([]casePair, 0, 8)
 	for i := 0; i < 8; i++ {
 		digits := 30 + i*40
@@ -146,7 +146,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 		})
 	}
 	if err := createProblem(db, adminID, problemSeed{
-		DisplayID: "P1003", Title: "高精度加法", Difficulty: 2,
+		DisplayID: "P10003", Title: "高精度加法", Difficulty: 2,
 		Description:  "输入两个很大的正整数，输出它们的和。\n\n数字长度可能达到 $10^5$ 位，`long long` 存不下。",
 		InputFormat:  "一行两个正整数 $a, b$，用空格分隔。",
 		OutputFormat: "一行一个整数，表示 $a+b$。",
@@ -162,7 +162,7 @@ func Seed(db *sql.DB, cfg *config.Config) error {
 		return err
 	}
 
-	// P1004 SPJ 示例：a+b 的另一种答案（答案不唯一，用 checker 判定）
+	// P10004 SPJ 示例：a+b 的另一种答案（答案不唯一，用 checker 判定）
 	spjChecker := `#include <bits/stdc++.h>
 using namespace std;
 int main(int argc, char** argv) {
@@ -190,7 +190,7 @@ int main(int argc, char** argv) {
 		})
 	}
 	if err := createProblem(db, adminID, problemSeed{
-		DisplayID: "P1004", Title: "A+B 的另一种答案", Difficulty: 2,
+		DisplayID: "P10004", Title: "A+B 的另一种答案", Difficulty: 2,
 		Description:  "给定两个整数 $a,b$，输出**两个整数** $x,y$，满足 $x+y=a+b$ 且 $x \\neq y$。\n\n答案不唯一，输出任意一组即可。本题使用 Special Judge 判定。",
 		InputFormat:  "一行两个整数 $a,b$（$|a|,|b| \\le 10^9$）。",
 		OutputFormat: "一行两个整数 $x,y$，用空格隔开。",
@@ -392,13 +392,13 @@ int main(int argc, char** argv) {
 		problems                   []string
 	}{
 		{"beginner", "入门练习", "A+B 起步，先把提交、评测、看逐点结果这条链走顺，再往下刷。", "#0f8a58",
-			[]string{"P1001", "P1004"}},
+			[]string{"P10001", "P10004"}},
 		{"dp", "动态规划专项", "从数字三角形的线性 DP 起步，体会状态怎么定义、转移怎么写。", "#2563eb",
-			[]string{"P1002"}},
+			[]string{"P10002"}},
 		{"bignum", "高精度专项", "大整数加减乘，用数组模拟进位与借位。", "#7c3aed",
-			[]string{"P1003"}},
+			[]string{"P10003"}},
 		{"mixed", "综合自测", "四道题混着来一遍，检验读题和调试的手感。", "#d97706",
-			[]string{"P1001", "P1002", "P1003", "P1004"}},
+			[]string{"P10001", "P10002", "P10003", "P10004"}},
 	}
 	for i, tr := range trainings {
 		res, err := db.Exec(`INSERT INTO training_lists(slug, title, intro, accent, sort, is_public, created_at)

@@ -45,8 +45,8 @@ func (a *API) saveUploadWith(c *gin.Context, field, sub string, maxBytes int64, 
 	if err != nil {
 		return "", fmt.Errorf("没有收到文件（字段名 %s）", field)
 	}
-	if fh.Size > maxBytes {
-		return "", fmt.Errorf("文件太大，最多 %d MB", maxBytes/(1<<20))
+	if maxBytes > 0 && fh.Size > maxBytes {
+		return "", fmt.Errorf("文件太大，最多 %d MB；需要更大的额度，请到「工单中心」提「上传额度申请」", maxBytes/(1<<20))
 	}
 	ct := strings.ToLower(strings.TrimSpace(fh.Header.Get("Content-Type")))
 	ext, ok := allow[ct]
@@ -88,7 +88,11 @@ func (a *API) saveUploadWith(c *gin.Context, field, sub string, maxBytes int64, 
 		return "", fmt.Errorf("保存失败: %w", err)
 	}
 	defer out.Close()
-	if _, err := io.Copy(out, io.LimitReader(src, maxBytes)); err != nil {
+	var reader io.Reader = src
+	if maxBytes > 0 {
+		reader = io.LimitReader(src, maxBytes)
+	}
+	if _, err := io.Copy(out, reader); err != nil {
 		os.Remove(dst)
 		return "", fmt.Errorf("写入失败: %w", err)
 	}
@@ -136,14 +140,24 @@ func (a *API) uploadVideo(c *gin.Context) {
 		a.fail(c, 401, "请先登录")
 		return
 	}
-	maxMB := a.cfg.MaxVideoMB
-	if maxMB <= 0 {
-		maxMB = 100
-	}
-	url, err := a.saveUploadWith(c, "file", "videos", int64(maxMB)<<20, videoExt, "只支持 mp4 / webm / mov")
+	limit := a.uploadLimitBytes(c) // 0 = 不限：管理员 / 超管
+	url, err := a.saveUploadWith(c, "file", "videos", limit, videoExt, "只支持 mp4 / webm / mov")
 	if err != nil {
 		a.fail(c, 400, err.Error())
 		return
 	}
 	a.ok(c, gin.H{"url": url})
+}
+
+// uploadLimitBytes 上传上限（字节）：管理员 / 超管不限（返回 0），普通用户按 OJ_MAX_UPLOAD_MB，默认 512MB。
+func (a *API) uploadLimitBytes(c *gin.Context) int64 {
+	u := a.currentUser(c)
+	if u != nil && (u.Role == "admin" || u.IsSuper) {
+		return 0
+	}
+	mb := a.cfg.MaxUploadMB
+	if mb <= 0 {
+		mb = 512
+	}
+	return int64(mb) << 20
 }

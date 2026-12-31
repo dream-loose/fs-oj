@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { adminChapterApi, type AdminChapter } from '@/api/chapter'
 import { useUiStore } from '@/stores/ui'
+import { useDragSort } from '@/composables/useDragSort'
 
 const ui = useUiStore()
 const router = useRouter()
@@ -53,20 +54,18 @@ async function toggle(r: AdminChapter) {
   }
 }
 
-async function move(index: number, delta: number) {
-  const j = index + delta
-  if (j < 0 || j >= rows.value.length) return
-  const arr = [...rows.value]
-  const [it] = arr.splice(index, 1)
-  arr.splice(j, 0, it)
-  rows.value = arr
-  try {
-    await adminChapterApi.reorder(arr.map((x) => x.id))
-  } catch (e: any) {
-    ui.toast(e?.message || '排序失败', 'error')
-    load()
+// 长按左侧三条杠拖动排序，松手后把新顺序写回后台
+const { dragIndex, down: onHandleDown } = useDragSort(rows, {
+  onCommit: async () => {
+    try {
+      await adminChapterApi.reorder(rows.value.map((x) => x.id))
+      ui.toast('顺序已更新', 'success')
+    } catch (e: any) {
+      ui.toast(e?.message || '排序失败', 'error')
+      load()
+    }
   }
-}
+})
 
 async function remove(r: AdminChapter) {
   if (!window.confirm(`删除《${r.title}》？章节里的练习关联会一起清掉，题目本身不动。`)) return
@@ -96,7 +95,7 @@ async function remove(r: AdminChapter) {
       <table class="table-base">
         <thead>
           <tr>
-            <th class="!w-16 text-center">顺序</th>
+            <th class="!w-20 text-center">顺序</th>
             <th class="!w-32">分组</th>
             <th>章节</th>
             <th class="!w-16 text-center">题数</th>
@@ -109,17 +108,24 @@ async function remove(r: AdminChapter) {
           <tr v-if="!rows.length">
             <td colspan="7" class="py-10 text-center text-sm text-ink-400">还没有章节，点右上「新建章节」开始</td>
           </tr>
-          <tr v-for="(r, i) in rows" :key="r.id">
+          <tr
+            v-for="(r, i) in rows"
+            :key="r.id"
+            data-drag-row
+            :class="dragIndex === i ? 'bg-brand-50/70' : ''"
+          >
             <td class="text-center">
-              <div class="inline-flex items-center gap-0.5">
+              <div class="inline-flex items-center gap-1">
+                <span
+                    class="inline-flex h-5 w-[18px] cursor-grab touch-none select-none items-center justify-center rounded text-ink-300 hover:bg-ink-100 hover:text-brand-700 active:cursor-grabbing"
+                    title="按住拖动调整顺序"
+                    @pointerdown="onHandleDown($event, i)"
+                  >
+                    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                      <path d="M2 3.2h8M2 6h8M2 8.8h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                    </svg>
+                  </span>
                 <span class="text-[12px] text-ink-400 tabular-nums w-5">{{ i + 1 }}</span>
-                <button class="text-ink-300 hover:text-brand-700 disabled:opacity-30" :disabled="i === 0" title="上移" @click="move(i, -1)">↑</button>
-                <button
-                  class="text-ink-300 hover:text-brand-700 disabled:opacity-30"
-                  :disabled="i === rows.length - 1"
-                  title="下移"
-                  @click="move(i, 1)"
-                >↓</button>
               </div>
             </td>
             <td class="text-[12px] text-ink-500">{{ r.group || '—' }}</td>

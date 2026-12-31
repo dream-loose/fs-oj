@@ -29,7 +29,8 @@ type Config struct {
 	NodeLease     time.Duration // OJ_JUDGE_LEASE_MIN，节点任务租约时长，默认 10 分钟
 	AllowOrigins  string        // OJ_ALLOW_ORIGINS，CORS，默认 http://localhost:5173,http://127.0.0.1:5173
 	MaxCodeBytes  int           // 代码长度上限，默认 64000
-	MaxVideoMB    int           // OJ_MAX_VIDEO_MB，正文插视频的上传上限，默认 100
+	MaxVideoMB    int           // OJ_MAX_VIDEO_MB，正文插视频的上传上限，默认 512
+	MaxUploadMB   int           // OJ_MAX_UPLOAD_MB，普通用户上传上限（MB），管理员与超管不限制
 	CompileTimeMs int           // 编译时限，默认 10000
 }
 
@@ -50,7 +51,8 @@ func Load() *Config {
 		NodeLease:     time.Duration(envInt("OJ_JUDGE_LEASE_MIN", 10)) * time.Minute,
 		AllowOrigins:  env("OJ_ALLOW_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173"),
 		MaxCodeBytes:  envInt("OJ_MAX_CODE_BYTES", 64000),
-		MaxVideoMB:    envInt("OJ_MAX_VIDEO_MB", 100),
+		MaxVideoMB:    envInt("OJ_MAX_VIDEO_MB", 512),
+		MaxUploadMB:   envInt("OJ_MAX_UPLOAD_MB", 512),
 		CompileTimeMs: envInt("OJ_COMPILE_TIME_MS", 10000),
 	}
 

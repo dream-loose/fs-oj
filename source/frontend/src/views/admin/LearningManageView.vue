@@ -217,7 +217,7 @@ const catName = (k: string) => LEARNING_CATEGORIES.find((c) => c.key === k)?.lab
             </div>
             <div>
               <div class="text-xs text-ink-500 mb-1">配套题目编号（可选，逗号分隔）</div>
-              <input v-model="form.problemRefs" class="input w-full" placeholder="P1002,P1003" />
+              <input v-model="form.problemRefs" class="input w-full" placeholder="P10002,P10003" />
             </div>
           </div>
           <label class="flex items-center gap-2 text-[13px] text-ink-700">

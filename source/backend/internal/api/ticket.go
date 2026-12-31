@@ -27,7 +27,7 @@ import (
 var ticketKinds = map[string][]string{
 	"report":     {"abuse", "plagiarism", "cheating", "spam", "other"},
 	"appeal":     {"judge", "ban", "other"},
-	"suggestion": {"feature", "other"},
+	"suggestion": {"feature", "quota", "other"},
 }
 
 var ticketCategoryName = map[string]string{
@@ -38,6 +38,7 @@ var ticketCategoryName = map[string]string{
 	"judge":      "评测结果有误",
 	"ban":        "封禁申诉",
 	"feature":    "功能建议",
+	"quota":      "上传额度申请",
 	"other":      "其他",
 }
 

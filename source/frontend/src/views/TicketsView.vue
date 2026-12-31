@@ -33,6 +33,7 @@ const CATS: Record<string, { key: string; label: string }[]> = {
   ],
   suggestion: [
     { key: 'feature', label: '功能建议' },
+    { key: 'quota', label: '上传额度申请' },
     { key: 'other', label: '其他' }
   ]
 }
@@ -46,6 +47,7 @@ const catName: Record<string, string> = {
   judge: '评测有误',
   ban: '封禁申诉',
   feature: '功能建议',
+  quota: '上传额度申请',
   other: '其他'
 }
 const statusName: Record<string, string> = {
@@ -101,7 +103,7 @@ const targetPlaceholder = computed(() => {
     case 'user':
       return '对方的用户名或 UID，例如 FSOJ 或 000002'
     case 'problem':
-      return '题目编号或 ID，例如 P1001'
+      return '题目编号或 ID，例如 P10001'
     case 'submission':
       return '提交编号，例如 12345'
     case 'contest':
