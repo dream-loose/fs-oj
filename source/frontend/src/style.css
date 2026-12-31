@@ -176,9 +176,15 @@
     position: fixed;
     inset: 0;
     z-index: -1;
-    background: rgba(246, 248, 252, 0.78);
+    background: rgba(246, 248, 252, 0.72);
     backdrop-filter: blur(2px);
     pointer-events: none;
+  }
+
+  /* 自定义背景图生效时，把外壳和 body 的不透明底色去掉，否则背景图会被整块遮住 */
+  html.has-bg body,
+  html.has-bg .app-shell {
+    background-color: transparent !important;
   }
 }
 

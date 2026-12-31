@@ -6,7 +6,7 @@ import ToastHost from '@/components/common/ToastHost.vue'
 </script>
 
 <template>
-  <div class="min-h-full flex flex-col bg-ink-50">
+  <div class="app-shell min-h-full flex flex-col bg-ink-50">
     <AppHeader />
     <div class="flex-1 flex items-stretch min-h-0">
       <AppSidebar />
