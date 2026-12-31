@@ -176,7 +176,7 @@
     position: fixed;
     inset: 0;
     z-index: -1;
-    background: rgba(246, 248, 252, 0.72);
+    background: rgba(246, 248, 252, 0.6);
     backdrop-filter: blur(2px);
     pointer-events: none;
   }
@@ -274,6 +274,34 @@
   /* Bento：12 列栅格，卡片可跨列 */
   .bento {
     @apply grid grid-cols-12 gap-4;
+  }
+
+  /* ---------------- 首页跳题区（hero-jump） ---------------- */
+  .hero-jump {
+    background: linear-gradient(135deg, #1e6fd9 0%, #0f4c9a 100%);
+    box-shadow: 0 10px 30px -14px rgba(15, 76, 154, 0.55);
+  }
+
+  /* ---------------- 自定义背景下的「玻璃」处理 ----------------
+     有背景图时所有卡片与卡片头改半透明白 + 模糊，
+     既保证文字可读，又尽量把这层白减薄，让底图能透出来。 */
+  html.has-bg .hero-jump {
+    background: linear-gradient(135deg, rgba(30, 111, 217, 0.82) 0%, rgba(15, 76, 154, 0.86) 100%);
+    backdrop-filter: blur(8px) saturate(130%);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+  html.has-bg .card,
+  html.has-bg .stat-tile {
+    background-color: rgba(255, 255, 255, 0.78) !important;
+    backdrop-filter: blur(10px) saturate(120%);
+    border-color: rgba(255, 255, 255, 0.65);
+  }
+  html.has-bg .panel-head {
+    background-color: rgba(255, 255, 255, 0.45) !important;
+  }
+  html.has-bg .inner-panel,
+  html.has-bg .inner-panel-strong {
+    background-color: rgba(246, 248, 252, 0.6) !important;
   }
 
   /* ---------------- 按钮 ---------------- */
