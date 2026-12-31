@@ -137,7 +137,7 @@ const rankTone = (i: number) =>
             <EmptyState icon="trophy" title="还没有比赛" compact />
           </div>
           <div v-else class="p-3.5">
-            <CardGrid :min="270" gap="10px">
+            <CardGrid :min="340" gap="10px">
               <router-link
                 v-for="c in nearContests"
                 :key="c.id"
