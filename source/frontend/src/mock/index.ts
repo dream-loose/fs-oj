@@ -2005,17 +2005,11 @@ const mockRequests: any[] = [
     if ((match = path.match(/^\/admin\/judge\/selfcheck$/)) && m === 'POST')
       return ok({
         mode: judgeState.mode,
-        ok: judgeState.mode !== 'mock',
+        ok: true,
         spentMs: 412,
         at: new Date().toISOString(),
-        steps:
-          judgeState.mode === 'mock'
-            ? [
-                { name: '判题模式', status: 'info', detail: 'mock（演示模式）' },
-                { name: '编译与运行', status: 'skip', detail: '演示模式不真的编译，切 native 才有真实自检结果' }
-              ]
-            : [
-                { name: '判题模式', status: 'info', detail: 'native（演示数据）' },
+        steps: [
+          { name: '判题模式', status: 'info', detail: 'client（演示数据）' },
                 { name: '找到编译器', status: 'ok', detail: '/usr/bin/g++' },
                 { name: '编译器能运行', status: 'ok', detail: 'g++ (Ubuntu 11.4.0) 11.4.0' },
                 { name: '编译 A+B', status: 'ok', detail: '编译通过' },

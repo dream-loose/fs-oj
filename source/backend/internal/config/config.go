@@ -18,7 +18,7 @@ type Config struct {
 	DBPath        string        // OJ_DB，默认 ./data/oj.db
 	JWTSecret     string        // OJ_JWT_SECRET
 	TokenTTL      time.Duration // OJ_TOKEN_DAYS，默认 7 天
-	JudgeMode     string        // OJ_JUDGE_MODE: client | mock | native | gojudge
+	JudgeMode     string        // OJ_JUDGE_MODE: client | native | gojudge
 	GoJudgeURL    string        // OJ_GOJUDGE_URL，默认 http://127.0.0.1:5050
 	CPPCompiler   string        // OJ_CPP_COMPILER，默认 g++
 	Sandbox       string        // OJ_SANDBOX: auto|on|off，native 模式的 unshare 隔离
@@ -61,7 +61,7 @@ func Load() *Config {
 		log.Println("[config] 未设置 OJ_JWT_SECRET，使用开发默认密钥（本机自用可忽略）")
 	}
 	switch c.JudgeMode {
-	case "client", "native", "gojudge", "mock":
+	case "client", "native", "gojudge":
 	default:
 		c.JudgeMode = "client"
 	}

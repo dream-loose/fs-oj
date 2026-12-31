@@ -17,7 +17,7 @@ import (
 	"fs-oj/backend/internal/store"
 )
 
-// 一套完整的后端：临时 SQLite + 迁移 + 种子 + mock 判题（不启动 worker，
+// 一套完整的后端：临时 SQLite + 迁移 + 种子 + 客户端判题（不启动 worker，
 // 提交只会落到 pending，不影响接口层的断言）。
 type testEnv struct {
 	srv   *gin.Engine
@@ -34,7 +34,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		DBPath:        filepath.Join(dir, "oj.db"),
 		JWTSecret:     "test-secret",
 		TokenTTL:      24 * 60 * 60 * 1e9,
-		JudgeMode:     "mock",
+		JudgeMode:     "client",
 		CPPCompiler:   "g++",
 		Sandbox:       "off",
 		UploadDir:     filepath.Join(dir, "uploads"),

@@ -317,7 +317,7 @@ export interface SelfCheckStep {
 }
 
 export interface SelfCheckResult {
-  mode: 'mock' | 'native' | 'gojudge'
+  mode: 'client' | 'native' | 'gojudge'
   ok: boolean
   steps: SelfCheckStep[]
   spentMs: number
@@ -326,7 +326,7 @@ export interface SelfCheckResult {
 
 export interface JudgeHealth {
   online: boolean
-  mode: 'mock' | 'native' | 'gojudge'
+  mode: 'client' | 'native' | 'gojudge'
   version: string
   workers: number
   running: number

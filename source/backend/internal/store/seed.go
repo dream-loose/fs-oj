@@ -376,7 +376,6 @@ int main(int argc, char** argv) {
 		{"欢迎来到 FS OJ", "题库、评测、比赛、讨论、训练题单都能直接用了。提交后到「评测记录」可以看每个测试点的结果。", "info", 1},
 		{"初始数据说明", "首次启动会写入几道入门题、1 场比赛，以及唯一的超级管理员账号 FSOJ。数据只有 data/oj.db 一个文件，删掉即重置。", "tip", 0},
 		{"外观可以自己换", "头像 → 账号设置 → 外观：8 个预设主色 + 任意取色，还能上传自己的背景图，只存在本机浏览器里。", "info", 0},
-		{"判题目前是演示模式", "未接 go-judge 时用 mock 判题跑通全链路；接好 go-judge 后设 OJ_JUDGE=gojudge 即为真实评测。", "warn", 0},
 	}
 	for _, x := range announcements {
 		if _, err := db.Exec(`INSERT INTO announcements(title, content, level, is_pinned, is_visible, author_id, created_at, updated_at)

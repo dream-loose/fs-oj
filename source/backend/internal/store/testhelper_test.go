@@ -11,7 +11,7 @@ func testConfig() *config.Config {
 	return &config.Config{
 		DBPath:        filepath.Join("testdata", "unused.db"),
 		JWTSecret:     "test-secret",
-		JudgeMode:     "mock",
+		JudgeMode:     "client",
 		CPPCompiler:   "g++",
 		MaxCodeBytes:  64000,
 		CompileTimeMs: 10000,

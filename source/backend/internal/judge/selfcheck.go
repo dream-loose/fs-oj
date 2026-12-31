@@ -42,13 +42,6 @@ func SelfCheck(ctx context.Context, mode, gojudgeURL, compiler, sandbox string) 
 
 	add(step("判题模式", "info", fmt.Sprintf("%s（%s/%s）", mode, runtime.GOOS, runtime.GOARCH)))
 
-	if mode == "mock" {
-		add(step("编译与运行", "skip", "mock 模式是假判题：不编译、不跑测试点，直接给结果。想真判题请用 start-oj.cmd（native）"))
-		res.OK = true
-		res.Spent = int(time.Since(begin).Milliseconds())
-		return res
-	}
-
 	// 1) 编译器本身：先看能不能找到，再看能不能跑出版本号
 	if mode == "native" {
 		cc := compiler

@@ -12,7 +12,7 @@ type CaseRun struct {
 	Stderr   string
 }
 
-// Client 抽象的判题后端：mock 用于本地无沙箱时跑通流程，gojudge 走真实沙箱。
+// Client 抽象的判题后端：client 交给学生机器上的判题节点，native 在本机编译运行，gojudge 走真实沙箱。
 type Client interface {
 	// Compile 编译源码；message 非空表示编译错误（CE），artifact 是后续运行用的产物标识
 	Compile(ctx context.Context, lang, code string) (artifact string, message string, err error)
@@ -44,5 +44,5 @@ func NewClient(ctx context.Context, mode, baseURL, compiler, sandboxMode string)
 		}
 		return c
 	}
-	return &MockClient{}
+	return nodeStubClient{}
 }

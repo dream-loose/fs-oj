@@ -1,6 +1,6 @@
 # FS OJ · 后端（Golang + Gin + SQLite）
 
-本地自用在线评测平台的后端，配套仓库里的 Vue3 前端。单文件 SQLite 存储、启动自动建表并写入演示数据、无 Redis / 无消息队列（`submissions` 表里的 `pending` 行就是队列），判题抽象成 `judge.Client` 接口，可在 `mock` 与真 `go-judge` 之间切换。
+本地自用在线评测平台的后端，配套仓库里的 Vue3 前端。单文件 SQLite 存储、启动自动建表并写入演示数据、无 Redis / 无消息队列（`submissions` 表里的 `pending` 行就是队列），判题抽象成 `judge.Client` 接口，可在 `client`（学生机判题节点）、`native`（本机编译运行）与真 `go-judge` 之间切换。
 
 ## 1. 目录结构
 
@@ -21,7 +21,7 @@ backend/
 │   │   ├── client.go            # Client 接口 + 判题任务类型
 │   │   ├── engine.go            # 队列 worker：认领 pending → 判题 → 写回结果
 │   │   ├── gojudge.go           # go-judge 实现（编译、逐点、SPJ、释放文件）
-│   │   ├── mock.go              # 无沙箱时的本地模拟判题
+│   │   ├── native.go            # 本机编译运行（无沙箱，仅限自己一台机器）
 │   │   ├── compare.go           # 默认比对（忽略行尾空白）
 │   │   └── cpu_unix.go / cpu_other.go  # 评测机 CPU 占用（build tag 隔离）
 │   └── api/                     # 一层一组路由
@@ -48,7 +48,7 @@ bin\oj-backend.exe
 [db] 首次启动，写入初始数据（超级管理员 FSOJ / FSOJ2026，登录后请立刻改密码）
 [api] 监听 http://127.0.0.1:8080
 [api] 接口前缀 /api/v1
-[judge] 模式=mock，并发=2
+[judge] 模式=client，并发=2
 ```
 
 数据库文件在 `data\oj.db`，删掉它再启动就会重建一套干净的演示数据。
@@ -94,7 +94,7 @@ rating、报名、通知等数据；已有 `FSOJ` 时只保证它仍是超级管
 | `OJ_DB` | `./data/oj.db` | SQLite 文件路径 |
 | `OJ_JWT_SECRET` | 开发默认值 | 生产自用建议改掉 |
 | `OJ_TOKEN_DAYS` | `7` | Token 有效期（天） |
-| `OJ_JUDGE_MODE` | `mock` | `mock` 或 `gojudge` |
+| `OJ_JUDGE_MODE` | `client` | `client` / `native` / `gojudge` |
 | `OJ_GOJUDGE_URL` | `http://127.0.0.1:5050` | go-judge 服务地址 |
 | `OJ_CPP_COMPILER` | `g++` | 编译 C++ 的可执行文件名 |
 | `OJ_WORKERS` | `2` | 判题并发数 |
@@ -131,9 +131,8 @@ rating、报名、通知等数据；已有 `FSOJ` 时只保证它仍是超级管
 POST /submissions
    └─ 校验题目可见 / 比赛时间 / 比赛报名 → 写 submissions(status=pending)
         └─ worker（每 400ms 认领一条，UPDATE ... RETURNING 保证不重复）
-             ├─ mock：按语言与代码特征给出 verdict（无 #include / 无 main → CE，其余 AC），
-             │        时间内存按 hash 抖动，用来验证「提交 → 结果 → 统计」全链路
-             └─ gojudge：POST /run 编译 → 逐点 POST /run 运行（copyIn 代码 + 输入）
+             ├─ client：把源码与测试点输入下发到判题节点，节点回传输出，服务端比对答案
+             └─ gojudge / native：编译 → 逐点运行 → 比对（或 SPJ）→ 释放产物
                           → 比对（或 SPJ）→ DELETE /file/{id} 释放
              └─ 写 submission_cases + 汇总 submissions(verdict/score/time/memory)
                 → 聚合重算 problem.accept_count、users.solved_count、user_problem_status
@@ -232,7 +231,7 @@ SPJ：题目表里 `checker_lang` + `checker_source` 存检查器源码（C++）
 
 ## 7. 已知限制
 
-- `mock` 模式不做真实编译与运行，只用于验证「提交 → 判题 → 结果 → 统计」链路；真实评测需 `OJ_JUDGE_MODE=gojudge`。
+- `native` 模式在服务端本机编译运行、没有沙箱，只适合自己一个人的机器；多人使用请用 `client` 或 `gojudge`。
 - 只实现了 C++17 一种语言的编译模板（`g++ -O2 -std=gnu++17`），加语言在 `judge/gojudge.go` 的编译命令表里扩展。
 - 单机自用定位：无水平扩展、无 Redis、无对象存储；并发靠 `OJ_WORKERS`。
 - 默认开发 JWT 密钥写在代码里，仅适合 `127.0.0.1` 自用。

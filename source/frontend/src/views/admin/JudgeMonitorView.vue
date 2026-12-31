@@ -44,7 +44,7 @@ async function load() {
   }
 }
 
-const mode = computed(() => health.value?.mode || (health.value?.version?.startsWith('native') ? 'native' : 'mock'))
+const mode = computed(() => health.value?.mode || (health.value?.version?.startsWith('native') ? 'native' : 'client'))
 
 // 限制参数按当前模式展示，别把 go-judge 的沙箱能力安到 native 头上
 const limits = computed(() => {
@@ -73,15 +73,15 @@ const limits = computed(() => {
     ]
   }
   return [
-    { key: '判题方式', value: 'mock：不编译不运行，随机给结果' },
-    { key: 'CPU / 内存', value: '不生效' },
-    { key: '输出上限', value: '不生效' },
-    { key: '说明', value: '只用来跑通页面与数据流，切 native 或 gojudge 才有真实评测' }
+    { key: '判题方式', value: '客户端判题：下发源码与测试输入，节点回传输出，服务端比对答案' },
+    { key: 'CPU / 内存', value: '由判题节点所在机器限制' },
+    { key: '沙箱', value: '由节点自己负责，标准答案始终留在服务器' },
+    { key: '说明', value: '学生机器上的 oj-judge-node 领任务；没有节点在线时任务会排队等' }
   ]
 })
 
 const modeLabel = computed(
-  () => ({ mock: 'mock 演示', native: 'native 本机', gojudge: 'go-judge 沙箱' } as Record<string, string>)[mode.value] || mode.value
+  () => ({ client: '客户端判题', native: 'native 本机', gojudge: 'go-judge 沙箱' } as Record<string, string>)[mode.value] || mode.value
 )
 
 onMounted(load)
@@ -94,7 +94,7 @@ onMounted(load)
         <h2 class="section-title">评测机状态</h2>
         <p class="text-xs text-ink-400 mt-1">
           判题机连通性、队列与资源占用 · 当前模式
-          <span class="chip ml-1 !py-0 !px-1.5 !text-[11px]" :class="mode === 'mock' ? '!bg-ink-100 !text-ink-500' : '!bg-brand-50 !text-brand-700'">{{ modeLabel }}</span>
+          <span class="chip ml-1 !py-0 !px-1.5 !text-[11px]" :class="'!bg-brand-50 !text-brand-700'">{{ modeLabel }}</span>
         </p>
       </div>
       <button class="btn btn-ghost btn-sm" @click="load">刷新</button>
@@ -167,7 +167,7 @@ onMounted(load)
       <div class="grid lg:grid-cols-2 gap-4">
         <div class="card overflow-hidden">
           <div class="px-5 py-3.5 border-b border-ink-100">
-            <h3 class="text-sm font-medium text-ink-700">{{ mode === 'mock' ? '判题参数' : '限制参数' }}</h3>
+            <h3 class="text-sm font-medium text-ink-700">{{ mode === 'client' ? '判题方式' : '限制参数' }}</h3>
           </div>
           <table class="table-base">
             <tbody>

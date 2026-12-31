@@ -757,8 +757,8 @@ export const contestProblems: Record<number, { problemId: number; alias: string;
 
 export const judgeState = {
   online: true,
-  mode: 'mock' as 'mock' | 'native' | 'gojudge',
-  version: 'mock 演示判题',
+  mode: 'client' as 'client' | 'native' | 'gojudge',
+  version: '客户端判题（演示数据）',
   workers: 4,
   running: 1,
   queueLength: 2,

@@ -52,7 +52,6 @@ func main() {
 			log.Printf("[judge]   Windows：双击「安装编译器.cmd」会自动下载 w64devkit 到 toolchain 目录；")
 			log.Printf("[judge]   也可以自己装 MinGW-w64 后把 bin 加进 PATH，或设置 OJ_CPP_COMPILER 指向 g++.exe")
 			log.Printf("[judge]   Linux：sudo apt install g++")
-			log.Printf("[judge]   只想先看界面：把判题模式改成 mock（假判题，不编译不跑测试点）")
 		}
 	}
 

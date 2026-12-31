@@ -239,11 +239,8 @@ func (e *Engine) process(ctx context.Context, subID int64) {
 						caseScore = caseBase
 					}
 				}
-			case e.cfg.JudgeMode != "mock":
-				verdict = Compare(run.Stdout, c.expected)
 			default:
-				// mock 模式不做文本比对，只验证链路
-				verdict = "AC"
+				verdict = Compare(run.Stdout, c.expected)
 			}
 			if verdict == "AC" && caseScore == 0 {
 				caseScore = caseBase
