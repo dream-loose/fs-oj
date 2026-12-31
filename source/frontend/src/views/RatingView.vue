@@ -72,7 +72,7 @@ function ratingColor(r: number) {
     </PageHeader>
 
     <div class="card overflow-hidden">
-      <DataTable :columns="columns" :rows="list">
+      <DataTable :columns="columns" :rows="list" :row-to="(r: any) => '/u/' + r.username">
         <template #cell-rank="{ row }">
           <span class="text-ink-400">{{ row.rank }}</span>
         </template>

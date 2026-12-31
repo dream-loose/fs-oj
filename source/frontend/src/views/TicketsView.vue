@@ -217,9 +217,14 @@ const actionText: Record<string, string> = {
       </EmptyState>
 
       <ul v-else class="divide-y divide-ink-100">
-        <li v-for="t in filtered" :key="t.id" class="px-4 py-3.5 hover:bg-brand-50/40 transition-colors duration-150">
+        <li
+          v-for="t in filtered"
+          :key="t.id"
+          class="px-4 py-3.5 hover:bg-brand-50/40 transition-colors duration-150 cursor-pointer"
+          @click="expanded = expanded === t.id ? null : t.id"
+        >
           <div class="flex items-start gap-3">
-            <div class="min-w-0 flex-1 cursor-pointer" @click="expanded = expanded === t.id ? null : t.id">
+            <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="badge badge-gray">{{ kindName[t.kind] }}</span>
                 <span class="badge badge-gray">{{ catName[t.category] || t.category }}</span>
@@ -242,7 +247,7 @@ const actionText: Record<string, string> = {
               </div>
             </div>
 
-            <button v-if="t.status === 'pending'" class="btn btn-ghost btn-sm shrink-0" @click="withdraw(t)">撤回</button>
+            <button v-if="t.status === 'pending'" class="btn btn-ghost btn-sm shrink-0" @click.stop="withdraw(t)">撤回</button>
           </div>
 
           <div v-if="expanded === t.id" class="mt-3 border-t border-ink-100 pt-3 space-y-2.5">

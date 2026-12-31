@@ -169,16 +169,16 @@ const rankTone = (i: number) =>
       <!-- 公告 -->
       <SectionCard title="本站公告" icon="bell" span="col-span-12 lg:col-span-4" flush>
         <ul v-if="announcements.length" class="divide-y divide-ink-100">
-          <li v-for="a in announcements" :key="a.id" class="px-4 py-3 flex gap-2.5">
-            <span class="mt-[7px] w-1.5 h-1.5 rounded-full shrink-0" :class="levelDot[a.level] || 'bg-ink-300'"></span>
-            <div class="min-w-0">
-              <router-link :to="`/announcements/${a.id}`" class="item-title hover:text-brand-700 block truncate">
-                <span v-if="a.isPinned" class="chip chip-accent !px-1.5 mr-1 align-middle">置顶</span>{{ a.title }}
-              </router-link>
-              <router-link :to="`/announcements/${a.id}`" class="block text-[12px] leading-5 text-ink-500 hover:text-ink-700 line-clamp-2 mt-0.5">
-                {{ plainText(a.content, 90) }}
-              </router-link>
-            </div>
+          <li v-for="a in announcements" :key="a.id" class="transition-colors duration-150 hover:bg-brand-50/40">
+            <router-link :to="`/announcements/${a.id}`" class="px-4 py-3 flex gap-2.5">
+              <span class="mt-[7px] w-1.5 h-1.5 rounded-full shrink-0" :class="levelDot[a.level] || 'bg-ink-300'"></span>
+              <div class="min-w-0">
+                <span class="item-title block truncate">
+                  <span v-if="a.isPinned" class="chip chip-accent !px-1.5 mr-1 align-middle">置顶</span>{{ a.title }}
+                </span>
+                <span class="block text-[12px] leading-5 text-ink-500 line-clamp-2 mt-0.5">{{ plainText(a.content, 90) }}</span>
+              </div>
+            </router-link>
           </li>
         </ul>
         <EmptyState v-else icon="bell" title="暂无公告" compact />
@@ -243,34 +243,36 @@ const rankTone = (i: number) =>
           <EmptyState icon="chat" title="还没有帖子" compact />
         </div>
         <ul v-else class="divide-y divide-ink-100">
-          <li v-for="d in discussions" :key="d.id" class="px-4 py-3 hover:bg-brand-50/40 transition-colors duration-150">
-            <div class="flex items-start gap-2.5">
-              <span class="w-8 h-8 shrink-0 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[12px] font-semibold overflow-hidden">
-                <img v-if="d.authorAvatar" :src="d.authorAvatar" alt="" class="w-full h-full object-cover" />
-                <span v-else>{{ (d.authorName || 'U').slice(0, 1) }}</span>
-              </span>
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <span v-if="d.isPinned" class="chip chip-accent !px-1.5">置顶</span>
-                  <router-link :to="`/discuss/${d.id}`" class="item-title truncate hover:text-brand-700">{{ d.title }}</router-link>
-                  <button
-                    v-if="auth.isAdmin"
-                    class="ml-auto shrink-0 text-[12px] px-1.5 py-0.5 rounded-lg transition-colors"
-                    :class="d.isPinned ? 'text-ink-500 hover:text-rose-600' : 'text-ink-400 hover:text-accent-700'"
-                    :title="d.isPinned ? '取消置顶' : '置顶（当公告用）'"
-                    @click.stop="togglePin(d)"
-                  >
-                    {{ d.isPinned ? '取消置顶' : '置顶' }}
-                  </button>
-                </div>
-                <div class="mt-1 flex items-center gap-2 text-[12px] text-ink-400">
-                  <span class="chip" :class="d.type === 'solution' ? 'chip-brand' : ''">{{ d.type === 'solution' ? '题解' : '讨论' }}</span>
-                  <span v-if="d.problemDisplayId" class="num text-brand-700">{{ d.problemDisplayId }}</span>
-                  <span class="truncate">{{ d.authorName }} · {{ fromNow(d.createdAt) }}</span>
-                  <span class="ml-auto shrink-0 num">{{ d.commentCount }} 回复</span>
+          <li v-for="d in discussions" :key="d.id" class="transition-colors duration-150 hover:bg-brand-50/40">
+            <router-link :to="`/discuss/${d.id}`" class="block px-4 py-3">
+              <div class="flex items-start gap-2.5">
+                <span class="w-8 h-8 shrink-0 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[12px] font-semibold overflow-hidden">
+                  <img v-if="d.authorAvatar" :src="d.authorAvatar" alt="" class="w-full h-full object-cover" />
+                  <span v-else>{{ (d.authorName || 'U').slice(0, 1) }}</span>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span v-if="d.isPinned" class="chip chip-accent !px-1.5">置顶</span>
+                    <span class="item-title truncate">{{ d.title }}</span>
+                    <button
+                      v-if="auth.isAdmin"
+                      class="ml-auto shrink-0 text-[12px] px-1.5 py-0.5 rounded-lg transition-colors"
+                      :class="d.isPinned ? 'text-ink-500 hover:text-rose-600' : 'text-ink-400 hover:text-accent-700'"
+                      :title="d.isPinned ? '取消置顶' : '置顶（当公告用）'"
+                      @click.stop.prevent="togglePin(d)"
+                    >
+                      {{ d.isPinned ? '取消置顶' : '置顶' }}
+                    </button>
+                  </div>
+                  <div class="mt-1 flex items-center gap-2 text-[12px] text-ink-400">
+                    <span class="chip" :class="d.type === 'solution' ? 'chip-brand' : ''">{{ d.type === 'solution' ? '题解' : '讨论' }}</span>
+                    <span v-if="d.problemDisplayId" class="num text-brand-700">{{ d.problemDisplayId }}</span>
+                    <span class="truncate">{{ d.authorName }} · {{ fromNow(d.createdAt) }}</span>
+                    <span class="ml-auto shrink-0 num">{{ d.commentCount }} 回复</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            </router-link>
           </li>
         </ul>
       </SectionCard>
@@ -284,12 +286,12 @@ const rankTone = (i: number) =>
           <EmptyState icon="trending" title="暂无数据" compact />
         </div>
         <ul v-else class="divide-y divide-ink-100">
-          <li v-for="(u, i) in rank.slice(0, 8)" :key="u.username" class="px-4 py-2.5 flex items-center gap-2.5">
-            <span class="w-6 h-6 shrink-0 grid place-items-center rounded-lg text-[12px] font-bold num" :class="rankTone(i)">{{ i + 1 }}</span>
-            <router-link :to="`/u/${u.username}`" class="truncate text-[13px] font-medium text-ink-700 hover:text-brand-700">
-              {{ u.nickname || u.username }}
+          <li v-for="(u, i) in rank.slice(0, 8)" :key="u.username" class="transition-colors duration-150 hover:bg-brand-50/40">
+            <router-link :to="`/u/${u.username}`" class="flex items-center gap-2.5 px-4 py-2.5">
+              <span class="w-6 h-6 shrink-0 grid place-items-center rounded-lg text-[12px] font-bold num" :class="rankTone(i)">{{ i + 1 }}</span>
+              <span class="truncate text-[13px] font-medium text-ink-700">{{ u.nickname || u.username }}</span>
+              <span class="ml-auto text-[12px] text-ink-400 num shrink-0">{{ u.solvedCount ?? u.acceptCount ?? 0 }} 题</span>
             </router-link>
-            <span class="ml-auto text-[12px] text-ink-400 num shrink-0">{{ u.solvedCount ?? u.acceptCount ?? 0 }} 题</span>
           </li>
         </ul>
       </SectionCard>

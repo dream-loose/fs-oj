@@ -157,7 +157,7 @@ problemApi.list({ pageSize: 100 }).then((res) => (problems.value = res.list))
     </div>
 
     <div class="card mt-3 overflow-hidden">
-      <DataTable :columns="columns" :rows="list">
+      <DataTable :columns="columns" :rows="list" :row-to="(r: any) => '/submissions/' + r.id">
         <template #cell-id="{ row }">
           <router-link :to="`/submissions/${row.id}`" class="text-[12px] text-ink-400 hover:text-brand-700">#{{ row.id }}</router-link>
         </template>

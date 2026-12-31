@@ -386,7 +386,7 @@ const recordColumns = [
 
           <!-- 提交记录 -->
           <div v-else>
-            <DataTable :columns="recordColumns" :rows="mySubmissions">
+            <DataTable :columns="recordColumns" :rows="mySubmissions" :row-to="(r: any) => '/submissions/' + r.id">
               <template #cell-verdict="{ row }">
                 <router-link :to="'/submissions/' + row.id"><VerdictBadge :verdict="row.verdict" size="sm" /></router-link>
               </template>

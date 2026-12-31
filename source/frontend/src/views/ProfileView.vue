@@ -204,7 +204,7 @@ watch(
             </router-link>
           </template>
 
-          <DataTable v-if="stats?.recent?.length" :columns="recentColumns" :rows="stats.recent" row-key="id">
+          <DataTable v-if="stats?.recent?.length" :columns="recentColumns" :rows="stats.recent" row-key="id" :row-to="(r: any) => '/submissions/' + r.id">
             <template #cell-verdict="{ row }">
               <router-link :to="`/submissions/${row.id}`"><VerdictBadge :verdict="row.verdict" size="sm" /></router-link>
             </template>
@@ -247,7 +247,7 @@ watch(
             <span class="panel-extra num">{{ favorites.length }} 道</span>
           </template>
 
-          <DataTable v-if="favorites.length" :columns="favColumns" :rows="favorites">
+          <DataTable v-if="favorites.length" :columns="favColumns" :rows="favorites" :row-to="(r: any) => '/problems/' + r.displayId">
             <template #cell-displayId="{ row }">
               <router-link :to="`/problems/${row.displayId}`" class="num text-ink-500 hover:text-brand-700">{{ row.displayId }}</router-link>
             </template>

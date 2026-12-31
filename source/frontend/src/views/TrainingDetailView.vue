@@ -101,7 +101,7 @@ const itemColumns = [
               · 这个题单只在「{{ list.teamName || '本团队' }}」内部可见
             </span>
           </div>
-          <DataTable :columns="itemColumns" :rows="items" row-key="id">
+          <DataTable :columns="itemColumns" :rows="items" row-key="id" :row-to="(r: any) => '/problems/' + r.displayId">
             <template #cell-index="{ index }">
               <span class="text-ink-400">{{ index + 1 }}</span>
             </template>

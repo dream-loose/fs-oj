@@ -167,7 +167,7 @@ const problemColumns = [
               <span class="panel-title">赛题</span>
               <router-link :to="'/submissions?contestId=' + contest.id" class="link text-[12px]">本场评测记录 →</router-link>
             </div>
-            <DataTable :columns="problemColumns" :rows="contest.problems || []" row-key="problemId">
+            <DataTable :columns="problemColumns" :rows="contest.problems || []" row-key="problemId" :row-to="(r: any) => '/problems/' + r.displayId">
               <template #cell-title="{ row }">
                 <router-link :to="'/problems/' + row.displayId" class="item-title hover:text-brand-700">
                   <span class="num text-[12px] text-ink-400 mr-1.5">{{ row.displayId }}</span>{{ row.title }}

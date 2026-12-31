@@ -151,7 +151,7 @@ onMounted(load)
         <span class="num text-[12px] text-ink-400">{{ list.length }} 题</span>
       </template>
 
-      <DataTable v-if="list.length" :columns="problemColumns" :rows="list">
+      <DataTable v-if="list.length" :columns="problemColumns" :rows="list" :row-to="(r: any) => '/problems/' + r.displayId">
         <template #cell-displayId="{ row }">
           <router-link :to="`/problems/${row.displayId}`" class="num text-ink-500 hover:text-brand-700">{{ row.displayId }}</router-link>
         </template>

@@ -185,7 +185,7 @@ function statusDot(p: Problem) {
     </div>
 
     <div class="card mt-3 overflow-hidden">
-      <DataTable :columns="columns" :rows="list">
+      <DataTable :columns="columns" :rows="list" :row-to="(r: any) => '/problems/' + r.displayId">
         <template #cell-status="{ row }">
           <span class="inline-block w-2 h-2 rounded-full shrink-0" :class="statusDot(row).cls" :title="statusDot(row).title"></span>
         </template>
