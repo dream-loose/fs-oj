@@ -5,7 +5,7 @@ import { onBeforeUnmount, ref, type Ref } from 'vue'
  * 使用方式不变：列表项加 data-drag-row，手柄上绑 @pointerdown="down($event, i)"。
  *
  * 交互：
- * - 按下手柄立刻变主色（按住反馈），满 180ms 才真正进入拖动，避免误触；
+ * - 按下手柄立刻变主色（按住反馈），满 100ms 就进入拖动，按下过程中手柄外圈有进度环；
  * - 拖动时被拖行浮起跟手（白底 + 主色描边 + 阴影），原位置留出空槽；
  * - 悬停处画一条蓝色落位指示线，光标旁跟一个「放到第 N 位 · 松手保存」的胶囊；
  * - 松手才换位，换位后该行闪一下主色，再回调 onCommit(moved)。
@@ -25,8 +25,11 @@ export function useDragSort<T>(
   let targetIndex = -1
   let lineEl: HTMLDivElement | null = null
   let hintEl: HTMLDivElement | null = null
+  let ringEl: HTMLDivElement | null = null
+  let rafId: number | null = null
 
   const ACCENT = '#1e6fd9'
+  const HOLD_MS = 100
 
   function allRows(): HTMLElement[] {
     return Array.from(document.querySelectorAll<HTMLElement>(selector))
@@ -56,6 +59,42 @@ export function useDragSort<T>(
       hintEl = d
     }
     return hintEl
+  }
+
+  function showRing(handle: HTMLElement) {
+    hideRing()
+    const b = handle.getBoundingClientRect()
+    const size = Math.max(b.width, b.height) + 18
+    const d = document.createElement('div')
+    d.style.cssText =
+      'position:fixed;pointer-events:none;z-index:99999;border-radius:50%;' +
+      'left:' + (b.left + b.width / 2 - size / 2) + 'px;' +
+      'top:' + (b.top + b.height / 2 - size / 2) + 'px;' +
+      'width:' + size + 'px;height:' + size + 'px;' +
+      '-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));' +
+      'mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))'
+    document.body.appendChild(d)
+    ringEl = d
+    const t0 = performance.now()
+    const tick = () => {
+      if (!ringEl) return
+      const pr = Math.min(1, (performance.now() - t0) / HOLD_MS)
+      ringEl.style.background =
+        'conic-gradient(' + ACCENT + ' ' + pr * 360 + 'deg, rgba(30,111,217,.16) 0deg)'
+      rafId = pr < 1 ? window.requestAnimationFrame(tick) : null
+    }
+    rafId = window.requestAnimationFrame(tick)
+  }
+
+  function hideRing() {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId)
+      rafId = null
+    }
+    if (ringEl) {
+      ringEl.remove()
+      ringEl = null
+    }
   }
 
   function clearRow() {
@@ -95,6 +134,7 @@ export function useDragSort<T>(
     window.removeEventListener('pointercancel', onUp)
     clearRow()
     clearOverlay()
+    hideRing()
     document.body.style.userSelect = ''
     document.body.style.cursor = ''
     rowEl = null
@@ -151,6 +191,7 @@ export function useDragSort<T>(
     window.removeEventListener('pointercancel', onUp)
     clearRow()
     clearOverlay()
+    hideRing()
     document.body.style.userSelect = ''
     document.body.style.cursor = ''
     rowEl = null
@@ -185,6 +226,7 @@ export function useDragSort<T>(
     handleEl = handle
     handle.style.color = ACCENT
     handle.style.background = 'rgba(30,111,217,.10)'
+    showRing(handle)
     const pressedY = e.clientY
 
     timer = window.setTimeout(() => {
@@ -194,6 +236,7 @@ export function useDragSort<T>(
       dragIndex.value = i
       targetIndex = i
       startY = pressedY
+      hideRing()
       handle.style.cursor = 'grabbing'
       row.style.position = 'relative'
       row.style.zIndex = '40'
@@ -205,7 +248,7 @@ export function useDragSort<T>(
       window.addEventListener('pointermove', onMove)
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onUp)
-    }, 180)
+    }, HOLD_MS)
   }
 
   onBeforeUnmount(detach)
