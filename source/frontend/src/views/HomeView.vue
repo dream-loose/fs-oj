@@ -16,7 +16,6 @@ import AppIcon from '@/components/layout/AppIcon.vue'
 import { plainText } from '@/utils/markdown'
 import SectionCard from '@/components/common/SectionCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
-import CardGrid from '@/components/common/CardGrid.vue'
 
 const auth = useAuthStore()
 const ui = useUiStore()
@@ -137,7 +136,7 @@ const rankTone = (i: number) =>
             <EmptyState icon="trophy" title="还没有比赛" compact />
           </div>
           <div v-else class="p-3.5">
-            <CardGrid :min="340" gap="10px">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <router-link
                 v-for="c in nearContests"
                 :key="c.id"
@@ -156,7 +155,7 @@ const rankTone = (i: number) =>
                   <span class="truncate num">{{ fmtShortDate(c.startTime) }} → {{ fmtShortDate(c.endTime) }}</span>
                 </div>
               </router-link>
-            </CardGrid>
+            </div>
           </div>
         </SectionCard>
 
@@ -169,7 +168,7 @@ const rankTone = (i: number) =>
             <EmptyState icon="chat" title="还没有帖子" compact />
           </div>
           <div v-else class="p-3.5">
-            <CardGrid :min="300" gap="10px">
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
               <router-link
                 v-for="d in discussions"
                 :key="d.id"
@@ -204,7 +203,7 @@ const rankTone = (i: number) =>
                   </div>
                 </div>
               </router-link>
-            </CardGrid>
+            </div>
           </div>
         </SectionCard>
       </div>
