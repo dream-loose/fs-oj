@@ -282,9 +282,17 @@ func NewRouter(cfg *config.Config, db *sql.DB, engine *judge.Engine) *gin.Engine
 		// 只认 web 目录里的真实文件；其余一律给 index.html
 		rel := filepath.Join(webDir, filepath.Clean("/"+p))
 		if st, err := os.Stat(rel); err == nil && !st.IsDir() {
+			// 带 hash 的 assets 可以长期缓存；index.html 和图标之类每次都问一下服务器，
+			// 否则前端发新版后浏览器还拿旧入口，指到的旧 chunk 在新镜像里已经不存在了。
+			if strings.HasPrefix(p, "/assets/") {
+				c.Header("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				c.Header("Cache-Control", "no-cache")
+			}
 			http.ServeFile(c.Writer, c.Request, rel)
 			return
 		}
+		c.Header("Cache-Control", "no-cache")
 		http.ServeFile(c.Writer, c.Request, filepath.Join(webDir, "index.html"))
 	})
 
