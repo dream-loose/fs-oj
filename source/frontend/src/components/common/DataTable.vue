@@ -56,6 +56,6 @@ function cellClass(col: TableColumn) {
         </tr>
       </tbody>
     </table>
-    <slot name="empty" />
+    <slot v-if="!rows.length" name="empty" />
   </div>
 </template>
