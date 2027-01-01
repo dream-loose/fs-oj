@@ -73,8 +73,7 @@ func (a *API) attachTags(p *model.Problem) {
 	defer rows.Close()
 	for rows.Next() {
 		var t model.Tag
-		var cnt int
-		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color, &cnt); err == nil {
+		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color); err == nil {
 			p.Tags = append(p.Tags, t)
 		}
 	}
