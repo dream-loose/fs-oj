@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"path"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -211,43 +213,110 @@ type importResult struct {
 	Failed   []gin.H `json:"failed"`
 }
 
-func (a *API) adminImportProblems(c *gin.Context) {
-	fh, err := c.FormFile("file")
+// caseEntry 只记住测试点在压缩包里的位置，真正的内容等到写库时一个一个读，
+// 这样上 GB 的题库包也不会把内存撑爆（容器只有 512Mi）。
+type caseEntry struct {
+	key  string
+	name string
+	in   *zip.File
+	out  *zip.File
+}
+
+type problemBundle struct {
+	dir        string
+	metaEntry  *zip.File
+	checkerZip *zip.File
+	cases      []caseEntry
+}
+
+func readZipEntry(zf *zip.File) (string, error) {
+	rc, err := zf.Open()
 	if err != nil {
-		a.fail(c, 400, "请上传 zip 文件（表单字段名 file）")
-		return
+		return "", err
 	}
-	if fh.Size > 200<<20 {
-		a.fail(c, 400, "zip 太大（上限 200MB）")
-		return
+	defer rc.Close()
+	data, err := io.ReadAll(rc)
+	if err != nil {
+		return "", err
 	}
+	return string(data), nil
+}
+
+func (a *API) adminImportProblems(c *gin.Context) {
 	onConflict := c.DefaultQuery("onConflict", "rename")
 	if onConflict != "skip" {
 		onConflict = "rename"
 	}
-	f, err := fh.Open()
-	if err != nil {
-		a.fail(c, 400, "读取文件失败")
-		return
-	}
-	defer f.Close()
+	// 默认按站内规则自动发号（P10001 起顺延、删题补空缺），包里的题号只作参考
+	autoID := c.DefaultQuery("autoDisplayId", "1") != "0"
 
-	zr, err := zip.NewReader(f, fh.Size)
-	if err != nil {
-		a.fail(c, 400, "不是有效的 zip："+err.Error())
-		return
+	var zr *zip.Reader
+	var cleanup func()
+	if p := strings.TrimSpace(c.Query("path")); p != "" {
+		// 大包先放到数据目录（kubectl cp 等），再走这个分支，省掉一遍 HTTP 传输
+		root := filepath.Clean(filepath.Dir(a.cfg.DBPath))
+		clean := filepath.Clean(p)
+		if clean != root && !strings.HasPrefix(clean, root+string(os.PathSeparator)) {
+			a.fail(c, 400, "path 必须是数据目录（"+root+"）下的文件")
+			return
+		}
+		f, err := os.Open(clean)
+		if err != nil {
+			a.fail(c, 400, "打开 zip 失败："+err.Error())
+			return
+		}
+		st, err := f.Stat()
+		if err != nil || st.IsDir() {
+			f.Close()
+			a.fail(c, 400, "path 不是文件")
+			return
+		}
+		reader, err := zip.NewReader(f, st.Size())
+		if err != nil {
+			f.Close()
+			a.fail(c, 400, "不是有效的 zip："+err.Error())
+			return
+		}
+		zr = reader
+		cleanup = func() { f.Close() }
+	} else {
+		fh, err := c.FormFile("file")
+		if err != nil {
+			a.fail(c, 400, "请上传 zip（表单字段 file），或用 ?path= 指定服务器上的包")
+			return
+		}
+		if fh.Size > 512<<20 {
+			a.fail(c, 400, "超过 512MB 的包请先放到数据目录，再用 ?path= 导入")
+			return
+		}
+		f, err := fh.Open()
+		if err != nil {
+			a.fail(c, 400, "读取上传文件失败")
+			return
+		}
+		reader, err := zip.NewReader(f, fh.Size)
+		if err != nil {
+			f.Close()
+			a.fail(c, 400, "不是有效的 zip："+err.Error())
+			return
+		}
+		zr = reader
+		cleanup = func() { f.Close() }
 	}
+	defer cleanup()
 
-	// 按目录分组：problems/P1001/{meta.json,testdata,checker.cpp}
-	type bundle struct {
-		dir     string
-		meta    *archiveMeta
-		cases   map[string]*archiveCase
-		checker string
-	}
-	bundles := map[string]*bundle{}
+	// 第一遍只扫目录：把每道题的 meta / 测试点 / checker 登记下来，不读内容
+	bundles := map[string]*problemBundle{}
 	order := []string{}
-
+	getBundle := func(dir string) *problemBundle {
+		if b, ok := bundles[dir]; ok {
+			return b
+		}
+		b := &problemBundle{dir: dir}
+		bundles[dir] = b
+		order = append(order, dir)
+		return b
+	}
 	for _, zf := range zr.File {
 		if zf.FileInfo().IsDir() {
 			continue
@@ -258,67 +327,38 @@ func (a *API) adminImportProblems(c *gin.Context) {
 		}
 		dir := path.Dir(name)
 		base := path.Base(name)
-		// testdata 子目录归到题目目录，这样 .in/.out 能和 meta.json 落到同一个 bundle
 		if strings.EqualFold(path.Base(dir), "testdata") {
-			dir = path.Dir(dir)
+			dir = path.Dir(dir) // .in/.out 归到题目目录
 		}
-		if base == "meta.json" {
-			rc, err := zf.Open()
-			if err != nil {
-				continue
-			}
-			data, _ := io.ReadAll(rc)
-			rc.Close()
-			var m archiveMeta
-			if err := json.Unmarshal(data, &m); err != nil {
-				continue
-			}
-			if strings.TrimSpace(m.Title) == "" {
-				continue
-			}
-			if _, ok := bundles[dir]; !ok {
-				bundles[dir] = &bundle{dir: dir, cases: map[string]*archiveCase{}}
-				order = append(order, dir)
-			}
-			bundles[dir].meta = &m
-			continue
-		}
-		// 测试点与 checker 可能出现在 meta 之前，先建 bundle 占位
-		if !strings.HasPrefix(name, "problems/") && dir == "." {
-			continue
-		}
-		if _, ok := bundles[dir]; !ok {
-			bundles[dir] = &bundle{dir: dir, cases: map[string]*archiveCase{}}
-			order = append(order, dir)
-		}
-		b := bundles[dir]
 		ext := strings.ToLower(path.Ext(name))
-		if ext == ".in" || ext == ".out" || ext == ".ans" {
+		if base == "meta.json" {
+			b := getBundle(dir)
+			b.metaEntry = zf
+			continue
+		}
+		switch {
+		case ext == ".in" || ext == ".out" || ext == ".ans":
+			b := getBundle(dir)
 			key := strings.TrimSuffix(base, path.Ext(base))
-			cc, ok := b.cases[key]
-			if !ok {
-				cc = &archiveCase{Name: key + ".in / " + key + ".out"}
-				b.cases[key] = cc
+			idx := -1
+			for i := range b.cases {
+				if b.cases[i].key == key {
+					idx = i
+					break
+				}
 			}
-			rc, err := zf.Open()
-			if err != nil {
-				continue
+			if idx < 0 {
+				b.cases = append(b.cases, caseEntry{key: key, name: key + ".in / " + key + ".out"})
+				idx = len(b.cases) - 1
 			}
-			data, _ := io.ReadAll(rc)
-			rc.Close()
 			if ext == ".in" {
-				cc.Input = string(data)
+				b.cases[idx].in = zf
 			} else {
-				cc.Output = string(data)
+				b.cases[idx].out = zf
 			}
-		} else if base == "checker.cpp" || base == "checker.cc" || base == "checker.cxx" {
-			rc, err := zf.Open()
-			if err != nil {
-				continue
-			}
-			data, _ := io.ReadAll(rc)
-			rc.Close()
-			b.checker = string(data)
+		case base == "checker.cpp" || base == "checker.cc" || base == "checker.cxx":
+			b := getBundle(dir)
+			b.checkerZip = zf
 		}
 	}
 
@@ -330,49 +370,54 @@ func (a *API) adminImportProblems(c *gin.Context) {
 
 	for _, dir := range order {
 		b := bundles[dir]
-		if b.meta == nil {
+		if b.metaEntry == nil {
 			continue
 		}
-		m := b.meta
-		displayID := strings.TrimSpace(m.DisplayID)
-		if displayID == "" {
-			displayID = a.nextDisplayID("P")
+		raw, err := readZipEntry(b.metaEntry)
+		if err != nil {
+			res.Failed = append(res.Failed, gin.H{"dir": dir, "reason": "meta.json 读取失败"})
+			continue
+		}
+		var m archiveMeta
+		if err := json.Unmarshal([]byte(raw), &m); err != nil || strings.TrimSpace(m.Title) == "" {
+			res.Failed = append(res.Failed, gin.H{"dir": dir, "reason": "meta.json 不合法或没有标题"})
+			continue
 		}
 
-		var exists int
-		_ = a.db.QueryRow(`SELECT COUNT(*) FROM problems WHERE display_id = ?`, displayID).Scan(&exists)
+		originalID := strings.TrimSpace(m.DisplayID)
+		displayID := originalID
 		renamed := false
-		if exists > 0 {
-			if onConflict == "skip" {
-				res.Skipped = append(res.Skipped, gin.H{"displayId": displayID, "title": m.Title, "reason": "题号已存在"})
-				continue
-			}
+		if autoID {
 			displayID = a.nextDisplayID("P")
-			renamed = true
+			renamed = originalID != "" && originalID != displayID
+		} else {
+			if displayID == "" {
+				displayID = a.nextDisplayID("P")
+			}
+			var exists int
+			_ = a.db.QueryRow(`SELECT COUNT(*) FROM problems WHERE display_id = ?`, displayID).Scan(&exists)
+			if exists > 0 {
+				if onConflict == "skip" {
+					res.Skipped = append(res.Skipped, gin.H{"displayId": displayID, "title": m.Title, "reason": "题号已存在"})
+					continue
+				}
+				displayID = a.nextDisplayID("P")
+				renamed = true
+			}
 		}
 
-		cases := make([]archiveCase, 0, len(b.cases))
-		keys := make([]string, 0, len(b.cases))
-		for k := range b.cases {
-			keys = append(keys, k)
-		}
-		sort.Slice(keys, func(i, j int) bool {
-			ni, ei := strconv.Atoi(keys[i])
-			nj, ej := strconv.Atoi(keys[j])
+		// 测试点按文件名里的数字排序（1,2,...,10 而不是 1,10,2）
+		sort.SliceStable(b.cases, func(i, j int) bool {
+			ni, ei := strconv.Atoi(b.cases[i].key)
+			nj, ej := strconv.Atoi(b.cases[j].key)
 			if ei == nil && ej == nil {
 				return ni < nj
 			}
-			return keys[i] < keys[j]
+			return b.cases[i].key < b.cases[j].key
 		})
-		for _, k := range keys {
-			cc := b.cases[k]
-			if strings.TrimSpace(cc.Output) == "" && len(cc.Input) > 0 {
-				// 允许只给 .in（交互题 / 输出无关），输出留空
-			}
-			cases = append(cases, *cc)
-		}
-		if len(cases) == 0 && len(m.Cases) > 0 {
-			cases = m.Cases
+		caseCount := len(b.cases)
+		if caseCount == 0 && len(m.Cases) > 0 {
+			caseCount = len(m.Cases)
 		}
 
 		if m.TimeLimitMs <= 0 {
@@ -384,12 +429,16 @@ func (a *API) adminImportProblems(c *gin.Context) {
 		if m.Difficulty < 1 || m.Difficulty > 7 {
 			m.Difficulty = 1
 		}
-		judgeMode := "normal"
-		checkerLang := ""
-		checkerSource := strings.TrimSpace(b.checker)
+		checkerSource := ""
+		if b.checkerZip != nil {
+			checkerSource, _ = readZipEntry(b.checkerZip)
+		}
+		checkerSource = strings.TrimSpace(checkerSource)
 		if checkerSource == "" {
 			checkerSource = strings.TrimSpace(m.CheckerSource)
 		}
+		judgeMode := "normal"
+		checkerLang := ""
 		if m.JudgeMode == "spj" || checkerSource != "" {
 			judgeMode = "spj"
 			checkerLang = m.CheckerLang
@@ -412,7 +461,7 @@ func (a *API) adminImportProblems(c *gin.Context) {
 				submit_count, accept_count, is_public, created_at, updated_at)
 			VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,?,?,?)`,
 			displayID, strings.TrimSpace(m.Title), m.Difficulty, m.Description, m.InputFormat, m.OutputFormat, m.Hint,
-			string(samples), m.TimeLimitMs, m.MemoryLimitMb, judgeMode, checkerLang, checkerSource, len(cases), pub, now, now)
+			string(samples), m.TimeLimitMs, m.MemoryLimitMb, judgeMode, checkerLang, checkerSource, caseCount, pub, now, now)
 		if err != nil {
 			res.Failed = append(res.Failed, gin.H{"displayId": displayID, "title": m.Title, "reason": "写库失败：" + err.Error()})
 			continue
@@ -435,16 +484,66 @@ func (a *API) adminImportProblems(c *gin.Context) {
 			_, _ = a.db.Exec(`INSERT OR IGNORE INTO problem_tags(problem_id, tag_id) VALUES(?,?)`, pid, tid)
 		}
 
-		if len(cases) > 0 {
-			if _, err := a.storeTestdata(pid, archiveToTestPayload(cases)); err != nil {
-				res.Failed = append(res.Failed, gin.H{"displayId": displayID, "title": m.Title, "reason": "测试点写入失败：" + err.Error()})
+		if caseCount > 0 {
+			// 逐点写入：一次只把一个测试点读进内存，写完立刻释放
+			var version int
+			_ = a.db.QueryRow(`SELECT COALESCE(MAX(version), 0) + 1 FROM testdata_versions WHERE problem_id = ?`, pid).Scan(&version)
+			vr, err := a.db.Exec(`INSERT INTO testdata_versions(problem_id, version, case_count, checksum, created_at) VALUES(?,?,?,?,?)`,
+				pid, version, caseCount, fmt.Sprintf("import:%d", caseCount), store.Now())
+			if err != nil {
+				res.Failed = append(res.Failed, gin.H{"displayId": displayID, "title": m.Title, "reason": "测试点版本写入失败：" + err.Error()})
+				continue
+			}
+			vid, _ := vr.LastInsertId()
+			tx, err := a.db.Begin()
+			if err != nil {
+				res.Failed = append(res.Failed, gin.H{"displayId": displayID, "title": m.Title, "reason": "事务开启失败"})
+				continue
+			}
+			bad := ""
+			for i := 0; i < caseCount; i++ {
+				var name, in, out string
+				if len(b.cases) > 0 {
+					ce := b.cases[i]
+					name = ce.name
+					if ce.in != nil {
+						if s, err := readZipEntry(ce.in); err == nil {
+							in = s
+						} else {
+							bad = name + " 读取失败"
+						}
+					}
+					if ce.out != nil {
+						if s, err := readZipEntry(ce.out); err == nil {
+							out = s
+						} else if bad == "" {
+							bad = name + " 读取失败"
+						}
+					}
+				} else {
+					name = m.Cases[i].Name
+					in, out = m.Cases[i].Input, m.Cases[i].Output
+				}
+				if _, err := tx.Exec(`INSERT INTO testdata_cases(version_id, idx, name, input_data, output_data, input_size)
+					VALUES(?,?,?,?,?,?)`, vid, i+1, name, in, out, len(in)); err != nil {
+					bad = "测试点写入失败：" + err.Error()
+					break
+				}
+			}
+			if bad != "" {
+				_ = tx.Rollback()
+				res.Failed = append(res.Failed, gin.H{"displayId": displayID, "title": m.Title, "reason": bad})
+				continue
+			}
+			if err := tx.Commit(); err != nil {
+				res.Failed = append(res.Failed, gin.H{"displayId": displayID, "title": m.Title, "reason": "提交失败：" + err.Error()})
 				continue
 			}
 		}
 
 		res.Imported = append(res.Imported, gin.H{
-			"id": pid, "displayId": displayID, "title": m.Title, "caseCount": len(cases),
-			"renamed": renamed, "judgeMode": judgeMode,
+			"id": pid, "displayId": displayID, "originalId": originalID, "title": m.Title,
+			"caseCount": caseCount, "renamed": renamed, "judgeMode": judgeMode,
 		})
 	}
 
