@@ -50,7 +50,7 @@ const columns = [
   { key: 'displayId', label: '编号', width: '96px', mono: true },
   { key: 'title', label: '题目' },
   { key: 'difficulty', label: '难度', width: '104px' },
-  { key: 'tags', label: '标签', width: '220px' },
+  { key: 'tags', label: '标签', width: '236px' },
   { key: 'acceptRate', label: '通过率', width: '88px', align: 'right' as const, mono: true },
   { key: 'submitCount', label: '提交', width: '76px', align: 'right' as const, mono: true }
 ]
@@ -227,9 +227,9 @@ function statusDot(p: Problem) {
           <DifficultyBadge :value="row.difficulty" compact />
         </template>
         <template #cell-tags="{ row }">
-          <div class="flex flex-wrap gap-1">
-            <TagChip v-for="t in row.tags.slice(0, 2)" :key="t.id" :name="t.name" />
-            <span v-if="row.tags.length > 2" class="text-[11px] text-ink-400 self-center">+{{ row.tags.length - 2 }}</span>
+          <div class="flex flex-nowrap items-center gap-1 overflow-hidden">
+            <TagChip v-for="t in row.tags.slice(0, 2)" :key="t.id" :name="t.name" class="shrink-0" />
+            <span v-if="row.tags.length > 2" class="text-[11px] text-ink-400 shrink-0">+{{ row.tags.length - 2 }}</span>
           </div>
         </template>
         <template #cell-acceptRate="{ row }">
