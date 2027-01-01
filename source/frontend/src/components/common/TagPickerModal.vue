@@ -3,7 +3,7 @@
  * 标签选择弹窗：居中面板，按「算法 / 来源 / 时间」分类浏览，右上可搜全部标签，
  * 上方显示已选，底部确认后一次性回传，替代题库页那一长排标签云。
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import TagChip from './TagChip.vue'
 import type { Tag } from '@/types'
 
@@ -25,6 +25,10 @@ const activeTab = ref<Group>('algorithm')
 const keyword = ref('')
 const draft = ref<number[]>([])
 
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape' && props.open) close()
+}
+
 watch(
   () => props.open,
   (v) => {
@@ -32,9 +36,19 @@ watch(
       draft.value = [...props.selected]
       keyword.value = ''
       activeTab.value = 'algorithm'
+      document.addEventListener('keydown', onKey)
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
     }
   }
 )
+
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', onKey)
+  document.body.style.overflow = ''
+})
 
 /** 没有子分类字段，按名称规则把标签归到三档：纯年份算时间，比赛/来源关键词算来源，其余算算法 */
 function groupOf(name: string): Group {
