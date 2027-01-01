@@ -105,7 +105,8 @@ func (a *API) tagList(c *gin.Context) {
 	list := make([]model.Tag, 0, 32)
 	for rows.Next() {
 		var t model.Tag
-		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color); err == nil {
+		var cnt int
+		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color, &cnt); err == nil {
 			list = append(list, t)
 		}
 	}
