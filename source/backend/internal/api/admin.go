@@ -126,7 +126,7 @@ func (a *API) adminCreateProblem(c *gin.Context) {
 	if req.MemoryLimitMb <= 0 {
 		req.MemoryLimitMb = 256
 	}
-	if req.Difficulty < 1 || req.Difficulty > 7 {
+	if req.Difficulty < 1 || req.Difficulty > 8 {
 		req.Difficulty = 1
 	}
 	if req.JudgeMode != "spj" {
@@ -145,6 +145,46 @@ func (a *API) adminCreateProblem(c *gin.Context) {
 		return
 	}
 	a.ok(c, p)
+}
+
+// adminBatchDifficulty 批量改难度：题库按洛谷重新评定后一次性回写，
+// 只动 difficulty 一列，不碰题面、时限这些字段。
+func (a *API) adminBatchDifficulty(c *gin.Context) {
+	var req []struct {
+		ID         int64 `json:"id"`
+		Difficulty int   `json:"difficulty"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || len(req) == 0 {
+		a.fail(c, 400, "参数错误")
+		return
+	}
+	tx, err := a.db.Begin()
+	if err != nil {
+		a.fail(c, 500, "开启事务失败")
+		return
+	}
+	updated := 0
+	skipped := 0
+	for _, it := range req {
+		if it.ID <= 0 || it.Difficulty < 1 || it.Difficulty > 8 {
+			skipped++
+			continue
+		}
+		r, err := tx.Exec(`UPDATE problems SET difficulty = ?, updated_at = ? WHERE id = ?`,
+			it.Difficulty, store.Now(), it.ID)
+		if err != nil {
+			_ = tx.Rollback()
+			a.fail(c, 500, "更新失败："+err.Error())
+			return
+		}
+		n, _ := r.RowsAffected()
+		updated += int(n)
+	}
+	if err := tx.Commit(); err != nil {
+		a.fail(c, 500, "提交失败")
+		return
+	}
+	a.ok(c, gin.H{"updated": updated, "skipped": skipped})
 }
 
 func (a *API) adminUpdateProblem(c *gin.Context) {

@@ -199,6 +199,7 @@ func NewRouter(cfg *config.Config, db *sql.DB, engine *judge.Engine) *gin.Engine
 		admin.POST("/problems/:id/checker", a.adminUploadChecker)
 		admin.POST("/problems/:id/rejudge", a.adminRejudgeProblem)
 		admin.GET("/problems/export", a.adminExportProblems)
+		admin.POST("/problems/difficulty", a.adminBatchDifficulty)
 		admin.POST("/problems/import", a.adminImportProblems)
 		admin.POST("/submissions/:id/rejudge", a.adminRejudgeSubmission)
 

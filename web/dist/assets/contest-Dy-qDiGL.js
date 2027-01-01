@@ -1,0 +1,1 @@
+import{g as t,S as e}from"./index-4_ODQ3mh.js";const c={list:()=>t("/contests"),detail:s=>t(`/contests/${s}`),problems:s=>t(`/contests/${s}/problems`),register:s=>e(`/contests/${s}/register`),scoreboard:(s,o={})=>t(`/contests/${s}/scoreboard`,o),submissions:(s,o)=>t("/submissions",{contestId:s,...o})};export{c};

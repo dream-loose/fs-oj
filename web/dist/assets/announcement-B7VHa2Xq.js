@@ -1,1 +1,0 @@
-import{a5 as t,a4 as m,S as s,g as a}from"./index-NUtzaGVr.js";const i={list:(n=5)=>a("/announcements",{limit:n}),detail:n=>a(`/announcements/${n}`),adminList:()=>a("/admin/announcements"),create:n=>s("/admin/announcements",n),update:(n,e)=>m(`/admin/announcements/${n}`,e),remove:n=>t(`/admin/announcements/${n}`)};export{i as a};

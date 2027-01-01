@@ -199,7 +199,7 @@ func (a *API) insertProblem(req problemPayload, ownerTeamID, ownerUserID int64, 
 	if req.MemoryLimitMb <= 0 {
 		req.MemoryLimitMb = 256
 	}
-	if req.Difficulty < 1 || req.Difficulty > 7 {
+	if req.Difficulty < 1 || req.Difficulty > 8 {
 		req.Difficulty = 1
 	}
 	if req.JudgeMode != "spj" {

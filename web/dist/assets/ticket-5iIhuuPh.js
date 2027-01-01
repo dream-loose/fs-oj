@@ -1,1 +1,0 @@
-import{S as i,g as e}from"./index-NUtzaGVr.js";const a={mine:(t="")=>e("/tickets/mine",t?{status:t}:void 0),detail:t=>e(`/tickets/${t}`),create:t=>i("/tickets",t),close:t=>i(`/tickets/${t}/close`)},m={list:(t={})=>e("/admin/tickets",t),claim:t=>i(`/admin/tickets/${t}/claim`),handle:(t,c)=>i(`/admin/tickets/${t}/handle`,c)};export{m as a,a as t};

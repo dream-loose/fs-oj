@@ -253,8 +253,8 @@ func (a *API) userStats(c *gin.Context) {
 		Total      int `json:"total"`
 		Solved     int `json:"solved"`
 	}
-	byDifficulty := make([]diffRow, 0, 7)
-	for d := 1; d <= 7; d++ {
+	byDifficulty := make([]diffRow, 0, 8)
+	for d := 1; d <= 8; d++ {
 		var total, solved int
 		_ = a.db.QueryRow(`SELECT COUNT(*) FROM problems WHERE difficulty = ? AND is_public = 1`, d).Scan(&total)
 		_ = a.db.QueryRow(`SELECT COUNT(DISTINCT p.id) FROM problems p

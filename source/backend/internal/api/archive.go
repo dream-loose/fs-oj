@@ -426,7 +426,7 @@ func (a *API) adminImportProblems(c *gin.Context) {
 		if m.MemoryLimitMb <= 0 {
 			m.MemoryLimitMb = 256
 		}
-		if m.Difficulty < 1 || m.Difficulty > 7 {
+		if m.Difficulty < 1 || m.Difficulty > 8 {
 			m.Difficulty = 1
 		}
 		checkerSource := ""
