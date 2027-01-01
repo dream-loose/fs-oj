@@ -73,7 +73,8 @@ func (a *API) attachTags(p *model.Problem) {
 	defer rows.Close()
 	for rows.Next() {
 		var t model.Tag
-		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color); err == nil {
+		var cnt int
+		if err := rows.Scan(&t.ID, &t.Name, &t.Category, &t.Color, &cnt); err == nil {
 			p.Tags = append(p.Tags, t)
 		}
 	}
@@ -91,7 +92,10 @@ func (a *API) attachMyStatus(p *model.Problem, userID int64) {
 }
 
 func (a *API) tagList(c *gin.Context) {
-	rows, err := a.db.Query(`SELECT id, name, category, color FROM tags ORDER BY category, id`)
+	// 按热度排序：用得多的标签（动态规划、模拟……）排前面，年份这类冷门标签沉底
+	rows, err := a.db.Query(`SELECT t.id, t.name, t.category, t.color,
+			(SELECT COUNT(*) FROM problem_tags pt WHERE pt.tag_id = t.id) AS cnt
+		FROM tags t ORDER BY cnt DESC, t.id`)
 	if err != nil {
 		a.fail(c, 500, "读取标签失败")
 		return

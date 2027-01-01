@@ -1,0 +1,1 @@
+import{g as t,S as e}from"./index-NUtzaGVr.js";const r={list:s=>t("/problems",s),detail:s=>t(`/problems/${s}`),stats:s=>t(`/problems/${s}/stats`),tags:()=>t("/tags"),toggleFavorite:s=>e(`/problems/${s}/favorite`),myFavorites:s=>t("/users/me/favorites",s)};export{r as p};

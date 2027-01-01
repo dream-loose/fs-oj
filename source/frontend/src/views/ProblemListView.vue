@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { problemApi } from '@/api/problem'
 import DifficultyBadge from '@/components/common/DifficultyBadge.vue'
@@ -22,6 +22,15 @@ const auth = useAuthStore()
 const ui = useUiStore()
 
 const tags = ref<Tag[]>([])
+// 题库一多标签就上百个，默认只铺一排常用的，其余收起
+const TAG_LIMIT = 24
+const tagExpanded = ref(false)
+const visibleTags = computed(() => {
+  if (tagExpanded.value) return tags.value
+  const picked = tags.value.filter((t) => filters.tagIds.includes(t.id))
+  const rest = tags.value.filter((t) => !filters.tagIds.includes(t.id)).slice(0, Math.max(0, TAG_LIMIT - picked.length))
+  return [...picked, ...rest]
+})
 const list = ref<Problem[]>([])
 const total = ref(0)
 const loading = ref(true)
@@ -174,13 +183,20 @@ function statusDot(p: Problem) {
 
       <div v-if="tags.length" class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-ink-100">
         <TagChip
-          v-for="t in tags"
+          v-for="t in visibleTags"
           :key="t.id"
           :name="t.name"
           :active="filters.tagIds.includes(t.id)"
           clickable
           @click="toggleTag(t.id)"
         />
+        <button
+          v-if="tags.length > TAG_LIMIT"
+          class="text-[12px] text-brand-700 hover:underline px-1"
+          @click="tagExpanded = !tagExpanded"
+        >
+          {{ tagExpanded ? '收起标签' : `展开全部 ${tags.length} 个标签` }}
+        </button>
       </div>
     </div>
 
@@ -212,7 +228,8 @@ function statusDot(p: Problem) {
         </template>
         <template #cell-tags="{ row }">
           <div class="flex flex-wrap gap-1">
-            <TagChip v-for="t in row.tags" :key="t.id" :name="t.name" />
+            <TagChip v-for="t in row.tags.slice(0, 3)" :key="t.id" :name="t.name" />
+            <span v-if="row.tags.length > 3" class="text-[11px] text-ink-400 self-center">+{{ row.tags.length - 3 }}</span>
           </div>
         </template>
         <template #cell-acceptRate="{ row }">
