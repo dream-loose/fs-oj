@@ -12,6 +12,7 @@ import { useUiStore } from '@/stores/ui'
 import EmptyState from '@/components/common/EmptyState.vue'
 import DataTable from '@/components/common/DataTable.vue'
 import FilterBar from '@/components/common/FilterBar.vue'
+import TagPickerModal from '@/components/common/TagPickerModal.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import type { Problem, Tag } from '@/types'
@@ -22,15 +23,9 @@ const auth = useAuthStore()
 const ui = useUiStore()
 
 const tags = ref<Tag[]>([])
-// 题库一多标签就上百个，默认只铺一排常用的，其余收起
-const TAG_LIMIT = 24
-const tagExpanded = ref(false)
-const visibleTags = computed(() => {
-  if (tagExpanded.value) return tags.value
-  const picked = tags.value.filter((t) => filters.tagIds.includes(t.id))
-  const rest = tags.value.filter((t) => !filters.tagIds.includes(t.id)).slice(0, Math.max(0, TAG_LIMIT - picked.length))
-  return [...picked, ...rest]
-})
+// 标签上百个，不再在筛选区铺开，改成一个按钮弹窗里分类选
+const tagPickerOpen = ref(false)
+const pickedTags = computed(() => tags.value.filter((t) => filters.tagIds.includes(t.id)))
 const list = ref<Problem[]>([])
 const total = ref(0)
 const loading = ref(true)
@@ -112,6 +107,10 @@ function toggleTag(id: number) {
   pushQuery({ tagIds: next, page: 1 })
 }
 
+function applyTags(ids: number[]) {
+  pushQuery({ tagIds: ids, page: 1 })
+}
+
 function reset() {
   router.replace({ path: '/problems' })
 }
@@ -176,29 +175,42 @@ function statusDot(p: Problem) {
           <option value="attempted">尝试过</option>
           <option value="solved">已通过</option>
         </select>
+        <button
+          class="filter-field w-40 flex items-center justify-between gap-2 text-left"
+          :class="filters.tagIds.length ? '!border-brand-300 !text-brand-700' : ''"
+          @click="tagPickerOpen = true"
+        >
+          <span class="flex items-center gap-1.5 truncate">
+            <AppIcon name="filter" size="w-3.5 h-3.5 shrink-0" class="text-ink-400" />
+            <span class="truncate">{{ filters.tagIds.length ? `已选 ${filters.tagIds.length} 个标签` : '筛选标签' }}</span>
+          </span>
+          <AppIcon name="chevron-down" size="w-3.5 h-3.5 shrink-0" class="text-ink-400" />
+        </button>
         <template #extra>
           <button class="btn btn-primary btn-sm" @click="pushQuery({ keyword: filters.keyword, page: 1 })">搜索</button>
         </template>
       </FilterBar>
 
-      <div v-if="tags.length" class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-ink-100">
+      <div v-if="filters.tagIds.length" class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-ink-100">
+        <span class="text-[12px] text-ink-500">已选标签</span>
         <TagChip
-          v-for="t in visibleTags"
+          v-for="t in pickedTags"
           :key="t.id"
           :name="t.name"
-          :active="filters.tagIds.includes(t.id)"
+          active
           clickable
           @click="toggleTag(t.id)"
         />
-        <button
-          v-if="tags.length > TAG_LIMIT"
-          class="text-[12px] text-brand-700 hover:underline px-1"
-          @click="tagExpanded = !tagExpanded"
-        >
-          {{ tagExpanded ? '收起标签' : `展开全部 ${tags.length} 个标签` }}
-        </button>
+        <button class="text-[12px] text-brand-700 hover:underline px-1" @click="applyTags([])">清空</button>
       </div>
     </div>
+
+    <TagPickerModal
+      v-model:open="tagPickerOpen"
+      :tags="tags"
+      :selected="filters.tagIds"
+      @confirm="applyTags"
+    />
 
     <div class="card mt-3 overflow-hidden">
       <DataTable :columns="columns" :rows="list" :row-to="(r: any) => '/problems/' + r.displayId">
