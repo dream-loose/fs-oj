@@ -7,6 +7,7 @@ import TagChip from '@/components/common/TagChip.vue'
 import Pagination from '@/components/common/Pagination.vue'
 import { DIFFICULTIES } from '@/utils/difficulty'
 import { percent } from '@/utils/format'
+import { aggregateSelected, type TagUnit } from '@/utils/tagGroup'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
 import EmptyState from '@/components/common/EmptyState.vue'
@@ -25,7 +26,7 @@ const ui = useUiStore()
 const tags = ref<Tag[]>([])
 // 标签上百个，不再在筛选区铺开，改成一个按钮弹窗里分类选
 const tagPickerOpen = ref(false)
-const pickedTags = computed(() => tags.value.filter((t) => filters.tagIds.includes(t.id)))
+const pickedUnits = computed(() => aggregateSelected(tags.value, filters.tagIds))
 const list = ref<Problem[]>([])
 const total = ref(0)
 const loading = ref(true)
@@ -111,6 +112,11 @@ function applyTags(ids: number[]) {
   pushQuery({ tagIds: ids, page: 1 })
 }
 
+/** 点掉一个已选项：来源大类会连同组内所有标签一起去掉 */
+function removeUnit(u: TagUnit) {
+  applyTags(filters.tagIds.filter((id) => !u.tagIds.includes(id)))
+}
+
 function reset() {
   router.replace({ path: '/problems' })
 }
@@ -182,7 +188,7 @@ function statusDot(p: Problem) {
         >
           <span class="flex items-center gap-1.5 truncate">
             <AppIcon name="filter" size="w-3.5 h-3.5 shrink-0" class="text-ink-400" />
-            <span class="truncate">{{ filters.tagIds.length ? `已选 ${filters.tagIds.length} 个标签` : '筛选标签' }}</span>
+            <span class="truncate">{{ pickedUnits.length ? `已选 ${pickedUnits.length} 项` : '筛选标签' }}</span>
           </span>
           <AppIcon name="chevron-down" size="w-3.5 h-3.5 shrink-0" class="text-ink-400" />
         </button>
@@ -194,12 +200,12 @@ function statusDot(p: Problem) {
       <div v-if="filters.tagIds.length" class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-ink-100">
         <span class="text-[12px] text-ink-500">已选标签</span>
         <TagChip
-          v-for="t in pickedTags"
-          :key="t.id"
-          :name="t.name"
+          v-for="u in pickedUnits"
+          :key="u.key"
+          :name="u.label"
           active
           clickable
-          @click="toggleTag(t.id)"
+          @click="removeUnit(u)"
         />
         <button class="text-[12px] text-brand-700 hover:underline px-1" @click="applyTags([])">清空</button>
       </div>
