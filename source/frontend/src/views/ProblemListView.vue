@@ -228,8 +228,8 @@ function statusDot(p: Problem) {
         </template>
         <template #cell-tags="{ row }">
           <div class="flex flex-wrap gap-1">
-            <TagChip v-for="t in row.tags.slice(0, 3)" :key="t.id" :name="t.name" />
-            <span v-if="row.tags.length > 3" class="text-[11px] text-ink-400 self-center">+{{ row.tags.length - 3 }}</span>
+            <TagChip v-for="t in row.tags.slice(0, 2)" :key="t.id" :name="t.name" />
+            <span v-if="row.tags.length > 2" class="text-[11px] text-ink-400 self-center">+{{ row.tags.length - 2 }}</span>
           </div>
         </template>
         <template #cell-acceptRate="{ row }">
