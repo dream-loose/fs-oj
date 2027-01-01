@@ -11,7 +11,7 @@ export interface DifficultyMeta {
 
 /**
  * 难度色是语义色，不随主题色切换：
- * 入门粉 · 普及黄 · 普及/提高橙 · 省选蓝 · NOI 紫
+ * 入门粉 · 普及黄 · 普及/提高橙 · 省选蓝 · NOI 黑
  */
 export const DIFFICULTIES: DifficultyMeta[] = [
   { value: 1, name: '入门', color: '#d6336c', bg: '#fff0f5', border: '#fbcfe8' },
@@ -20,7 +20,7 @@ export const DIFFICULTIES: DifficultyMeta[] = [
   { value: 4, name: '普及+/提高', color: '#c2410c', bg: '#fff7ed', border: '#fed7aa' },
   { value: 5, name: '提高+/省选−', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
   { value: 6, name: '省选/NOI−', color: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
-  { value: 7, name: 'NOI/NOI+', color: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe' }
+  { value: 7, name: 'NOI/NOI+', color: '#111827', bg: '#f3f4f6', border: '#d1d5db' }
 ]
 
 export function difficultyMeta(value: number): DifficultyMeta {
