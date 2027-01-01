@@ -93,8 +93,8 @@ const LEVEL_CLASS = ['bg-ink-100', 'bg-brand-300', 'bg-brand-500', 'bg-brand-800
 const gridStyle = computed(() => ({
   gridTemplateColumns: `12px repeat(${COL_COUNT.value}, minmax(0, 1fr))`,
   gridTemplateRows: '14px repeat(7, auto)',
-  columnGap: '3px',
-  rowGap: '3px'
+  columnGap: '2px',
+  rowGap: '2px'
 }))
 
 const total = computed(() => props.days.reduce((s, d) => s + d.count, 0))
@@ -149,7 +149,7 @@ const hovered = ref<Cell | null>(null)
       <div
         v-for="(cell, idx) in cells"
         :key="cell.date"
-        class="w-full aspect-square rounded-[3px] transition-transform duration-150"
+        class="w-full aspect-square rounded-[2px] transition-transform duration-150"
         :class="[
           cell.future ? 'bg-transparent' : LEVEL_CLASS[level(cell.count)],
           !cell.future && cell.count ? 'cursor-pointer hover:scale-[1.25] hover:ring-1 hover:ring-ink-900/25' : ''
@@ -177,7 +177,7 @@ const hovered = ref<Cell | null>(null)
     </div>
 
     <!-- 汇总数字 -->
-    <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-3">
+    <div class="mt-3 grid grid-cols-2 gap-x-4 gap-y-3">
       <div>
         <p class="text-[12px] text-ink-400">近 {{ weeks }} 周提交</p>
         <p class="mt-0.5 text-[18px] leading-6 font-semibold text-ink-900 tabular-nums">{{ total }}</p>
