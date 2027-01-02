@@ -4,6 +4,8 @@ import (
 	"database/sql"
 	"net/http"
 	"strconv"
+	"sync"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -18,6 +20,11 @@ type API struct {
 	cfg     *config.Config
 	engine  *judge.Engine
 	limiter *rateLimiter
+
+	// 标签列表短缓存：多个页面都会拉 /tags，标签改动很少
+	tagMu    sync.Mutex
+	tagCache []model.Tag
+	tagAt    time.Time
 }
 
 func (a *API) respond(data any) gin.H {

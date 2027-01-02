@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { problemApi } from '@/api/problem'
 import { teamApi } from '@/api/team'
@@ -15,7 +15,7 @@ import DataTable from '@/components/common/DataTable.vue'
 import CardList from '@/components/common/CardList.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import AppIcon from '@/components/layout/AppIcon.vue'
-import CodeEditor from '@/components/editor/CodeEditor.vue'
+const CodeEditor = defineAsyncComponent(() => import('@/components/editor/CodeEditor.vue'))
 import { LANGUAGES } from '@/utils/verdict'
 import { fmtDate, fmtMemory, fmtTime, fromNow, percent } from '@/utils/format'
 import { useAuthStore } from '@/stores/auth'
@@ -61,7 +61,7 @@ const canEdit = computed(() => {
   const u = auth.user
   if (!p || !u) return false
   if (auth.isAdmin) return true
-  if (p.ownerTeamId) return myTeamRole.value === 'leader' || myTeamRole.value === 'admin'
+  if (p.ownerTeamId) return myTeamRole.value === 'owner' || myTeamRole.value === 'admin'
   return !!p.ownerUserId && p.ownerUserId === u.id
 })
 const editLink = computed(() => {
@@ -79,8 +79,10 @@ async function load(pid: string) {
   notFound.value = false
   lockMsg.value = ''
   try {
-    problem.value = await problemApi.detail(pid)
-    stats.value = await problemApi.stats(pid)
+    // 题面与统计并行请求，少一轮等待
+    const [p, s] = await Promise.all([problemApi.detail(pid), problemApi.stats(pid)])
+    problem.value = p
+    stats.value = s
     // /problems/1 这种用内部 id 进来的地址，统一换成题号（/problems/P1001）
     if (/^\d+$/.test(pid) && problem.value.displayId && problem.value.displayId !== pid) {
       router.replace(`/problems/${problem.value.displayId}`)
@@ -88,7 +90,7 @@ async function load(pid: string) {
     if (problem.value.ownerTeamId && auth.isLoggedIn) {
       try {
         const d: any = await teamApi.detail(problem.value.ownerTeamId)
-        myTeamRole.value = d?.myRole || ''
+        myTeamRole.value = d?.team?.myRole || ''
       } catch {
         myTeamRole.value = ''
       }

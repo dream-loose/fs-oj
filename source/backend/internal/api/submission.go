@@ -11,7 +11,7 @@ import (
 )
 
 // listSubmissions 列表与详情共用：按条件分页查提交，并批量补齐测试点结果
-func (a *API) listSubmissions(c *gin.Context, f map[string]any, page, pageSize int) ([]model.Submission, int) {
+func (a *API) listSubmissions(c *gin.Context, f map[string]any, page, pageSize int, withCode bool) ([]model.Submission, int) {
 	where := []string{"1=1"}
 	args := []any{}
 
@@ -48,9 +48,14 @@ func (a *API) listSubmissions(c *gin.Context, f map[string]any, page, pageSize i
 		return nil, 0
 	}
 
+	// 列表页不传源码正文：单条源码可达 64KB，一页 20 条要白白搬运上 MB 数据
+	sourceExpr := `''`
+	if withCode {
+		sourceExpr = `s.source_code`
+	}
 	q := `SELECT s.id, s.user_id, u.username, u.nickname, u.role, COALESCE(u.cheat_mark,0), s.problem_id, p.display_id, p.title,
 			s.contest_id, s.language, s.status, s.verdict, s.score, s.time_used_ms, s.memory_used_kb,
-			s.code_length, s.source_code, s.compile_message, s.total_cases, s.created_at, s.judged_at
+			s.code_length, ` + sourceExpr + `, s.compile_message, s.total_cases, s.created_at, s.judged_at
 		FROM submissions s
 		JOIN users u ON u.id = s.user_id
 		JOIN problems p ON p.id = s.problem_id
@@ -240,7 +245,7 @@ func (a *API) createSubmission(c *gin.Context) {
 
 func (a *API) submissionDetail(c *gin.Context) {
 	id := atoi64(c.Param("id"))
-	list, _ := a.listSubmissions(c, map[string]any{"id": id}, 1, 1)
+	list, _ := a.listSubmissions(c, map[string]any{"id": id}, 1, 1, true)
 	if len(list) == 0 {
 		// 用主键再查一次（上面按 id 过滤走的是 s.id）
 		a.fail(c, 404, "提交不存在")
@@ -258,14 +263,15 @@ func (a *API) submissionStatus(c *gin.Context) {
 	id := atoi64(c.Param("id"))
 
 	var s model.Submission
-	err := a.db.QueryRow(`SELECT id, status, verdict, score, time_used_ms, memory_used_kb, total_cases
-		FROM submissions WHERE id = ?`, id).Scan(&s.ID, &s.Status, &s.Verdict, &s.Score, &s.TimeUsedMs, &s.MemoryUsedKb, &s.TotalCases)
+	var finished int
+	err := a.db.QueryRow(`SELECT s.id, s.status, s.verdict, s.score, s.time_used_ms, s.memory_used_kb, s.total_cases,
+			(SELECT COUNT(*) FROM submission_cases c WHERE c.submission_id = s.id)
+		FROM submissions s WHERE s.id = ?`, id).
+		Scan(&s.ID, &s.Status, &s.Verdict, &s.Score, &s.TimeUsedMs, &s.MemoryUsedKb, &s.TotalCases, &finished)
 	if err != nil {
 		a.fail(c, 404, "提交不存在")
 		return
 	}
-	var finished int
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM submission_cases WHERE submission_id = ?`, id).Scan(&finished)
 
 	a.ok(c, gin.H{
 		"id":            s.ID,
@@ -317,6 +323,6 @@ func (a *API) submissionList(c *gin.Context) {
 	if v := c.Query("language"); v != "" {
 		f["language"] = v
 	}
-	list, total := a.listSubmissions(c, f, page, pageSize)
+	list, total := a.listSubmissions(c, f, page, pageSize, false)
 	a.paged(c, list, total, page, pageSize)
 }

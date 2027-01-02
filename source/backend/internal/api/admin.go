@@ -42,18 +42,18 @@ func (a *API) adminProblemList(c *gin.Context) {
 		a.fail(c, 500, "查询题目失败")
 		return
 	}
-	defer rows.Close()
-
 	list := make([]model.Problem, 0, pageSize)
 	for rows.Next() {
 		p, err := scanProblem(rows)
 		if err != nil {
+			rows.Close()
 			a.fail(c, 500, "读取题目失败")
 			return
 		}
-		a.attachTags(p)
 		list = append(list, *p)
 	}
+	rows.Close()
+	a.attachTagsBatch(list)
 	a.paged(c, list, total, page, pageSize)
 }
 
@@ -277,6 +277,7 @@ func (a *API) adminDeleteProblem(c *gin.Context) {
 }
 
 func (a *API) replaceProblemTags(problemID int64, tagIDs []int64) {
+	a.invalidateTagCache()
 	_, _ = a.db.Exec(`DELETE FROM problem_tags WHERE problem_id = ?`, problemID)
 	for _, tid := range tagIDs {
 		_, _ = a.db.Exec(`INSERT OR IGNORE INTO problem_tags(problem_id, tag_id) VALUES(?,?)`, problemID, tid)
@@ -622,6 +623,7 @@ func (a *API) adminCreateTag(c *gin.Context) {
 	if cat != "algorithm" && cat != "source" && cat != "other" {
 		cat = "algorithm"
 	}
+	a.invalidateTagCache()
 	res, err := a.db.Exec(`INSERT INTO tags(name, category, color) VALUES(?,?,?)`, strings.TrimSpace(req.Name), cat, req.Color)
 	if err != nil {
 		a.fail(c, 400, "标签已存在")
@@ -653,6 +655,7 @@ func (a *API) adminUpdateTag(c *gin.Context) {
 		return
 	}
 	args = append(args, id)
+	a.invalidateTagCache()
 	if _, err := a.db.Exec(`UPDATE tags SET `+strings.Join(sets, ", ")+` WHERE id = ?`, args...); err != nil {
 		a.fail(c, 500, "保存失败")
 		return
@@ -664,6 +667,7 @@ func (a *API) adminUpdateTag(c *gin.Context) {
 
 func (a *API) adminDeleteTag(c *gin.Context) {
 	id := atoi64(c.Param("id"))
+	a.invalidateTagCache()
 	if _, err := a.db.Exec(`DELETE FROM tags WHERE id = ?`, id); err != nil {
 		a.fail(c, 500, "删除失败")
 		return
@@ -707,13 +711,18 @@ func (a *API) adminUserList(c *gin.Context) {
 		CreditTotal int `json:"creditTotal"`
 	}
 	list := make([]userRow, 0, pageSize)
+	ids := make([]int64, 0, pageSize)
 	for rows.Next() {
 		u, err := scanUser(rows)
 		if err == nil {
-			row := userRow{User: *u}
-			row.CreditTotal = a.creditOf(u).Total
-			list = append(list, row)
+			list = append(list, userRow{User: *u})
+			ids = append(ids, u.ID)
 		}
+	}
+	rows.Close()
+	totals := a.creditTotalsBatch(ids)
+	for i := range list {
+		list[i].CreditTotal = totals[list[i].ID]
 	}
 	a.paged(c, list, total, page, pageSize)
 }
@@ -866,29 +875,24 @@ func (a *API) adminCheatMark(c *gin.Context) {
 
 func (a *API) adminContestList(c *gin.Context) {
 	// 团队内部赛归团队自己管，后台比赛管理只列全站公开赛
-	rows, err := a.db.Query(`SELECT id, title, description, rule, start_time, end_time, freeze_minutes, rated, rated_at, div, host_team
-		FROM contests WHERE COALESCE(owner_team_id, 0) = 0 ORDER BY id DESC`)
+	rows, err := a.db.Query(`SELECT c.id, c.title, c.description, c.rule, c.start_time, c.end_time, c.freeze_minutes, c.rated, c.rated_at, c.div, c.host_team,
+			(SELECT COUNT(*) FROM contest_participants cp WHERE cp.contest_id = c.id)
+		FROM contests c WHERE COALESCE(c.owner_team_id, 0) = 0 ORDER BY c.id DESC`)
 	if err != nil {
 		a.fail(c, 500, "查询比赛失败")
 		return
 	}
-	defer rows.Close()
-
 	list := make([]model.Contest, 0, 8)
 	for rows.Next() {
 		ct := model.Contest{}
 		var rated int
-		if err := rows.Scan(&ct.ID, &ct.Title, &ct.Description, &ct.Rule, &ct.StartTime, &ct.EndTime, &ct.FreezeMinutes, &rated, &ct.RatedAt, &ct.Div, &ct.HostTeam); err == nil {
+		if err := rows.Scan(&ct.ID, &ct.Title, &ct.Description, &ct.Rule, &ct.StartTime, &ct.EndTime, &ct.FreezeMinutes, &rated, &ct.RatedAt, &ct.Div, &ct.HostTeam, &ct.ParticipantCount); err == nil {
 			ct.Rated = rated == 1
 			ct.Status = contestStatus(ct.StartTime, ct.EndTime)
 			list = append(list, ct)
 		}
 	}
 	rows.Close()
-
-	for i := range list {
-		_ = a.db.QueryRow(`SELECT COUNT(*) FROM contest_participants WHERE contest_id = ?`, list[i].ID).Scan(&list[i].ParticipantCount)
-	}
 	a.ok(c, list)
 }
 

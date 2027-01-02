@@ -164,7 +164,7 @@ func (a *API) submissionStream(c *gin.Context) {
 func (a *API) contestBoardStream(c *gin.Context) {
 	id := atoi64(c.Param("id"))
 	ct, err := a.loadContest(id)
-	if err != nil {
+	if err != nil || !a.canSeeContest(ct, a.currentUser(c)) {
 		a.fail(c, 404, "比赛不存在")
 		return
 	}
@@ -176,6 +176,8 @@ func (a *API) contestBoardStream(c *gin.Context) {
 	defer ticker.Stop()
 
 	for {
+		// 比赛状态随时间变化：每次重算，不能沿用开连接时的旧状态
+		ct.Status = contestStatus(ct.StartTime, ct.EndTime)
 		board, err := a.buildScoreboard(c, id, ct)
 		if err == nil {
 			payload := gin.H{

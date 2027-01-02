@@ -23,16 +23,16 @@ func (a *API) myProblemList(c *gin.Context) {
 		a.fail(c, 500, "查询失败")
 		return
 	}
-	defer rows.Close()
-	list := make([]any, 0, 16)
+	list := make([]model.Problem, 0, 16)
 	for rows.Next() {
 		p, err := scanProblem(rows)
 		if err != nil {
 			continue
 		}
-		a.attachTags(p)
-		list = append(list, p)
+		list = append(list, *p)
 	}
+	rows.Close()
+	a.attachTagsBatch(list)
 	a.ok(c, list)
 }
 
@@ -154,6 +154,7 @@ func (a *API) myProblemCopy(c *gin.Context) {
 		return
 	}
 	id, _ := res.LastInsertId()
+	a.invalidateTagCache()
 	_, _ = a.db.Exec(`INSERT INTO problem_tags(problem_id, tag_id) SELECT ?, tag_id FROM problem_tags WHERE problem_id = ?`, id, src.ID)
 	if cases, err := a.latestCases(src.ID); err == nil && len(cases) > 0 {
 		_, _ = a.storeTestdata(id, cases)

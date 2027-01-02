@@ -374,7 +374,7 @@ func (e *Engine) RejudgeSubmission(subID int64) error {
 		return err
 	}
 	_, err := e.db.Exec(`UPDATE submissions SET status='pending', verdict='PENDING', score=0, time_used_ms=0,
-		memory_used_kb=0, compile_message='', judged_at=NULL WHERE id=?`, subID)
+		memory_used_kb=0, total_cases=0, compile_message='', judged_at=NULL WHERE id=?`, subID)
 	return err
 }
 
@@ -393,7 +393,12 @@ func (e *Engine) RejudgeProblem(problemID int64) (int64, error) {
 
 // RejudgeContest 重测某场比赛的全部提交
 func (e *Engine) RejudgeContest(contestID int64) (int64, error) {
-	res, err := e.db.Exec(`UPDATE submissions SET status='pending', verdict='PENDING' WHERE contest_id=?`, contestID)
+	// 跟单题重测保持一致：清掉旧测试点结果并重置分数，否则会残留上一次的评测记录
+	if _, err := e.db.Exec(`DELETE FROM submission_cases WHERE submission_id IN (SELECT id FROM submissions WHERE contest_id=?)`, contestID); err != nil {
+		return 0, err
+	}
+	res, err := e.db.Exec(`UPDATE submissions SET status='pending', verdict='PENDING', score=0, time_used_ms=0,
+		memory_used_kb=0, total_cases=0, compile_message='', judged_at=NULL WHERE contest_id=?`, contestID)
 	if err != nil {
 		return 0, err
 	}

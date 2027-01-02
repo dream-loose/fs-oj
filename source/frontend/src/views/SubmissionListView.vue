@@ -92,6 +92,7 @@ let ticker: number | undefined
 function startTicker() {
   if (ticker) window.clearInterval(ticker)
   ticker = window.setInterval(async () => {
+    if (document.hidden) return
     if (!hasPending.value) {
       window.clearInterval(ticker)
       ticker = undefined

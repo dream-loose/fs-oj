@@ -27,20 +27,20 @@ func contestStatus(start, end string) string {
 }
 
 func (a *API) loadContest(id int64) (*model.Contest, error) {
-	row := a.db.QueryRow(`SELECT id, title, description, rule, start_time, end_time, freeze_minutes, owner_team_id, rated, rated_at, div, host_team FROM contests WHERE id = ?`, id)
+	row := a.db.QueryRow(`SELECT c.id, c.title, c.description, c.rule, c.start_time, c.end_time, c.freeze_minutes,
+			c.owner_team_id, c.rated, c.rated_at, c.div, c.host_team,
+			COALESCE((SELECT name FROM teams t WHERE t.id = c.owner_team_id), ''),
+			(SELECT COUNT(*) FROM contest_participants cp WHERE cp.contest_id = c.id),
+			(SELECT COUNT(*) FROM contest_problems cp WHERE cp.contest_id = c.id)
+		FROM contests c WHERE c.id = ?`, id)
 	c := &model.Contest{}
 	var rated int
-	if err := row.Scan(&c.ID, &c.Title, &c.Description, &c.Rule, &c.StartTime, &c.EndTime, &c.FreezeMinutes, &c.OwnerTeamID, &rated, &c.RatedAt, &c.Div, &c.HostTeam); err != nil {
+	if err := row.Scan(&c.ID, &c.Title, &c.Description, &c.Rule, &c.StartTime, &c.EndTime, &c.FreezeMinutes, &c.OwnerTeamID, &rated, &c.RatedAt, &c.Div, &c.HostTeam,
+		&c.OwnerTeamName, &c.ParticipantCount, &c.ProblemCount); err != nil {
 		return nil, err
 	}
 	c.Rated = rated == 1
-	if c.OwnerTeamID != 0 {
-		_ = a.db.QueryRow(`SELECT name FROM teams WHERE id = ?`, c.OwnerTeamID).Scan(&c.OwnerTeamName)
-	}
 	c.Status = contestStatus(c.StartTime, c.EndTime)
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM contest_participants WHERE contest_id = ?`, id).Scan(&c.ParticipantCount)
-	// 赛前也要显示题数（只有数量，不给题目内容）
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM contest_problems WHERE contest_id = ?`, id).Scan(&c.ProblemCount)
 	return c, nil
 }
 
@@ -48,7 +48,7 @@ func (a *API) contestList(c *gin.Context) {
 	u := a.currentUser(c)
 	// 团队赛不对外公开：全站比赛谁都看得见，团队赛只给本团队成员看。
 	// 管理员也不例外（团队赛从团队页进，后台有单独的比赛管理）。
-	cond := "COALESCE(contests.owner_team_id, 0) = 0"
+	cond := "COALESCE(c.owner_team_id, 0) = 0"
 	var cargs []any
 	if u != nil {
 		if ids := a.myTeamIDs(u.ID); len(ids) > 0 {
@@ -56,39 +56,39 @@ func (a *API) contestList(c *gin.Context) {
 			for i, id := range ids {
 				cargs[i] = id
 			}
-			cond = "(COALESCE(contests.owner_team_id, 0) = 0 OR contests.owner_team_id IN (" + placeholders(len(ids)) + "))"
+			cond = "(COALESCE(c.owner_team_id, 0) = 0 OR c.owner_team_id IN (" + placeholders(len(ids)) + "))"
 		}
 	}
-	rows, err := a.db.Query(`SELECT id, title, description, rule, start_time, end_time, freeze_minutes, owner_team_id, rated, rated_at, div, host_team FROM contests
-		WHERE `+cond+` ORDER BY start_time DESC`, cargs...)
+	// 报名数、题数、我是否报名一次性查出来，不再每场比赛补 3 条查询
+	myID := int64(0)
+	if u != nil {
+		myID = u.ID
+	}
+	rows, err := a.db.Query(`SELECT c.id, c.title, c.description, c.rule, c.start_time, c.end_time, c.freeze_minutes,
+			c.owner_team_id, c.rated, c.rated_at, c.div, c.host_team,
+			(SELECT COUNT(*) FROM contest_participants cp WHERE cp.contest_id = c.id),
+			(SELECT COUNT(*) FROM contest_problems cp WHERE cp.contest_id = c.id),
+			EXISTS (SELECT 1 FROM contest_participants cp WHERE cp.contest_id = c.id AND cp.user_id = ?)
+		FROM contests c
+		WHERE `+cond+` ORDER BY c.start_time DESC`, append([]any{myID}, cargs...)...)
 	if err != nil {
 		a.fail(c, 500, "查询比赛失败")
 		return
 	}
-	defer rows.Close()
-
 	list := make([]model.Contest, 0, 8)
 	for rows.Next() {
 		ct := model.Contest{}
-		var rated int
-		if err := rows.Scan(&ct.ID, &ct.Title, &ct.Description, &ct.Rule, &ct.StartTime, &ct.EndTime, &ct.FreezeMinutes, &ct.OwnerTeamID, &rated, &ct.RatedAt, &ct.Div, &ct.HostTeam); err != nil {
+		var rated, registered int
+		if err := rows.Scan(&ct.ID, &ct.Title, &ct.Description, &ct.Rule, &ct.StartTime, &ct.EndTime, &ct.FreezeMinutes, &ct.OwnerTeamID, &rated, &ct.RatedAt, &ct.Div, &ct.HostTeam,
+			&ct.ParticipantCount, &ct.ProblemCount, &registered); err != nil {
 			continue
 		}
 		ct.Rated = rated == 1
+		ct.Registered = registered == 1
 		ct.Status = contestStatus(ct.StartTime, ct.EndTime)
 		list = append(list, ct)
 	}
 	rows.Close()
-
-	for i := range list {
-		_ = a.db.QueryRow(`SELECT COUNT(*) FROM contest_participants WHERE contest_id = ?`, list[i].ID).Scan(&list[i].ParticipantCount)
-		_ = a.db.QueryRow(`SELECT COUNT(*) FROM contest_problems WHERE contest_id = ?`, list[i].ID).Scan(&list[i].ProblemCount)
-		if u != nil {
-			var n int
-			_ = a.db.QueryRow(`SELECT COUNT(*) FROM contest_participants WHERE contest_id = ? AND user_id = ?`, list[i].ID, u.ID).Scan(&n)
-			list[i].Registered = n > 0
-		}
-	}
 	a.ok(c, list)
 }
 
@@ -247,20 +247,45 @@ func (a *API) buildScoreboard(c *gin.Context, id int64, ct *model.Contest) (mode
 		srows.Close()
 	}
 
-	byUser := map[int64][]subLite{}
+	byUser := map[int64]map[int64][]subLite{}
 	for _, s := range subs {
-		byUser[s.userID] = append(byUser[s.userID], s)
+		if byUser[s.userID] == nil {
+			byUser[s.userID] = map[int64][]subLite{}
+		}
+		byUser[s.userID][s.problemID] = append(byUser[s.userID][s.problemID], s)
+	}
+
+	// 参赛者信息一次查全，避免每个参赛者单独查一次 users
+	type userInfo struct {
+		username, nickname, role string
+		cheat                    int
+	}
+	users := make(map[int64]userInfo, len(participantIDs))
+	if len(participantIDs) > 0 {
+		uargs := make([]any, 0, len(participantIDs))
+		for _, uid := range participantIDs {
+			uargs = append(uargs, uid)
+		}
+		if urows, err := a.db.Query(`SELECT id, username, nickname, role, COALESCE(cheat_mark,0) FROM users
+			WHERE id IN (`+placeholders(len(participantIDs))+`)`, uargs...); err == nil {
+			for urows.Next() {
+				var uid int64
+				var ui userInfo
+				if urows.Scan(&uid, &ui.username, &ui.nickname, &ui.role, &ui.cheat) == nil {
+					users[uid] = ui
+				}
+			}
+			urows.Close()
+		}
 	}
 
 	rows := make([]model.ScoreboardRow, 0, len(participantIDs))
 	for _, uid := range participantIDs {
-		var username, nickname, role string
-		var cheat int
-		if err := a.db.QueryRow(`SELECT username, nickname, role, COALESCE(cheat_mark,0) FROM users WHERE id = ?`, uid).
-			Scan(&username, &nickname, &role, &cheat); err != nil {
+		ui, ok := users[uid]
+		if !ok {
 			continue
 		}
-		row := model.ScoreboardRow{UserID: uid, Username: username, Nickname: nickname, Role: role, CheatMark: cheat == 1,
+		row := model.ScoreboardRow{UserID: uid, Username: ui.username, Nickname: ui.nickname, Role: ui.role, CheatMark: ui.cheat == 1,
 			Cells: make([]model.ScoreboardCell, 0, len(cps))}
 
 		for _, cp := range cps {
@@ -272,10 +297,7 @@ func (a *API) buildScoreboard(c *gin.Context, id int64, ct *model.Contest) (mode
 			bestVisible := 0
 			hiddenAfterFreeze := false
 
-			for _, s := range byUser[uid] {
-				if s.problemID != cp.ProblemID {
-					continue
-				}
+			for _, s := range byUser[uid][cp.ProblemID] {
 				hidden := frozen && (u == nil || u.ID != uid) && s.createdAt.After(freezeAt)
 				if hidden {
 					hiddenAfterFreeze = true

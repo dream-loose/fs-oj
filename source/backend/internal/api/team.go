@@ -90,15 +90,15 @@ func (a *API) teamByID(id int64) (*teamBrief, error) {
 	var t teamBrief
 	var pub int
 	err := a.db.QueryRow(`
-		SELECT t.id, t.name, t.intro, t.owner_id, COALESCE(u.nickname, u.username, ''), t.invite_code, t.is_public, t.created_at
+		SELECT t.id, t.name, t.intro, t.owner_id, COALESCE(u.nickname, u.username, ''), t.invite_code, t.is_public, t.created_at,
+		       (SELECT COUNT(*) FROM team_members m WHERE m.team_id = t.id),
+		       (SELECT COUNT(*) FROM team_assignments ta WHERE ta.team_id = t.id)
 		FROM teams t LEFT JOIN users u ON u.id = t.owner_id WHERE t.id = ?`, id).
-		Scan(&t.ID, &t.Name, &t.Intro, &t.OwnerID, &t.OwnerName, &t.InviteCode, &pub, &t.CreatedAt)
+		Scan(&t.ID, &t.Name, &t.Intro, &t.OwnerID, &t.OwnerName, &t.InviteCode, &pub, &t.CreatedAt, &t.MemberCount, &t.AssignmentCount)
 	if err != nil {
 		return nil, err
 	}
 	t.IsPublic = pub == 1
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM team_members WHERE team_id = ?`, id).Scan(&t.MemberCount)
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM team_assignments WHERE team_id = ?`, id).Scan(&t.AssignmentCount)
 	return &t, nil
 }
 
@@ -573,13 +573,33 @@ func (a *API) teamAssignmentDetail(c *gin.Context) {
 	type cell struct {
 		Status string `json:"status"` // solved|attempted|none
 	}
+	// 整个完成矩阵一次查出来，避免按「成员数 × 题数」逐个查库
+	statusByUser := map[int64]map[int64]string{}
+	if len(members) > 0 && len(items) > 0 {
+		srows, err := a.db.Query(`SELECT s.user_id, s.problem_id, s.status
+			FROM user_problem_status s
+			JOIN training_items ti ON ti.problem_id = s.problem_id AND ti.list_id = ?
+			WHERE s.user_id IN (SELECT user_id FROM team_members WHERE team_id = ?)`, trainingID, id)
+		if err == nil {
+			for srows.Next() {
+				var uid, pid int64
+				var st string
+				if srows.Scan(&uid, &pid, &st) == nil {
+					if statusByUser[uid] == nil {
+						statusByUser[uid] = map[int64]string{}
+					}
+					statusByUser[uid][pid] = st
+				}
+			}
+			srows.Close()
+		}
+	}
 	rowsOut := make([]gin.H, 0, len(members))
 	for _, m := range members {
 		cells := make([]cell, 0, len(items))
 		solved := 0
 		for _, it := range items {
-			var st string
-			_ = a.db.QueryRow(`SELECT status FROM user_problem_status WHERE user_id = ? AND problem_id = ?`, m.UserID, it.ProblemID).Scan(&st)
+			st := statusByUser[m.UserID][it.ProblemID]
 			switch st {
 			case "solved":
 				solved++
@@ -634,11 +654,11 @@ func (a *API) teamMyAssignments(c *gin.Context) {
 		}
 		due = dueNull.String
 		var total, solved int
-		_ = a.db.QueryRow(`SELECT COUNT(*) FROM training_items WHERE list_id = ?`, trainingID).Scan(&total)
-		_ = a.db.QueryRow(`
-			SELECT COUNT(*) FROM training_items ti JOIN user_problem_status s
-			  ON s.problem_id = ti.problem_id AND s.user_id = ? AND s.status = 'solved'
-			WHERE ti.list_id = ?`, me.ID, trainingID).Scan(&solved)
+		_ = a.db.QueryRow(`SELECT
+				(SELECT COUNT(*) FROM training_items WHERE list_id = ?),
+				(SELECT COUNT(*) FROM training_items ti JOIN user_problem_status s
+				   ON s.problem_id = ti.problem_id AND s.user_id = ? AND s.status = 'solved'
+				 WHERE ti.list_id = ?)`, trainingID, me.ID, trainingID).Scan(&total, &solved)
 		out = append(out, gin.H{
 			"id": aid, "teamId": tid, "teamName": teamName, "title": title, "dueAt": due,
 			"trainingListId": trainingID, "trainingSlug": slug, "total": total, "solved": solved,

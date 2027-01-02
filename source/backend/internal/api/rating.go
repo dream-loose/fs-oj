@@ -223,10 +223,13 @@ func (a *API) settleContest(ct *model.Contest, rows []model.ScoreboardRow) error
 		return err
 	}
 
-	// 通知本人：这场比赛加/扣了多少
+	// 通知本人：这场比赛加/扣了多少（标题统一取一次，不在循环里重复查库）
+	contestTitle := ct.Title
+	if contestTitle == "" {
+		_ = a.db.QueryRow(`SELECT title FROM contests WHERE id = ?`, ct.ID).Scan(&contestTitle)
+	}
 	for _, p := range list {
-		var title string
-		_ = a.db.QueryRow(`SELECT title FROM contests WHERE id = ?`, ct.ID).Scan(&title)
+		title := contestTitle
 		sign := "+"
 		if p.newRating-p.old < 0 {
 			sign = ""
@@ -236,7 +239,7 @@ func (a *API) settleContest(ct *model.Contest, rows []model.ScoreboardRow) error
 			"Div."+itoa(int64(normDiv(ct.Div)))+" 第 "+itoa(int64(p.rank))+"/"+itoa(int64(p.total))+" 名"+
 				func() string {
 					if p.ak && akCount < n {
-						return "（AK，额外 +"+itoa(int64(p.akBonus))+"）"
+						return "（AK，额外 +" + itoa(int64(p.akBonus)) + "）"
 					}
 					return ""
 				}()+sign+itoa(int64(p.newRating-p.old))+"，现在 "+itoa(int64(p.newRating))+"。",

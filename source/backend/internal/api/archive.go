@@ -483,6 +483,7 @@ func (a *API) adminImportProblems(c *gin.Context) {
 			}
 			_, _ = a.db.Exec(`INSERT OR IGNORE INTO problem_tags(problem_id, tag_id) VALUES(?,?)`, pid, tid)
 		}
+		a.invalidateTagCache()
 
 		if caseCount > 0 {
 			// 逐点写入：一次只把一个测试点读进内存，写完立刻释放

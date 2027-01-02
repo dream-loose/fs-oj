@@ -1,1 +1,0 @@
-import{r as t}from"./markdown-D1omydj6.js";import{d as r,b as s,c,q as a}from"./index-4_ODQ3mh.js";const m=["innerHTML"],l=r({__name:"MarkdownView",props:{content:{}},setup(n){const e=n,o=a(()=>t(e.content||""));return(p,d)=>(s(),c("div",{class:"md-body",innerHTML:o.value},null,8,m))}});export{l as _};

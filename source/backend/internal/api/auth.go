@@ -253,14 +253,32 @@ func (a *API) userStats(c *gin.Context) {
 		Total      int `json:"total"`
 		Solved     int `json:"solved"`
 	}
+	// 难度分布两条聚合查询搞定，不再 8 个难度 × 2 条查询
+	totals := map[int]int{}
+	if trows, err := a.db.Query(`SELECT difficulty, COUNT(*) FROM problems WHERE is_public = 1 GROUP BY difficulty`); err == nil {
+		for trows.Next() {
+			var d, n int
+			if trows.Scan(&d, &n) == nil {
+				totals[d] = n
+			}
+		}
+		trows.Close()
+	}
+	solveds := map[int]int{}
+	if srows, err := a.db.Query(`SELECT p.difficulty, COUNT(DISTINCT s.problem_id)
+		FROM submissions s JOIN problems p ON p.id = s.problem_id
+		WHERE s.user_id = ? AND s.verdict = 'AC' GROUP BY p.difficulty`, u.ID); err == nil {
+		for srows.Next() {
+			var d, n int
+			if srows.Scan(&d, &n) == nil {
+				solveds[d] = n
+			}
+		}
+		srows.Close()
+	}
 	byDifficulty := make([]diffRow, 0, 8)
 	for d := 1; d <= 8; d++ {
-		var total, solved int
-		_ = a.db.QueryRow(`SELECT COUNT(*) FROM problems WHERE difficulty = ? AND is_public = 1`, d).Scan(&total)
-		_ = a.db.QueryRow(`SELECT COUNT(DISTINCT p.id) FROM problems p
-			JOIN submissions s ON s.problem_id = p.id
-			WHERE p.difficulty = ? AND s.user_id = ? AND s.verdict = 'AC'`, d, u.ID).Scan(&solved)
-		byDifficulty = append(byDifficulty, diffRow{Difficulty: d, Total: total, Solved: solved})
+		byDifficulty = append(byDifficulty, diffRow{Difficulty: d, Total: totals[d], Solved: solveds[d]})
 	}
 
 	verdictCount := map[string]int{}
@@ -281,7 +299,7 @@ func (a *API) userStats(c *gin.Context) {
 		acceptRate = float64(u.AcceptCount) / float64(u.SubmitCount)
 	}
 
-	recent, _ := a.listSubmissions(c, map[string]any{"userId": u.ID}, 1, 8)
+	recent, _ := a.listSubmissions(c, map[string]any{"userId": u.ID}, 1, 8, false)
 
 	a.ok(c, gin.H{
 		"solvedCount":  u.SolvedCount,
@@ -301,7 +319,7 @@ func (a *API) userSubmissions(c *gin.Context) {
 		return
 	}
 	page, pageSize, _ := pagination(c, 20)
-	list, total := a.listSubmissions(c, map[string]any{"userId": u.ID}, page, pageSize)
+	list, total := a.listSubmissions(c, map[string]any{"userId": u.ID}, page, pageSize, false)
 	a.paged(c, list, total, page, pageSize)
 }
 

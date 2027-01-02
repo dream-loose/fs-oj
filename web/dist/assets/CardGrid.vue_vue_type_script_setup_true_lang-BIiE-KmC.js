@@ -1,0 +1,1 @@
+import{d as t,b as r,c as n,O as s,N as l}from"./index-DYaM5XaS.js";const i=t({__name:"CardGrid",props:{min:{default:280},gap:{default:"16px"}},setup(e){return(a,o)=>(r(),n("div",{class:"grid",style:s({gridTemplateColumns:`repeat(auto-fit, minmax(${e.min}px, 1fr))`,gap:e.gap})},[l(a.$slots,"default")],4))}});export{i as _};

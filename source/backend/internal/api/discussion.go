@@ -96,8 +96,16 @@ func (a *API) discussionList(c *gin.Context) {
 		d.IsPinned = pinned == 1
 		d.IsLocked = locked == 1
 		d.AuthorCheat = cheat == 1
-		d.Liked = a.isLiked(u, "discussion", d.ID)
 		list = append(list, d)
+	}
+	rows.Close()
+	ids := make([]int64, 0, len(list))
+	for i := range list {
+		ids = append(ids, list[i].ID)
+	}
+	liked := a.likedSet(u, "discussion", ids)
+	for i := range list {
+		list[i].Liked = liked[list[i].ID]
 	}
 	a.paged(c, list, total, page, pageSize)
 }
@@ -150,7 +158,6 @@ func (a *API) discussionDetail(c *gin.Context) {
 	d.ProblemDisplayID = displayID.String
 	d.IsPinned = pinned == 1
 	d.IsLocked = locked == 1
-	d.Liked = a.isLiked(u, "discussion", d.ID)
 
 	crows, err := a.db.Query(`SELECT cm.id, cm.discussion_id, cm.author_id, u.nickname, COALESCE(u.avatar_url,''), cm.content,
 			cm.like_count, cm.parent_id, cm.created_at
@@ -167,11 +174,23 @@ func (a *API) discussionDetail(c *gin.Context) {
 					v := parent.Int64
 					cm.ParentID = &v
 				}
-				cm.Liked = a.isLiked(u, "comment", cm.ID)
 				d.Comments = append(d.Comments, cm)
 			}
 		}
 		crows.Close()
+	}
+	// 点赞状态一次查完，不按每行/每条评论逐个查库
+	dLiked := a.likedSet(u, "discussion", []int64{d.ID})
+	d.Liked = dLiked[d.ID]
+	if len(d.Comments) > 0 {
+		cids := make([]int64, 0, len(d.Comments))
+		for i := range d.Comments {
+			cids = append(cids, d.Comments[i].ID)
+		}
+		liked := a.likedSet(u, "comment", cids)
+		for i := range d.Comments {
+			d.Comments[i].Liked = liked[d.Comments[i].ID]
+		}
 	}
 
 	a.ok(c, d)
@@ -369,6 +388,32 @@ func (a *API) createComment(c *gin.Context) {
 		ParentID:     req.ParentID,
 		CreatedAt:    store.Now(),
 	})
+}
+
+// likedSet 一次查出当前用户对一批目标（帖子/评论）的点赞状态
+func (a *API) likedSet(u *model.User, targetType string, ids []int64) map[int64]bool {
+	out := make(map[int64]bool, len(ids))
+	if u == nil || len(ids) == 0 {
+		return out
+	}
+	args := make([]any, 0, len(ids)+2)
+	args = append(args, u.ID, targetType)
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	rows, err := a.db.Query(`SELECT target_id FROM likes
+		WHERE user_id = ? AND target_type = ? AND target_id IN (`+placeholders(len(ids))+`)`, args...)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		if rows.Scan(&id) == nil {
+			out[id] = true
+		}
+	}
+	return out
 }
 
 func (a *API) isLiked(u *model.User, targetType string, targetID int64) bool {

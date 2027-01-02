@@ -44,10 +44,17 @@ const typeCls: Record<string, string> = {
 
 async function refresh() {
   if (!auth.isLoggedIn) return
+  // 后台标签页不轮询；收起面板时只查未读数，列表等点开再拉
+  if (document.hidden) return
   try {
-    const [u, n] = await Promise.all([socialApi.unreadCount(), socialApi.notifications({ pageSize: 6 })])
-    unread.value = u.count
-    list.value = n.list
+    if (open.value) {
+      const [u, n] = await Promise.all([socialApi.unreadCount(), socialApi.notifications({ pageSize: 6 })])
+      unread.value = u.count
+      list.value = n.list
+    } else {
+      const u = await socialApi.unreadCount()
+      unread.value = u.count
+    }
   } catch {
     /* 静默失败，通知不该打扰主流程 */
   }

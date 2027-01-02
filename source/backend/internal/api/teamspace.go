@@ -159,9 +159,7 @@ func (a *API) teamProblemList(c *gin.Context) {
 		list = append(list, *p)
 	}
 	rows.Close()
-	for i := range list {
-		a.attachTags(&list[i])
-	}
+	a.attachTagsBatch(list)
 	a.ok(c, list)
 }
 
@@ -281,6 +279,7 @@ func (a *API) teamProblemCopy(c *gin.Context) {
 		return
 	}
 	id, _ := res.LastInsertId()
+	a.invalidateTagCache()
 	if _, err := a.db.Exec(`INSERT INTO problem_tags(problem_id, tag_id) SELECT ?, tag_id FROM problem_tags WHERE problem_id = ?`, id, src.ID); err != nil {
 		_ = err
 	}

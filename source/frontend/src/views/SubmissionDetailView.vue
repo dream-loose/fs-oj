@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { submissionApi } from '@/api/submission'
 import { downloadFile } from '@/api/http'
 import JudgeProgress from '@/components/judge/JudgeProgress.vue'
 import CaseTileGrid from '@/components/judge/CaseTileGrid.vue'
 import CaseCompare from '@/components/judge/CaseCompare.vue'
-import CodeEditor from '@/components/editor/CodeEditor.vue'
+const CodeEditor = defineAsyncComponent(() => import('@/components/editor/CodeEditor.vue'))
 import { usePoller } from '@/composables/usePolling'
 import { STREAM_AVAILABLE, openStream } from '@/api/stream'
 import { useUiStore } from '@/stores/ui'

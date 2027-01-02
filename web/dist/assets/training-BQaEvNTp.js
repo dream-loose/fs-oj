@@ -1,0 +1,1 @@
+import{g as n,a7 as t,a8 as r,W as s}from"./index-DYaM5XaS.js";const g={list:()=>n("/training"),detail:i=>n(`/training/${i}`)},m={list:()=>n("/admin/training"),create:i=>s("/admin/training",i),update:(i,a)=>t(`/admin/training/${i}`,a),remove:i=>r(`/admin/training/${i}`),saveItems:(i,a)=>t(`/admin/training/${i}/items`,{items:a})};export{m as a,g as t};

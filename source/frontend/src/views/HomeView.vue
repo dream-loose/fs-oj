@@ -13,7 +13,7 @@ import { useUiStore } from '@/stores/ui'
 import { fmtShortDate, fromNow } from '@/utils/format'
 import type { Announcement, Contest, Discussion, Problem } from '@/types'
 import AppIcon from '@/components/layout/AppIcon.vue'
-import { plainText } from '@/utils/markdown'
+import { plainText } from '@/utils/plainText'
 import SectionCard from '@/components/common/SectionCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 
@@ -50,16 +50,21 @@ const statusMeta: Record<string, { label: string; cls: string }> = {
 }
 
 onMounted(async () => {
-  const [c, d, p, r] = await Promise.all([
-    contestApi.list(),
-    discussionApi.list({ pageSize: 8, sort: 'new' }),
-    problemApi.list({ pageSize: 200 }),
-    statsApi.rank()
+  // 首页所有数据并行拉取；公告和管理名单是锦上添花，失败不影响其它区块
+  const [c, d, p, r, ann, adm] = await Promise.all([
+    contestApi.list().catch(() => [] as Contest[]),
+    discussionApi.list({ pageSize: 8, sort: 'new' }).then((x) => x.list).catch(() => [] as Discussion[]),
+    problemApi.list({ pageSize: 200 }).then((x) => x.list).catch(() => [] as Problem[]),
+    statsApi.rank().catch(() => []),
+    announcementApi.list(5).catch(() => [] as Announcement[]),
+    siteApi.admins().catch(() => [] as PublicAdmin[])
   ])
   contests.value = c
-  discussions.value = d.list
-  allProblems.value = p.list
+  discussions.value = d
+  allProblems.value = p
   rank.value = r
+  announcements.value = ann
+  admins.value = adm
 })
 
 const levelDot: Record<string, string> = {
@@ -68,19 +73,7 @@ const levelDot: Record<string, string> = {
   warn: 'bg-accent-500'
 }
 
-onMounted(async () => {
-  // 公告与管理名单是锦上添花，拿不到就不显示，别影响首页其它数据
-  try {
-    announcements.value = await announcementApi.list(5)
-  } catch {
-    announcements.value = []
-  }
-  try {
-    admins.value = await siteApi.admins()
-  } catch {
-    admins.value = []
-  }
-})
+
 
 async function reloadDiscussions() {
   const r = await discussionApi.list({ pageSize: 8, sort: 'new' })

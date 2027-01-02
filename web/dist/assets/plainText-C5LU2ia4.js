@@ -1,0 +1,1 @@
+function c(t,r=120){const e=(t||"").replace(/```[\s\S]*?```/g," ").replace(/@\[video\]\([^)]*\)/gi,"[视频] ").replace(/[#>*`$~\-|]/g," ").replace(/\s+/g," ").trim();return e.length>r?e.slice(0,r)+"…":e}export{c as p};

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, reactive, ref } from 'vue'
 import { adminApi } from '@/api/admin'
-import CodeEditor from '@/components/editor/CodeEditor.vue'
+const CodeEditor = defineAsyncComponent(() => import('@/components/editor/CodeEditor.vue'))
 import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import StatTile from '@/components/common/StatTile.vue'

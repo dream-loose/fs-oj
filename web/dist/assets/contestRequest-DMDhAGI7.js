@@ -1,1 +1,0 @@
-import{S as s,g as o}from"./index-4_ODQ3mh.js";const n={of:e=>o(`/contests/${e}/request-rated`),submit:(e,t)=>s(`/contests/${e}/request-rated`,t)},r={list:(e="")=>o("/admin/contest-requests",e?{status:e}:void 0),review:(e,t)=>s(`/admin/contest-requests/${e}/review`,t)};export{r as a,n as c};

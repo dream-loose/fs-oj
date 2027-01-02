@@ -1,0 +1,1 @@
+import{a8 as t,a7 as m,W as s,g as a}from"./index-DYaM5XaS.js";const i={list:(n=5)=>a("/announcements",{limit:n}),detail:n=>a(`/announcements/${n}`),adminList:()=>a("/admin/announcements"),create:n=>s("/admin/announcements",n),update:(n,e)=>m(`/admin/announcements/${n}`,e),remove:n=>t(`/admin/announcements/${n}`)};export{i as a};

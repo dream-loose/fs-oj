@@ -128,6 +128,64 @@ func (a *API) recentAccepted(userID int64, days int) int {
 	return n
 }
 
+// creditTotalsBatch 一次算出多个用户的咕值总分，后台用户列表不再逐人查库
+func (a *API) creditTotalsBatch(ids []int64) map[int64]int {
+	out := make(map[int64]int, len(ids))
+	if len(ids) == 0 {
+		return out
+	}
+	args := make([]any, 0, len(ids))
+	for _, id := range ids {
+		args = append(args, id)
+	}
+	ph := placeholders(len(ids))
+
+	sums := map[int64]map[string]int{}
+	if rows, err := a.db.Query(`SELECT user_id, category, COALESCE(SUM(delta), 0)
+		FROM credit_events WHERE user_id IN (`+ph+`) GROUP BY user_id, category`, args...); err == nil {
+		for rows.Next() {
+			var uid int64
+			var k string
+			var s int
+			if rows.Scan(&uid, &k, &s) == nil {
+				if sums[uid] == nil {
+					sums[uid] = map[string]int{}
+				}
+				sums[uid][k] = s
+			}
+		}
+		rows.Close()
+	}
+
+	recent := map[int64]int{}
+	since := store.FmtTime(time.Now().UTC().AddDate(0, 0, -7))
+	rargs := append([]any{since}, args...)
+	if rows, err := a.db.Query(`SELECT user_id, COUNT(*) FROM user_problem_status
+		WHERE status = 'solved' AND first_ac_at >= ? AND user_id IN (`+ph+`) GROUP BY user_id`, rargs...); err == nil {
+		for rows.Next() {
+			var uid int64
+			var n int
+			if rows.Scan(&uid, &n) == nil {
+				recent[uid] = n
+			}
+		}
+		rows.Close()
+	}
+
+	for _, id := range ids {
+		total := 0
+		for _, c := range creditCategories {
+			start := c.Start
+			if c.Key == "practice" {
+				start = recent[id] * practicePerSolve
+			}
+			total += clampScore(start+sums[id][c.Key], c.Max)
+		}
+		out[id] = total
+	}
+	return out
+}
+
 func (a *API) creditOf(u *model.User) creditSummary {
 	sums, cnts := a.creditSums(u.ID)
 	recent := a.recentAccepted(u.ID, 7)

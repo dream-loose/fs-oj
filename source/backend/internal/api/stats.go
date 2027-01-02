@@ -18,11 +18,14 @@ func todayStart() string {
 
 func (a *API) statsOverview(c *gin.Context) {
 	var problemCount, userCount, submissionCount, todayCount, acceptCount int
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM problems WHERE visibility = 'public'`).Scan(&problemCount)
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM users`).Scan(&userCount)
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM submissions`).Scan(&submissionCount)
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM submissions WHERE created_at >= ?`, todayStart()).Scan(&todayCount)
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM submissions WHERE verdict = 'AC'`).Scan(&acceptCount)
+	// 一次查询拿齐所有统计，少开 4 次库连接往返
+	_ = a.db.QueryRow(`SELECT
+			(SELECT COUNT(*) FROM problems WHERE visibility = 'public'),
+			(SELECT COUNT(*) FROM users),
+			(SELECT COUNT(*) FROM submissions),
+			(SELECT COUNT(*) FROM submissions WHERE created_at >= ?),
+			(SELECT COUNT(*) FROM submissions WHERE verdict = 'AC')`, todayStart()).
+		Scan(&problemCount, &userCount, &submissionCount, &todayCount, &acceptCount)
 
 	acceptRate := 0.0
 	if submissionCount > 0 {

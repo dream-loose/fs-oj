@@ -1,8 +1,6 @@
 package api
 
 import (
-	"database/sql"
-
 	"github.com/gin-gonic/gin"
 
 	"fs-oj/backend/internal/model"
@@ -115,22 +113,36 @@ func (a *API) myFavorites(c *gin.Context) {
 	}
 	rows.Close()
 
+	if len(favs) == 0 {
+		a.paged(c, []model.Problem{}, total, page, pageSize)
+		return
+	}
+	args := make([]any, 0, len(favs))
+	for _, f := range favs {
+		args = append(args, f.id)
+	}
+	rows2, err := a.db.Query(`SELECT `+problemBriefColumns+` FROM problems WHERE id IN (`+placeholders(len(favs))+`)`, args...)
+	if err != nil {
+		a.fail(c, 500, "读取题目失败")
+		return
+	}
+	byID := make(map[int64]model.Problem, len(favs))
+	for rows2.Next() {
+		p, err := scanProblemBrief(rows2)
+		if err == nil {
+			byID[p.ID] = *p
+		}
+	}
+	rows2.Close()
+
 	list := make([]model.Problem, 0, len(favs))
 	for _, f := range favs {
-		row := a.db.QueryRow(`SELECT `+problemColumns+` FROM problems WHERE id = ?`, f.id)
-		p, err := scanProblem(row)
-		if err != nil {
-			if err == sql.ErrNoRows {
-				continue
-			}
-			a.fail(c, 500, "读取题目失败")
-			return
+		if p, ok := byID[f.id]; ok {
+			p.MyFavorite = true
+			list = append(list, p)
 		}
-		p.MyFavorite = true
-		p.MyStatus = "none"
-		a.attachTags(p)
-		a.attachMyStatus(p, u.ID)
-		list = append(list, *p)
 	}
+	a.attachTagsBatch(list)
+	a.attachMyStatusBatch(list, u.ID)
 	a.paged(c, list, total, page, pageSize)
 }
