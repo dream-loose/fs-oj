@@ -38,9 +38,9 @@ export const VERDICT_OPTIONS = [
 ]
 
 export const LANGUAGES = [
-  { value: 'cpp14', label: 'C++14 (g++)' },
-  { value: 'cpp17', label: 'C++17 (g++)' },
-  { value: 'cpp20', label: 'C++20 (g++)' }
+  { value: 'cpp14', label: 'C++14' },
+  { value: 'cpp17', label: 'C++17' },
+  { value: 'cpp20', label: 'C++20' }
 ]
 
 export function languageLabel(v: string): string {
