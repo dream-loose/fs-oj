@@ -24,7 +24,7 @@ withDefaults(
 
 <template>
   <section
-    class="rounded-2xl overflow-hidden"
+    class="rounded-2xl overflow-hidden flex flex-col"
     :class="[
       glass ? 'card-glass' : 'card',
       hover ? 'card-hover' : '',
@@ -44,7 +44,7 @@ withDefaults(
       </div>
     </header>
     <slot name="header" />
-    <div :class="flush ? '' : 'p-4'">
+    <div :class="flush ? 'flex-1 min-h-0 flex flex-col' : 'p-4 flex-1'">
       <slot />
     </div>
     <footer v-if="$slots.footer" class="px-4 py-3 border-t border-ink-100 bg-ink-50/50">
