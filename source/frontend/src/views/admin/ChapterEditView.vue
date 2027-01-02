@@ -9,7 +9,7 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import SectionCard from '@/components/common/SectionCard.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import { useUiStore } from '@/stores/ui'
-import type { Chapter, ChapterProblem, Problem } from '@/types'
+import type { ChapterProblem, Problem } from '@/types'
 
 const ui = useUiStore()
 const route = useRoute()
