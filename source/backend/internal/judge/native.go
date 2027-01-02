@@ -189,7 +189,8 @@ func (n *NativeClient) runBinary(ctx context.Context, bin, dir, stdin string, ti
 	}
 
 	// 墙钟超时给 2 倍时限 + 500ms，避免把读取输入的时间算进 TLE
-	wall := time.Duration(timeLimitMs)*2*time.Millisecond + 3000*time.Millisecond
+	// 墙钟只当兜底：校园机器上杀毒扫描能让进程启动卡好几秒，真正的超时按 CPU 时间判
+	wall := time.Duration(timeLimitMs)*2*time.Millisecond + 12000*time.Millisecond
 	cctx, cancel := context.WithTimeout(ctx, wall)
 	defer cancel()
 
