@@ -142,9 +142,6 @@ problemApi.list({ pageSize: 100 }).then((res) => (problems.value = res.list))
         <span class="chip chip-outline num">共 {{ total }} 条</span>
       </template>
     </PageHeader>
-    <p class="mb-3 text-[12px] text-ink-400">
-      这里默认只看你自己的提交；想看某道题所有人的提交，去那道题的「提交记录」页签。
-    </p>
 
     <div class="card p-3.5">
       <FilterBar :count="total ? `共 ${total} 条提交` : ''">
