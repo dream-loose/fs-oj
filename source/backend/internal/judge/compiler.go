@@ -29,20 +29,21 @@ func ResolveCompiler(configured string) (path string, from string) {
 		}
 	}
 
-	// 2) 名字进 PATH（g++ / g++.exe）
+	// 2) 包内 toolchain：FS-OJ/toolchain/<任意名字>/bin/g++
+	//    自带编译器优先于 PATH：系统里那个老 g++（比如 8.x）不认 -std=gnu++20，会让 C++20 提交全 CE
+	for _, c := range packagedCompilers() {
+		if st, err := os.Stat(c.Path); err == nil && !st.IsDir() {
+			return c.Path, c.From
+		}
+	}
+
+	// 3) 名字进 PATH（g++ / g++.exe）
 	name := configured
 	if name == "" || strings.ContainsAny(name, `/\`) {
 		name = "g++"
 	}
 	if p, err := exec.LookPath(name); err == nil {
 		return p, "PATH"
-	}
-
-	// 3) 包内 toolchain：FS-OJ/toolchain/<任意名字>/bin/g++
-	for _, c := range packagedCompilers() {
-		if st, err := os.Stat(c.Path); err == nil && !st.IsDir() {
-			return c.Path, c.From
-		}
 	}
 
 	// 4) 各平台常见安装位置
