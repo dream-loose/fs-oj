@@ -132,18 +132,16 @@ const rankTone = (i: number) =>
           <template #extra>
             <router-link to="/contests" class="link text-[12px]">全部 →</router-link>
           </template>
-          <div v-if="!nearContests.length" class="px-4 min-h-[196px] grid place-items-center">
-            <EmptyState icon="trophy" title="还没有比赛" compact>
-              <router-link to="/contests" class="btn btn-primary btn-sm">去看看比赛</router-link>
-            </EmptyState>
+          <div v-if="!nearContests.length" class="p-4">
+            <EmptyState icon="trophy" title="还没有比赛" compact />
           </div>
-          <div v-else class="p-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div v-else class="p-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <router-link
                 v-for="c in nearContests"
                 :key="c.id"
                 :to="`/contests/${c.id}`"
-                class="group rounded-xl border border-ink-200 hover:border-brand-300 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 p-3.5 min-h-[104px] flex flex-col"
+                class="group rounded-xl border border-ink-200 hover:border-brand-300 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 p-3"
               >
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="badge" :class="statusMeta[c.status]?.cls">{{ statusMeta[c.status]?.label }}</span>
@@ -151,8 +149,8 @@ const rankTone = (i: number) =>
                   <span class="chip chip-outline num">Div.{{ c.div || 3 }}</span>
                   <span class="ml-auto text-[12px] text-ink-400 num shrink-0">{{ c.participantCount }} 人</span>
                 </div>
-                <p class="mt-2.5 text-[14px] font-semibold text-ink-900 truncate group-hover:text-brand-700">{{ c.title }}</p>
-                <div class="mt-auto pt-2 flex items-center gap-2 text-[12px] text-ink-400">
+                <p class="mt-2 text-[14px] font-semibold text-ink-900 truncate group-hover:text-brand-700">{{ c.title }}</p>
+                <div class="mt-1.5 flex items-center gap-2 text-[12px] text-ink-400">
                   <span class="shrink-0">{{ c.rule }}</span>
                   <span class="truncate num">{{ fmtShortDate(c.startTime) }} → {{ fmtShortDate(c.endTime) }}</span>
                 </div>
@@ -166,18 +164,16 @@ const rankTone = (i: number) =>
           <template #extra>
             <router-link to="/discuss" class="link text-[12px]">进入讨论区 →</router-link>
           </template>
-          <div v-if="!discussions.length" class="px-4 min-h-[236px] grid place-items-center">
-            <EmptyState icon="chat" title="还没有帖子" compact>
-              <router-link to="/discuss" class="btn btn-primary btn-sm">去讨论区</router-link>
-            </EmptyState>
+          <div v-if="!discussions.length" class="p-4">
+            <EmptyState icon="chat" title="还没有帖子" compact />
           </div>
-          <div v-else class="p-4">
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+          <div v-else class="p-3.5">
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
               <router-link
                 v-for="d in discussions"
                 :key="d.id"
                 :to="`/discuss/${d.id}`"
-                class="group block rounded-xl border border-ink-200 hover:border-brand-300 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 p-3.5"
+                class="group block rounded-xl border border-ink-200 hover:border-brand-300 hover:-translate-y-0.5 hover:shadow-card-hover transition-all duration-200 p-3"
               >
                 <div class="flex items-start gap-2.5">
                   <span class="w-8 h-8 shrink-0 rounded-full bg-brand-50 text-brand-700 grid place-items-center text-[12px] font-semibold overflow-hidden">
@@ -198,8 +194,7 @@ const rankTone = (i: number) =>
                         {{ d.isPinned ? '取消置顶' : '置顶' }}
                       </button>
                     </div>
-                    <p class="mt-1.5 text-[12px] leading-5 text-ink-500 line-clamp-2">{{ plainText(d.content, 72) }}</p>
-                    <div class="mt-2 flex items-center gap-2 text-[12px] text-ink-400">
+                    <div class="mt-1.5 flex items-center gap-2 text-[12px] text-ink-400">
                       <span class="chip shrink-0" :class="d.type === 'solution' ? 'chip-brand' : ''">{{ d.type === 'solution' ? '题解' : '讨论' }}</span>
                       <span v-if="d.problemDisplayId" class="num text-brand-700 shrink-0">{{ d.problemDisplayId }}</span>
                       <span class="truncate">{{ d.authorName }} · {{ fromNow(d.createdAt) }}</span>
