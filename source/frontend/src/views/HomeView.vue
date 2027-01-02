@@ -124,15 +124,15 @@ const rankTone = (i: number) =>
 <template>
   <div class="page-wrap">
     <!-- 左右两栏：左边是比赛 / 讨论主内容，右边是公告 / 跳题 / 榜单窄栏 -->
-    <div class="grid grid-cols-12 gap-4 items-start">
+    <div class="grid grid-cols-12 gap-4 items-stretch">
       <!-- ============ 左主列 ============ -->
       <div class="col-span-12 lg:col-span-8 flex flex-col gap-4 min-w-0">
         <!-- 近期比赛 -->
-        <SectionCard title="近期比赛" icon="trophy" flush>
+        <SectionCard title="近期比赛" icon="trophy" flush class="flex-1">
           <template #extra>
             <router-link to="/contests" class="link text-[12px]">全部 →</router-link>
           </template>
-          <div v-if="!nearContests.length" class="p-4">
+          <div v-if="!nearContests.length" class="p-4 flex-1 grid place-items-center">
             <EmptyState icon="trophy" title="还没有比赛" compact />
           </div>
           <div v-else class="p-3.5">
@@ -160,11 +160,11 @@ const rankTone = (i: number) =>
         </SectionCard>
 
         <!-- 最近讨论：两列卡片，整卡可点 -->
-        <SectionCard title="最近讨论" icon="chat" flush>
+        <SectionCard title="最近讨论" icon="chat" flush class="flex-1">
           <template #extra>
             <router-link to="/discuss" class="link text-[12px]">进入讨论区 →</router-link>
           </template>
-          <div v-if="!discussions.length" class="p-4">
+          <div v-if="!discussions.length" class="p-4 flex-1 grid place-items-center">
             <EmptyState icon="chat" title="还没有帖子" compact />
           </div>
           <div v-else class="p-3.5">
