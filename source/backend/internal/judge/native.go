@@ -267,7 +267,7 @@ func (n *NativeClient) Checker(ctx context.Context, lang, source string) (string
 	}
 	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(cctx, n.compiler, n.compileArgs("checker.cpp", "checker"+exeSuffix)...)
+	cmd := exec.CommandContext(cctx, n.compiler, n.compileArgs(lang, "checker.cpp", "checker"+exeSuffix)...)
 	cmd.Dir = dir
 	var out bytes.Buffer
 	cmd.Stdout = &out
