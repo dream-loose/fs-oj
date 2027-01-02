@@ -351,7 +351,6 @@ const recordColumns = [
               </div>
             </div>
             <CodeEditor v-model="code" height="440px" />
-            <p class="mt-2 meta-muted">g++ -O2 -std=gnu++17 -static，禁用网络与额外进程</p>
           </div>
 
           <!-- 题解 -->
