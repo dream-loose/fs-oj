@@ -230,10 +230,19 @@ func (n *NativeClient) runBinary(ctx context.Context, bin, dir, stdin string, ti
 	err := cmd.Run()
 	elapsed := int(time.Since(start).Milliseconds())
 
+	// 计时用 CPU 时间：墙钟里混着杀毒扫描、系统调度抖动，算到选手头上就是冤判 TLE
+	cpuMs := 0
+	if cmd.ProcessState != nil {
+		cpuMs = int(cmd.ProcessState.UserTime().Milliseconds() + cmd.ProcessState.SystemTime().Milliseconds())
+	}
+	if cpuMs <= 0 {
+		cpuMs = elapsed
+	}
+
 	run := CaseRun{
 		Stdout: stdout.String(),
 		Stderr: stderr.String(),
-		TimeMs: elapsed,
+		TimeMs: cpuMs,
 	}
 	if cmd.ProcessState != nil {
 		run.ExitCode = cmd.ProcessState.ExitCode()
@@ -241,7 +250,7 @@ func (n *NativeClient) runBinary(ctx context.Context, bin, dir, stdin string, ti
 	}
 
 	// prlimit --cpu 到点会直接 SIGKILL，所以「被信号杀 + 用时到上限」要判成 TLE 而不是 RE
-	if cctx.Err() == context.DeadlineExceeded || elapsed > timeLimitMs || (run.ExitCode < 0 && elapsed >= timeLimitMs) {
+	if cctx.Err() == context.DeadlineExceeded || cpuMs > timeLimitMs {
 		run.Status = "Time Limit Exceeded"
 		run.TimeMs = timeLimitMs
 		run.Stderr = ""
