@@ -133,7 +133,9 @@ const rankTone = (i: number) =>
             <router-link to="/contests" class="link text-[12px]">全部 →</router-link>
           </template>
           <div v-if="!nearContests.length" class="flex-1 px-4 min-h-[236px] grid place-items-center">
-            <EmptyState icon="trophy" title="还没有比赛" compact />
+            <EmptyState icon="trophy" title="还没有比赛" compact>
+              <router-link to="/contests" class="btn btn-primary btn-sm">去看看比赛</router-link>
+            </EmptyState>
           </div>
           <div v-else class="p-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -165,7 +167,9 @@ const rankTone = (i: number) =>
             <router-link to="/discuss" class="link text-[12px]">进入讨论区 →</router-link>
           </template>
           <div v-if="!discussions.length" class="flex-1 px-4 min-h-[336px] grid place-items-center">
-            <EmptyState icon="chat" title="还没有帖子" compact />
+            <EmptyState icon="chat" title="还没有帖子" compact>
+              <router-link to="/discuss" class="btn btn-primary btn-sm">去讨论区</router-link>
+            </EmptyState>
           </div>
           <div v-else class="p-4">
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
