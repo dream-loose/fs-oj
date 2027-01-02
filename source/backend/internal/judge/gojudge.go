@@ -110,7 +110,8 @@ func (g *GoJudge) Compile(ctx context.Context, lang, code string) (string, strin
 	if !ok {
 		return "", "当前支持 C++14 / C++17 / C++20", nil
 	}
-	args := []string{g.Compiler, "main.cpp", "-O2", "-std=" + std, "-static", "-o", "main"}
+	args := []string{g.Compiler, "main.cpp", "-Ofast", "-funroll-loops", "-fno-stack-protector",
+		"-std=" + std, "-static", "-o", "main"}
 	req := gjRequest{Cmd: []gjCmd{{
 		Args: args,
 		Env:  []string{"PATH=/usr/bin:/bin:/usr/local/bin", "LANG=C"},

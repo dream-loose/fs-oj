@@ -75,15 +75,41 @@ func cppStdFlag(lang string) (string, bool) {
 	return "", false
 }
 
+// compileArgs 选手程序的编译参数。
+// 把「手写几十行 #pragma GCC optimize / target」那套直接下沉到编译器：
+// 等价于默认带上 O3/Ofast、展开循环、指令集自适应，让弱一点的机器也能顶住。
 func (n *NativeClient) compileArgs(lang, source, output string) []string {
+	std, ok := cppStdFlag(lang)
+	if !ok {
+		std = "gnu++17"
+	}
+	args := []string{
+		source,
+		"-Ofast",              // = O3 + 快速数学 + 不保护浮点语义
+		"-funroll-loops",      // 循环展开
+		"-fno-stack-protector",
+		"-march=native", // 按本机 CPU 出指令（AVX/AVX2 等），编完就地跑
+		"-std=" + std,
+		"-pipe",
+		"-o", output,
+	}
+	if runtime.GOOS == "windows" {
+		// MinGW 默认动态链接 libstdc++/libgcc，拷贝到别的机器或缺 DLL 会 0xc0000135；
+		// 静态链接后单文件就能跑，代价是产物大几 MB。
+		args = append([]string{"-static"}, args...)
+	}
+	return args
+}
+
+// checkerArgs 特殊评测程序的编译参数：这里绝不能吃 -ffast-math，
+// 判浮点答案时会被优化改错，所以保持 O2、不动数学语义。
+func (n *NativeClient) checkerArgs(lang, source, output string) []string {
 	std, ok := cppStdFlag(lang)
 	if !ok {
 		std = "gnu++17"
 	}
 	args := []string{source, "-O2", "-std=" + std, "-pipe", "-o", output}
 	if runtime.GOOS == "windows" {
-		// MinGW 默认动态链接 libstdc++/libgcc，拷贝到别的机器或缺 DLL 会 0xc0000135；
-		// 静态链接后单文件就能跑，代价是产物大几 MB。
 		args = append([]string{"-static"}, args...)
 	}
 	return args
@@ -303,7 +329,7 @@ func (n *NativeClient) Checker(ctx context.Context, lang, source string) (string
 	}
 	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(cctx, n.compiler, n.compileArgs(lang, "checker.cpp", "checker"+exeSuffix)...)
+	cmd := exec.CommandContext(cctx, n.compiler, n.checkerArgs(lang, "checker.cpp", "checker"+exeSuffix)...)
 	cmd.Dir = dir
 	var out bytes.Buffer
 	cmd.Stdout = &out
