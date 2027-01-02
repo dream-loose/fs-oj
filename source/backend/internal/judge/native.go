@@ -232,12 +232,18 @@ func (n *NativeClient) runBinary(ctx context.Context, bin, dir, stdin string, ti
 	elapsed := int(time.Since(start).Milliseconds())
 
 	// 计时用 CPU 时间：墙钟里混着杀毒扫描、系统调度抖动，算到选手头上就是冤判 TLE
-	cpuMs := 0
+	cpuMs, exitCode := 0, 0
 	if cmd.ProcessState != nil {
+		exitCode = cmd.ProcessState.ExitCode()
 		cpuMs = int(cmd.ProcessState.UserTime().Milliseconds() + cmd.ProcessState.SystemTime().Milliseconds())
 	}
-	if cpuMs <= 0 {
+	if cpuMs <= 0 && exitCode != 0 {
+		// 读不到 CPU 时间只在「进程异常结束」时才拿墙钟兜底；正常结束就是几乎不耗 CPU，
+		// 这时若用墙钟，杀软卡住几秒也会被冤判成 TLE
 		cpuMs = elapsed
+	}
+	if cpuMs <= 0 {
+		cpuMs = 1
 	}
 
 	run := CaseRun{
