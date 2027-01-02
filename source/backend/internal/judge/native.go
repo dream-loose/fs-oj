@@ -146,7 +146,27 @@ func (n *NativeClient) Compile(ctx context.Context, lang, code string) (string, 
 		}
 		return "", msg, nil
 	}
+	// 预热一次：Windows 上新生成的 exe 首次执行会被杀软/索引扫描拖住好几秒，
+	// 那几秒不该算进测点时间，所以编译完先空跑一次（结果直接丢掉）。
+	n.warmup(dir)
 	return dir, "", nil
+}
+
+// warmup 编译产物空跑一次，吃掉首次执行的开销（杀软扫描、磁盘缓存等）
+func (n *NativeClient) warmup(dir string) {
+	bin := filepath.Join(dir, "main"+exeSuffix)
+	if _, err := os.Stat(bin); err != nil {
+		return
+	}
+	cctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(cctx, bin)
+	cmd.Dir = dir
+	cmd.Stdin = strings.NewReader("")
+	var sink bytes.Buffer
+	cmd.Stdout = &sink
+	cmd.Stderr = &sink
+	_ = cmd.Run()
 }
 
 // RunCase 用标准输入跑一次，返回 go-judge 风格的状态名
@@ -169,7 +189,7 @@ func (n *NativeClient) runBinary(ctx context.Context, bin, dir, stdin string, ti
 	}
 
 	// 墙钟超时给 2 倍时限 + 500ms，避免把读取输入的时间算进 TLE
-	wall := time.Duration(timeLimitMs)*2*time.Millisecond + 500*time.Millisecond
+	wall := time.Duration(timeLimitMs)*2*time.Millisecond + 3000*time.Millisecond
 	cctx, cancel := context.WithTimeout(ctx, wall)
 	defer cancel()
 
