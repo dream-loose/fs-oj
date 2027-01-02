@@ -46,14 +46,17 @@ func main() {
 		os.Exit(2)
 	}
 
-	if p, from := judge.ResolveCompiler(*compiler); p != "" {
-		log.Printf("[节点] 编译器 %s（来自：%s）", p, from)
+	// 真正用于编译的路径必须是解析出来的那个，否则系统 PATH 里的老 g++ 会抢先
+	compilerPath, from := judge.ResolveCompiler(*compiler)
+	if compilerPath != "" {
+		log.Printf("[节点] 编译器 %s（来自：%s）", compilerPath, from)
 	} else {
+		compilerPath = *compiler
 		log.Printf("[节点] 警告：找不到编译器 %s，提交会全部编译失败", *compiler)
 		log.Printf("[节点]       装好 MinGW-w64 后把 bin 加进 PATH，或用 -compiler 指定完整路径")
 	}
 
-	nc := judge.NewNative(*compiler, "auto")
+	nc := judge.NewNative(compilerPath, "auto")
 	cl := &nodeClient{
 		base:  strings.TrimRight(*server, "/"),
 		token: *token,
