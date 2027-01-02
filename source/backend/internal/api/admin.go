@@ -265,25 +265,15 @@ func (a *API) adminUpdateProblem(c *gin.Context) {
 	a.ok(c, p)
 }
 
-// adminDeleteProblem 有提交记录时做软删除（下架），没有则物理删除
+// adminDeleteProblem 直接物理删除：提交记录、测试点、题解讨论、题单/比赛引用一起清（见 purgeProblem）
 func (a *API) adminDeleteProblem(c *gin.Context) {
 	id := atoi64(c.Param("id"))
-	var subs int
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM submissions WHERE problem_id = ?`, id).Scan(&subs)
-	if subs > 0 {
-		_, err := a.db.Exec(`UPDATE problems SET is_public = 0, updated_at = ? WHERE id = ?`, store.Now(), id)
-		if err != nil {
-			a.fail(c, 500, "下架失败")
-			return
-		}
-		a.ok(c, gin.H{"deleted": false, "archived": true})
+	st, err := a.purgeProblem(id)
+	if err != nil {
+		a.fail(c, 500, "删除失败："+err.Error())
 		return
 	}
-	if _, err := a.db.Exec(`DELETE FROM problems WHERE id = ?`, id); err != nil {
-		a.fail(c, 500, "删除失败")
-		return
-	}
-	a.ok(c, gin.H{"deleted": true})
+	a.ok(c, gin.H{"deleted": true, "archived": false, "purged": st})
 }
 
 func (a *API) replaceProblemTags(problemID int64, tagIDs []int64) {

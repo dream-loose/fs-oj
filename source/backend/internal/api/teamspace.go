@@ -372,17 +372,17 @@ func (a *API) teamProblemDelete(c *gin.Context) {
 		return
 	}
 	pid := atoi64(c.Param("pid"))
-	var subs int
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM submissions WHERE problem_id = ?`, pid).Scan(&subs)
-	if subs > 0 {
-		a.fail(c, 400, "这道题已经有提交记录，不能删除（可以把题面改成「已停用」）")
+	var ownerTeam int64
+	if err := a.db.QueryRow(`SELECT owner_team_id FROM problems WHERE id = ?`, pid).Scan(&ownerTeam); err != nil || ownerTeam != teamID {
+		a.fail(c, 404, "题目不存在")
 		return
 	}
-	if _, err := a.db.Exec(`DELETE FROM problems WHERE id = ? AND owner_team_id = ?`, pid, teamID); err != nil {
-		a.fail(c, 500, "删除失败")
+	st, err := a.purgeProblem(pid)
+	if err != nil {
+		a.fail(c, 500, "删除失败："+err.Error())
 		return
 	}
-	a.ok(c, gin.H{"deleted": true})
+	a.ok(c, gin.H{"deleted": true, "purged": st})
 }
 
 /* --------------------------- 团队题单 --------------------------- */

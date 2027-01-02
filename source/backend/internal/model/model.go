@@ -137,6 +137,7 @@ type Submission struct {
 	MemoryUsedKb     int          `json:"memoryUsedKb"`
 	CodeLength       int          `json:"codeLength"`
 	SourceCode       string       `json:"sourceCode"`
+	CodeHidden       bool         `json:"codeHidden"`
 	CompileMessage   string       `json:"compileMessage"`
 	Cases            []CaseResult `json:"cases"`
 	TotalCases       int          `json:"totalCases"`

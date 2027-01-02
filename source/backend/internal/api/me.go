@@ -115,17 +115,12 @@ func (a *API) myProblemDelete(c *gin.Context) {
 		a.fail(c, 403, "这不是你的题目")
 		return
 	}
-	var n int
-	_ = a.db.QueryRow(`SELECT COUNT(*) FROM submissions WHERE problem_id = ?`, pid).Scan(&n)
-	if n > 0 {
-		a.fail(c, 400, fmt.Sprintf("这道题已有 %d 条提交记录，删了会丢数据；建议把可见性改成「仅自己可见」停用", n))
-		return
-	}
-	if _, err := a.db.Exec(`DELETE FROM problems WHERE id = ?`, pid); err != nil {
+	st, err := a.purgeProblem(pid)
+	if err != nil {
 		a.fail(c, 500, "删除失败："+err.Error())
 		return
 	}
-	a.ok(c, true)
+	a.ok(c, gin.H{"deleted": true, "purged": st})
 }
 
 // myProblemCopy 把一道看得见的题复制成我的个人题（题面 + 标签 + 最新测试点）。

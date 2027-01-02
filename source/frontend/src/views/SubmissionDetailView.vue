@@ -369,14 +369,21 @@ onBeforeUnmount(stopAll)
             <template v-else>
               <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-ink-100">
                 <span class="panel-title">源代码</span>
-                <div class="flex items-center gap-3 text-[12px]">
+                <div v-if="!sub.codeHidden" class="flex items-center gap-3 text-[12px]">
                   <span class="num text-ink-400">{{ sub.codeLength }} B</span>
                   <button class="text-ink-500 hover:text-brand-700 transition-colors duration-150" @click="copyCode">
                     {{ copied ? '已复制' : '复制代码' }}
                   </button>
                 </div>
               </div>
-              <div class="p-3">
+              <div v-if="sub.codeHidden" class="p-6">
+                <div class="rounded-xl border border-ink-100 bg-ink-50/60 px-4 py-6 text-center">
+                  <p class="text-[13px] font-medium text-ink-700">这道题你还没提交过，别人的代码先看不到</p>
+                  <p class="mt-1.5 text-[12px] text-ink-500">提交过本题（任意一次提交）之后就能看到其他人的源代码；你自己的提交永远可见。</p>
+                  <router-link :to="`/problems/${sub.problemDisplayId}`" class="btn btn-primary btn-sm mt-3">去题目页做这道题</router-link>
+                </div>
+              </div>
+              <div v-else class="p-3">
                 <CodeEditor :model-value="sub.sourceCode || ''" read-only height="440px" />
               </div>
             </template>

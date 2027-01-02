@@ -160,7 +160,7 @@ async function save() {
 async function removeProblem() {
   const id = editId || created.value?.id
   if (!id) return
-  if (!window.confirm('确定删除这道题吗？已有提交记录时只会下架，数据不会丢。')) return
+  if (!window.confirm('确定删除这道题吗？这道题的所有评测记录、测试点、题解和题单/比赛里的引用会一起删掉，无法恢复。')) return
   deleting.value = true
   try {
     if (inTeam) await teamApi.deleteProblem(teamId, id)

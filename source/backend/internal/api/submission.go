@@ -109,6 +109,40 @@ func (a *API) listSubmissions(c *gin.Context, f map[string]any, page, pageSize i
 			crows.Close()
 		}
 	}
+	// 代码可见性：本人、管理员，或「提交过这道题」的人能看源码，其余人只看到评测结果
+	me := a.currentUser(c)
+	myTouched := map[int64]bool{}
+	if me != nil && me.Role != "admin" && len(list) > 0 {
+		pids := make([]any, 0, len(list))
+		seen := map[int64]bool{}
+		for i := range list {
+			pid := list[i].ProblemID
+			if !seen[pid] {
+				seen[pid] = true
+				pids = append(pids, pid)
+			}
+		}
+		ph := strings.TrimSuffix(strings.Repeat("?,", len(pids)), ",")
+		qargs := append([]any{me.ID}, pids...)
+		if rows, err := a.db.Query(`SELECT DISTINCT problem_id FROM submissions WHERE user_id = ? AND problem_id IN (`+ph+`)`, qargs...); err == nil {
+			for rows.Next() {
+				var pid int64
+				if rows.Scan(&pid) == nil {
+					myTouched[pid] = true
+				}
+			}
+			rows.Close()
+		}
+	}
+	for i := range list {
+		s := &list[i]
+		if me != nil && (me.ID == s.UserID || me.Role == "admin" || myTouched[s.ProblemID]) {
+			continue
+		}
+		s.SourceCode = ""
+		s.CodeHidden = true
+	}
+
 	return list, total
 }
 
@@ -240,9 +274,29 @@ func (a *API) submissionStatus(c *gin.Context) {
 
 func (a *API) submissionList(c *gin.Context) {
 	page, pageSize, _ := pagination(c, 20)
+	me := a.currentUser(c)
 	f := map[string]any{}
+	// 维度规则：题目页/比赛页（带 problemId、contestId）看所有人的记录；
+	// 侧边栏「评测记录」默认只看自己的，管理员加 scope=all 才看全站。
+	publicDim := c.Query("problemId") != "" || c.Query("contestId") != ""
 	if v := c.Query("userId"); v != "" {
-		f["userId"] = atoi64(v)
+		uid := atoi64(v)
+		if me == nil {
+			a.fail(c, 401, "请先登录")
+			return
+		}
+		if me.ID != uid && me.Role != "admin" {
+			uid = me.ID
+		}
+		f["userId"] = uid
+	} else if !publicDim {
+		if me == nil {
+			a.fail(c, 401, "请先登录")
+			return
+		}
+		if me.Role != "admin" || c.Query("scope") != "all" {
+			f["userId"] = me.ID
+		}
 	}
 	if v := c.Query("problemId"); v != "" {
 		f["problemId"] = atoi64(v)

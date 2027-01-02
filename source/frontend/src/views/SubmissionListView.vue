@@ -27,8 +27,10 @@ const total = ref(0)
 const loading = ref(true)
 const problems = ref<Problem[]>([])
 
-const filters = reactive({ verdict: '', language: '', problemId: '', page: 1, pageSize: 20 })
+const filters = reactive({ verdict: '', language: '', problemId: '', scope: '', page: 1, pageSize: 20 })
 const rejudgingId = ref<number | null>(null)
+
+const showingAll = computed(() => auth.isAdmin && filters.scope === 'all')
 
 const columns = computed(() => {
   const cols: any[] = [
@@ -63,6 +65,7 @@ function readQuery() {
   filters.verdict = (route.query.verdict as string) || ''
   filters.language = (route.query.language as string) || ''
   filters.problemId = (route.query.problemId as string) || ''
+  filters.scope = (route.query.scope as string) || ''
   filters.page = Number(route.query.page) || 1
 }
 
@@ -76,6 +79,7 @@ function pushQuery(patch: Record<string, any> = {}) {
   setOrDelete('verdict', merged.verdict)
   setOrDelete('language', merged.language)
   setOrDelete('problemId', merged.problemId)
+  setOrDelete('scope', merged.scope)
   if (merged.page && merged.page > 1) query.page = merged.page
   else delete query.page
   router.replace({ path: route.path, query })
@@ -105,6 +109,7 @@ async function fetchList(silent = false) {
       language: filters.language || undefined,
       problemId: filters.problemId || undefined,
       contestId: route.query.contestId || undefined,
+      scope: filters.scope || undefined,
       page: filters.page,
       pageSize: filters.pageSize
     })
@@ -132,11 +137,14 @@ problemApi.list({ pageSize: 100 }).then((res) => (problems.value = res.list))
 
 <template>
   <div class="page-wrap">
-    <PageHeader title="评测记录">
+    <PageHeader :title="showingAll ? '评测记录' : '我的评测记录'">
       <template #title-extra>
         <span class="chip chip-outline num">共 {{ total }} 条</span>
       </template>
     </PageHeader>
+    <p class="mb-3 text-[12px] text-ink-400">
+      这里默认只看你自己的提交；想看某道题所有人的提交，去那道题的「提交记录」页签。
+    </p>
 
     <div class="card p-3.5">
       <FilterBar :count="total ? `共 ${total} 条提交` : ''">
@@ -147,6 +155,15 @@ problemApi.list({ pageSize: 100 }).then((res) => (problems.value = res.list))
         <select v-model="filters.language" class="filter-field w-32" @change="pushQuery({ language: filters.language, page: 1 })">
           <option value="">全部语言</option>
           <option v-for="l in LANGUAGES" :key="l.value" :value="l.value">{{ l.label }}</option>
+        </select>
+        <select
+          v-if="auth.isAdmin"
+          v-model="filters.scope"
+          class="filter-field w-32"
+          @change="pushQuery({ scope: filters.scope, page: 1 })"
+        >
+          <option value="">只看我的</option>
+          <option value="all">全站提交</option>
         </select>
         <select v-model="filters.problemId" class="filter-field w-52" @change="pushQuery({ problemId: filters.problemId, page: 1 })">
           <option value="">全部题目</option>
@@ -196,7 +213,7 @@ problemApi.list({ pageSize: 100 }).then((res) => (problems.value = res.list))
           <button class="action-btn" :disabled="rejudgingId === row.id" @click="rejudge(row)">重测</button>
         </template>
         <template #empty>
-          <EmptyState v-if="!loading && !list.length" icon="code" title="暂无提交记录" compact>
+          <EmptyState v-if="!loading && !list.length" icon="code" :title="showingAll ? '还没有提交记录' : '你还没有提交记录'" compact>
             <router-link to="/problems" class="btn btn-primary btn-sm">去题库</router-link>
           </EmptyState>
           <p v-else-if="loading" class="py-12 text-center text-[13px] text-ink-400">加载中…</p>

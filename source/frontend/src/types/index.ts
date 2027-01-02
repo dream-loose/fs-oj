@@ -146,6 +146,7 @@ export interface Submission {
   memoryUsedKb: number
   codeLength: number
   sourceCode?: string
+  codeHidden?: boolean
   compileMessage?: string
   cases: CaseResult[]
   totalCases: number
