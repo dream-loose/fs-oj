@@ -117,9 +117,9 @@ const rankTone = (i: number) =>
 <template>
   <div class="page-wrap">
     <!-- 左右两栏：左边是比赛 / 讨论主内容，右边是公告 / 跳题 / 榜单窄栏 -->
-    <div class="grid grid-cols-12 gap-4 items-stretch">
+    <div class="flex flex-col gap-4 items-stretch lg:grid lg:grid-cols-12">
       <!-- ============ 左主列 ============ -->
-      <div class="col-span-12 lg:col-span-8 flex flex-col gap-4 min-w-0">
+      <div class="order-2 lg:order-none lg:col-span-8 lg:row-span-2 flex flex-col gap-4 min-w-0">
         <!-- 近期比赛 -->
         <SectionCard title="近期比赛" icon="trophy" flush class="flex-1">
           <template #extra>
@@ -202,7 +202,7 @@ const rankTone = (i: number) =>
       </div>
 
       <!-- ============ 右侧窄栏 ============ -->
-      <div class="col-span-12 lg:col-span-4 flex flex-col gap-4 min-w-0">
+      <div class="order-1 lg:order-none lg:col-start-9 lg:col-span-4 lg:row-start-1 flex flex-col gap-4 min-w-0">
         <!-- 跳题（原来占满宽度的 Hero，收成窄栏一块；有自定义背景时半透明，让底图透出来） -->
         <section class="hero-jump rounded-2xl overflow-hidden relative">
           <div
@@ -279,6 +279,10 @@ const rankTone = (i: number) =>
           </div>
         </SectionCard>
 
+      </div>
+
+      <!-- 右栏下半：通过榜 / 快捷入口（窄屏时排在比赛、讨论之后） -->
+      <div class="order-3 lg:order-none lg:col-start-9 lg:col-span-4 lg:row-start-2 flex flex-col gap-4 min-w-0">
         <!-- 通过榜 -->
         <SectionCard title="通过榜" icon="trending" flush>
           <template #extra>
