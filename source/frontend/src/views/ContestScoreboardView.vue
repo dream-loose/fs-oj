@@ -40,7 +40,7 @@ async function load(silent = false) {
   }
 }
 
-// 没有 SSE（mock 模式或后端旧版）时的兜底：10 秒一轮
+// 没有 SSE（后端旧版）时的兜底：10 秒一轮
 function startPolling() {
   if (timer) window.clearInterval(timer)
   timer = window.setInterval(() => {

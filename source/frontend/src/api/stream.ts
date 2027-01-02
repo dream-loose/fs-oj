@@ -1,4 +1,4 @@
-import { API_BASE, TOKEN_KEY, USE_MOCK } from './http'
+import { API_BASE, TOKEN_KEY } from './http'
 
 // 用 fetch + ReadableStream 读 SSE（而不是 EventSource）：
 // 这样能带 Authorization 头，也能主动 abort，断开后由调用方决定是否重连/回退轮询。
@@ -68,4 +68,4 @@ export function openStream(path: string, onMessage: (data: any) => void, opts: S
   }
 }
 
-export const STREAM_AVAILABLE = !USE_MOCK
+export const STREAM_AVAILABLE = true

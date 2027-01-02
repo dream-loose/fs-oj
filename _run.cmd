@@ -3,7 +3,7 @@ chcp 936 >nul 2>nul
 setlocal
 cd /d "%~dp0"
 
-rem ===== FS OJ 公共启动逻辑：接受一个参数 client / native / mock / gojudge =====
+rem ===== FS OJ 公共启动逻辑：接受一个参数 client / native / gojudge =====
 set MODE=%~1
 if "%MODE%"=="" set MODE=client
 
@@ -48,7 +48,6 @@ goto cc_missing
 if exist "%CC%" goto cc_ok
 :cc_missing
 echo [提示] 没找到编译器 %CC%，真判题会全部编译失败（页面本身还能正常用）。
-echo        只想先看界面：关掉这个窗口，改双击 start-oj-mock.cmd
 echo        推荐：双击同目录下的「安装编译器.cmd」，自动下载 w64devkit 到 toolchain（约 90MB，只需一次）
 echo        或：装 MinGW-w64 后把 bin 加进 PATH，或在这里的 set OJ_CPP_COMPILER= 写死 g++.exe 路径
 echo.

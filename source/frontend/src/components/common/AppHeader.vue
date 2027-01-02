@@ -3,7 +3,6 @@ import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useUiStore } from '@/stores/ui'
-import { USE_MOCK } from '@/api/http'
 import AppIcon from '@/components/layout/AppIcon.vue'
 import NotificationBell from '@/components/common/NotificationBell.vue'
 import UserTag from '@/components/common/UserTag.vue'
@@ -70,14 +69,6 @@ async function logout() {
           <span class="mt-1 text-[12px] font-medium tracking-[0.12em] text-ink-400">LOCAL JUDGE</span>
         </span>
       </router-link>
-
-      <span
-        v-if="USE_MOCK"
-        class="hidden md:inline-flex items-center h-6 px-2 rounded-full text-[12px] font-semibold bg-accent-50 text-accent-700 border border-accent-200"
-        title="当前使用内置 mock 数据，未连接后端"
-      >
-        MOCK
-      </span>
 
       <div class="flex-1"></div>
 

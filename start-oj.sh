@@ -21,7 +21,7 @@ if [ ! -f web/dist/index.html ]; then
 fi
 if [ "$OJ_JUDGE_MODE" = "native" ] && ! command -v "${OJ_CPP_COMPILER:-g++}" >/dev/null; then
   echo "[提示] 找不到 g++，判题会失败（页面能正常用）。"
-  echo "       装：sudo apt install g++   或   OJ_JUDGE_MODE=mock ./start-oj.sh"
+  echo "       装：sudo apt install g++   或   OJ_JUDGE_MODE=native ./start-oj.sh"
 fi
 
 echo "启动 http://$OJ_ADDR   判题模式 $OJ_JUDGE_MODE   Ctrl+C 停止"

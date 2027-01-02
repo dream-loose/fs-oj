@@ -74,12 +74,12 @@ CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o b
 ```bash
 # 前端目录
 npm install
-VITE_USE_MOCK=false npm run dev          # 默认走 vite 代理到 127.0.0.1:8080
+npm run dev          # 默认走 vite 代理到 127.0.0.1:8080
 ```
 
 后端换了端口时两种接法任选一种：
 
-- 前端 `.env.local`：`VITE_USE_MOCK=false` + `VITE_API_BASE=http://127.0.0.1:18090/api/v1`
+- 前端 `.env.local`：`VITE_API_BASE=http://127.0.0.1:18090/api/v1`
 - 或启动前端时给代理目标：`OJ_API=http://127.0.0.1:18090 npm run dev`
 
 初始账号：`FSOJ / FSOJ2026`（唯一的超级管理员）。启动时 `EnsureSoleAdmin` 会把早期库里的 `admin`

@@ -1,7 +1,5 @@
 import axios from 'axios'
-import { mockRequest } from '@/mock'
 
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
 export const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 export const TOKEN_KEY = 'oj_token'
 
@@ -31,19 +29,14 @@ interface RequestOptions {
 
 export async function request<T = any>(method: string, url: string, opts: RequestOptions = {}): Promise<T> {
   let payload: any
-
-  if (USE_MOCK) {
-    payload = await mockRequest(method, url, opts.params, opts.data)
-  } else {
-    try {
-      const res = await client.request({ method, url, params: opts.params, data: opts.data })
-      payload = res.data
-    } catch (err: any) {
-      if (err.response?.data) {
-        payload = err.response.data
-      } else {
-        throw new ApiError(err.message || '网络异常，请检查后端服务是否启动', -1)
-      }
+  try {
+    const res = await client.request({ method, url, params: opts.params, data: opts.data })
+    payload = res.data
+  } catch (err: any) {
+    if (err.response?.data) {
+      payload = err.response.data
+    } else {
+      throw new ApiError(err.message || '网络异常，请检查后端服务是否启动', -1)
     }
   }
 
@@ -60,9 +53,6 @@ export const del = <T = any>(url: string, data?: any) => request<T>('DELETE', ur
 
 /** 带 Authorization 下载文件（题目整包导出这类接口不能用普通 <a> 直链） */
 export async function downloadFile(path: string, fallbackName = 'download.zip') {
-  if (USE_MOCK) {
-    throw new ApiError('演示模式（mock）下不提供文件下载，换成真实后端再试', 400)
-  }
   const token = localStorage.getItem(TOKEN_KEY)
   const res = await fetch(API_BASE + path, {
     headers: token ? { Authorization: `Bearer ${token}` } : {}
