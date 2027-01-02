@@ -37,7 +37,11 @@ export const VERDICT_OPTIONS = [
   { value: 'CE', label: 'Compile Error' }
 ]
 
-export const LANGUAGES = [{ value: 'cpp17', label: 'C++17 (g++)' }]
+export const LANGUAGES = [
+  { value: 'cpp14', label: 'C++14 (g++)' },
+  { value: 'cpp17', label: 'C++17 (g++)' },
+  { value: 'cpp20', label: 'C++20 (g++)' }
+]
 
 export function languageLabel(v: string): string {
   return LANGUAGES.find((l) => l.value === v)?.label || v

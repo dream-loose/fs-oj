@@ -165,8 +165,15 @@ func (a *API) createSubmission(c *gin.Context) {
 	if lang == "" {
 		lang = "cpp17"
 	}
-	if lang != "cpp17" && lang != "cpp" {
-		a.fail(c, 400, "当前只支持 C++17")
+	switch lang {
+	case "cpp", "cpp17", "c++17", "gnu++17":
+		lang = "cpp17"
+	case "cpp14", "c++14", "gnu++14":
+		lang = "cpp14"
+	case "cpp20", "c++20", "gnu++20":
+		lang = "cpp20"
+	default:
+		a.fail(c, 400, "当前支持 C++14 / C++17 / C++20")
 		return
 	}
 	code := req.Code

@@ -62,8 +62,25 @@ var exeSuffix = func() string {
 	return ""
 }()
 
-func (n *NativeClient) compileArgs(source, output string) []string {
-	args := []string{source, "-O2", "-std=gnu++17", "-pipe", "-o", output}
+// cppStdFlag 语言写法 → -std 参数；三个 C++ 标准都固定带 -O2 优化
+func cppStdFlag(lang string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(lang)) {
+	case "", "cpp", "cpp17", "c++17", "gnu++17":
+		return "gnu++17", true
+	case "cpp14", "c++14", "gnu++14":
+		return "gnu++14", true
+	case "cpp20", "c++20", "gnu++20":
+		return "gnu++20", true
+	}
+	return "", false
+}
+
+func (n *NativeClient) compileArgs(lang, source, output string) []string {
+	std, ok := cppStdFlag(lang)
+	if !ok {
+		std = "gnu++17"
+	}
+	args := []string{source, "-O2", "-std=" + std, "-pipe", "-o", output}
 	if runtime.GOOS == "windows" {
 		// MinGW 默认动态链接 libstdc++/libgcc，拷贝到别的机器或缺 DLL 会 0xc0000135；
 		// 静态链接后单文件就能跑，代价是产物大几 MB。
@@ -74,8 +91,8 @@ func (n *NativeClient) compileArgs(source, output string) []string {
 
 // Compile 编译到临时目录，artifact 就是该目录路径
 func (n *NativeClient) Compile(ctx context.Context, lang, code string) (string, string, error) {
-	if lang != "cpp17" && lang != "cpp" {
-		return "", "当前只支持 C++（cpp17）", nil
+	if _, ok := cppStdFlag(lang); !ok {
+		return "", "当前支持 C++14 / C++17 / C++20", nil
 	}
 	// 编译器本身没了，别让用户对着 "exec: g++: file not found" 猜
 	if _, statErr := os.Stat(n.compiler); statErr != nil {
@@ -97,7 +114,7 @@ func (n *NativeClient) Compile(ctx context.Context, lang, code string) (string, 
 
 	cctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	args := n.compileArgs("main.cpp", "main"+exeSuffix)
+	args := n.compileArgs(lang, "main.cpp", "main"+exeSuffix)
 	// 老 MinGW（<9）的 <filesystem> 有 bug，塞一份兼容 bits/stdc++.h 挡在前面
 	if inc := n.shimInclude(dir, code); inc != "" {
 		args = append([]string{"-I" + inc}, args...)

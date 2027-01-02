@@ -106,10 +106,11 @@ func (g *GoJudge) post(ctx context.Context, path string, payload any) (*gjRespon
 }
 
 func (g *GoJudge) Compile(ctx context.Context, lang, code string) (string, string, error) {
-	if lang != "cpp17" && lang != "cpp" {
-		return "", "当前只支持 C++（cpp17）", nil
+	std, ok := cppStdFlag(lang)
+	if !ok {
+		return "", "当前支持 C++14 / C++17 / C++20", nil
 	}
-	args := []string{g.Compiler, "main.cpp", "-O2", "-std=gnu++17", "-static", "-o", "main"}
+	args := []string{g.Compiler, "main.cpp", "-O2", "-std=" + std, "-static", "-o", "main"}
 	req := gjRequest{Cmd: []gjCmd{{
 		Args: args,
 		Env:  []string{"PATH=/usr/bin:/bin:/usr/local/bin", "LANG=C"},
