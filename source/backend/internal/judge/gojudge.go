@@ -137,7 +137,7 @@ func (g *GoJudge) Compile(ctx context.Context, lang, code string) (string, strin
 	if len(r.Files) > 2 {
 		stderr = r.Files[2]
 	}
-	ok := r.Status == "Accepted" && r.ExitStatus == 0 && len(r.FileIDs) > 0
+	ok = r.Status == "Accepted" && r.ExitStatus == 0 && len(r.FileIDs) > 0
 	if !ok {
 		msg := stderr
 		if msg == "" {
